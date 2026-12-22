@@ -12,8 +12,24 @@
 name: Tests
 
 on:
-  # Dépôt public (archive) : lancement manuel seulement, depuis l'onglet Actions. La suite suppose un serveur
-  # Redis local (localhost:6379) ; sans lui, certains tests attendent la fin des tentatives de connexion.
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'Flask/**'
+      - 'banc_llm/**'
+      - 'static/**'
+      - 'templates/**'
+      - 'requirements*.txt'
+      - '.github/workflows/tests.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'Flask/**'
+      - 'banc_llm/**'
+      - 'static/**'
+      - 'templates/**'
+      - 'requirements*.txt'
+      - '.github/workflows/tests.yml'
   workflow_dispatch:
 
 jobs:
