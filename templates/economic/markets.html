@@ -1,0 +1,473 @@
+{% extends "base_emma.html" %}
+{% block title %}Marchés Financiers — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+/* ── Tab nav ────────────────────────────────────────────── */
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+/* ── Market card ────────────────────────────────────────── */
+.market-card {
+  background:rgba(255,255,255,.03); border:1px solid var(--border);
+  border-left:3px solid var(--border);
+  border-radius:6px; padding:10px; cursor:pointer; user-select:none;
+  transition:background .15s, border-color .15s;
+}
+.market-card:hover { background:rgba(100,240,200,.04); }
+.market-card.positive { border-left-color:#4ade80; }
+.market-card.negative { border-left-color:#f87171; }
+.market-card.watchlist-selected { border-left-color:#fbbf24 !important; background:rgba(251,191,36,.06) !important; outline:1px solid rgba(251,191,36,.3); }
+.market-card:hover .watchlist-star,
+.market-card.watchlist-selected .watchlist-star { display:inline !important; }
+.market-card:hover .chart-link { opacity:1 !important; }
+.chart-link { opacity:0; transition:opacity .15s; color:var(--accent,#64f0c8); font-size:11px; text-decoration:none; padding:2px; }
+.chart-link:hover { color:#fff; }
+/* ── Search result card ─────────────────────────────────── */
+.search-result-card {
+  background:rgba(255,255,255,.03); border:1px solid var(--border);
+  border-left:3px solid rgba(99,102,241,.4);
+  border-radius:6px; padding:10px; cursor:pointer; user-select:none;
+  transition:background .15s;
+}
+.search-result-card:hover { background:rgba(100,240,200,.04); }
+.search-result-card.positive { border-left-color:#4ade80; }
+.search-result-card.negative { border-left-color:#f87171; }
+.search-result-card.watchlist-selected { border-left-color:#fbbf24 !important; background:rgba(251,191,36,.06) !important; }
+.search-result-card:hover .watchlist-star,
+.search-result-card.watchlist-selected .watchlist-star { display:inline !important; }
+.search-result-card:hover .chart-link { opacity:1 !important; }
+/* ── Region badge ───────────────────────────────────────── */
+.region-badge { display:inline-block; padding:1px 6px; border-radius:3px; font-size:8px; font-family:var(--mono); font-weight:700; }
+.region-usa    { background:rgba(59,130,246,.15); color:#93c5fd; }
+.region-europe { background:rgba(234,179,8,.15); color:#fde047; }
+.region-asia   { background:rgba(244,63,94,.15); color:#fda4af; }
+.region-other  { background:rgba(148,163,184,.1); color:var(--dim); }
+/* ── Filter buttons ─────────────────────────────────────── */
+.filter-btn {
+  padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid var(--border); color:var(--dim);
+  background:transparent; cursor:pointer;
+}
+.filter-btn:hover { color:var(--text); border-color:rgba(59,130,246,.4); }
+.filter-btn.active { color:#93c5fd; border-color:rgba(59,130,246,.4); background:rgba(59,130,246,.1); }
+/* ── Connector dot ──────────────────────────────────────── */
+.conn-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:3px; }
+.conn-ok   { background:#4ade80; }
+.conn-deg  { background:#fbbf24; }
+.conn-down { background:#f87171; }
+/* ── Watchlist bar ──────────────────────────────────────── */
+#watchlist-bar { background:rgba(59,130,246,.08); border:1px solid rgba(59,130,246,.2); border-radius:6px; padding:6px 10px; display:none; }
+/* ── Search panel ───────────────────────────────────────── */
+#search-panel { background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:10px; margin-top:4px; display:none; }
+#stock-search-input {
+  background:rgba(255,255,255,.05); border:1px solid var(--border);
+  color:var(--text); font-family:var(--mono); font-size:10px; padding:4px 8px;
+  border-radius:4px; width:100%; outline:none;
+}
+#stock-search-input:focus { border-color:rgba(100,240,200,.4); }
+/* ── Section title ──────────────────────────────────────── */
+.markets-region-title { font-size:10px; font-family:var(--mono); letter-spacing:.08em; color:var(--text); margin-bottom:6px; padding-bottom:4px; border-bottom:1px solid var(--border); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <!-- ── Module header ──────────────────────────────────── -->
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>MARCHÉS FINANCIERS</h1>
+
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/" class="eco-tab" data-i18n="eco.tab.dash">DASH</a>
+      <a href="/economic/france" class="eco-tab" data-i18n="eco.tab.france">FRANCE</a>
+      <a href="/economic/international" class="eco-tab" data-i18n="eco.tab.intl">INTL</a>
+      <a href="/economic/markets" class="eco-tab active" data-i18n="eco.tab.markets">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab" data-i18n="eco.tab.commo">COMMO</a>
+      <a href="/economic/crypto" class="eco-tab" data-i18n="eco.tab.crypto">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab" data-i18n="eco.tab.metals">METAUX</a>
+      <a href="/economic/structural" class="eco-tab" data-i18n="eco.tab.struct">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts" class="eco-tab" data-i18n="eco.tab.alerts">ALERTES</a>
+      <a href="/economic/watchlist" class="eco-tab" data-i18n="eco.tab.watchlist">WATCHLIST</a>
+    </div>
+
+    <!-- Connector status -->
+    <div id="connector-banner" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"></div>
+
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <button onclick="loadMarkets()" class="btn-emma" style="padding:3px 8px;font-size:9px" title="Actualiser">↺</button>
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+
+  <!-- ── Content ────────────────────────────────────────── -->
+  <div style="flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px">
+
+    <!-- Search bar -->
+    <div style="flex-shrink:0">
+      <div style="display:flex;gap:6px;align-items:center">
+        <button onclick="toggleSearchPanel()" class="btn-emma" style="padding:3px 10px;font-size:9px;display:flex;align-items:center;gap:4px">
+          🔍 Rechercher actions / ETF / Indices
+          <span id="search-panel-arrow" style="font-size:8px">▼</span>
+        </button>
+        <div style="display:flex;gap:3px" id="filter-btns">
+          <button class="filter-btn active" data-region="all">Tous</button>
+          <button class="filter-btn" data-region="USA">USA</button>
+          <button class="filter-btn" data-region="Europe">Europe</button>
+          <button class="filter-btn" data-region="Asie">Asie</button>
+        </div>
+      </div>
+
+      <div id="search-panel">
+        <div style="font-size:9px;font-family:var(--mono);color:var(--dim);margin-bottom:6px">Symbole (ex&nbsp;: AAPL, TTE.PA, QQQ) ou nom de société</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input type="text" id="stock-search-input" placeholder="Ex: AAPL, TTE.PA, BNP, QQQ…"
+                 onkeydown="if(event.key==='Enter') searchTickers()">
+          <button onclick="searchTickers()" class="btn-emma" style="padding:3px 12px;font-size:9px;white-space:nowrap">Rechercher</button>
+        </div>
+        <div id="search-results" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px"></div>
+      </div>
+    </div>
+
+    <!-- Watchlist bar -->
+    <div id="watchlist-bar" style="flex-shrink:0">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:9px;font-family:var(--mono);color:#fbbf24">★ WATCHLIST (<span id="watchlist-count">0</span>/10)</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <a id="watchlist-alert-btn" href="/economic/alerts" style="display:none;font-size:9px;font-family:var(--mono);color:#f87171;text-decoration:none;border:1px solid rgba(248,113,113,.3);padding:1px 6px;border-radius:3px">🔔 Alertes</a>
+          <button onclick="clearWatchlist()" style="font-size:8px;font-family:var(--mono);color:var(--dim);background:none;border:none;cursor:pointer">✕ Effacer</button>
+        </div>
+      </div>
+      <div id="watchlist-chips" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+    </div>
+
+    <!-- Markets grid -->
+    <div id="markets-container" style="flex:1">
+      <div style="font-size:9px;font-family:var(--mono);color:var(--dim);padding:20px;text-align:center">Chargement…</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API_BASE = '/economic/api';
+let marketsData = [];
+let currentRegion = 'all';
+
+function escH(s){ const d=document.createElement('div');d.textContent=String(s??'');return d.innerHTML; }
+
+// ── Watchlist API ──────────────────────────────────────────
+
+async function fetchWatchlist(){
+  try{
+    const r=await fetch(`${API_BASE}/watchlist/`);
+    const d=await r.json();
+    return d.success?(d.data||[]):[];
+  }catch(e){ return []; }
+}
+
+async function addToWatchlist(symbol, name, type='index'){
+  let wType='index';
+  if(type==='ETF'||type==='etf') wType='etf';
+  if(type==='EQUITY'||type==='stock') wType='stock';
+  if(type==='MUTUALFUND'){ alert('Les fonds communs ne peuvent pas être ajoutés.'); return false; }
+  try{
+    const r=await fetch(`${API_BASE}/watchlist/add`,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({symbol,name,type:wType,data_source:'yfinance'})});
+    const d=await r.json();
+    if(!d.success) alert(`Erreur: ${d.error}`);
+    return d.success;
+  }catch(e){ alert("Erreur réseau"); return false; }
+}
+
+async function removeFromWatchlistBySymbol(symbol){
+  try{
+    const r=await fetch(`${API_BASE}/watchlist/remove/${encodeURIComponent(symbol)}`,{method:'DELETE'});
+    const d=await r.json();
+    return d.success;
+  }catch(e){ return false; }
+}
+
+async function clearWatchlist(){
+  const items=await fetchWatchlist();
+  for(const item of items) await removeFromWatchlistBySymbol(item.symbol);
+  await refreshWatchlistBar();
+  document.querySelectorAll('.market-card.watchlist-selected,.search-result-card.watchlist-selected').forEach(c=>c.classList.remove('watchlist-selected'));
+}
+
+async function toggleWatchlistItem(cardEl){
+  const symbol=cardEl.dataset.symbol, name=cardEl.dataset.name, type=cardEl.dataset.type||'INDEX';
+  const wl=await fetchWatchlist();
+  const isIn=wl.some(i=>i.symbol===symbol);
+  if(isIn){ if(await removeFromWatchlistBySymbol(symbol)){ cardEl.classList.remove('watchlist-selected'); await refreshWatchlistBar(); } }
+  else { if(await addToWatchlist(symbol,name,type)){ cardEl.classList.add('watchlist-selected'); await refreshWatchlistBar(); } }
+}
+
+async function refreshWatchlistBar(){ renderWatchlistBar(await fetchWatchlist()); }
+
+function renderWatchlistBar(items){
+  const bar=document.getElementById('watchlist-bar');
+  const chips=document.getElementById('watchlist-chips');
+  const cnt=document.getElementById('watchlist-count');
+  const alertBtn=document.getElementById('watchlist-alert-btn');
+  if(!bar) return;
+  cnt.textContent=items.length;
+  if(items.length===0){ bar.style.display='none'; return; }
+  bar.style.display='block';
+  alertBtn.style.display=items.length?'inline':'none';
+  alertBtn.href=`/economic/alerts?symbols=${items.map(m=>encodeURIComponent(m.symbol)).join(',')}`;
+  const TYPE_ICON={index:'📊',etf:'🏦',INDEX:'📊',ETF:'🏦'};
+  chips.innerHTML=items.map(m=>`<span style="display:inline-flex;align-items:center;gap:3px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:#fde047;font-size:9px;font-family:var(--mono);padding:1px 6px;border-radius:3px">
+    ${TYPE_ICON[m.watchlist_type||m.type]||'📊'} ${escH(m.symbol)}
+    <button data-sym="${escH(m.symbol)}" onclick="removeWatchlistItem(this.dataset.sym)" style="background:none;border:none;color:var(--dim);cursor:pointer;font-size:10px;padding:0 0 0 3px">×</button>
+  </span>`).join('');
+}
+
+async function removeWatchlistItem(symbol){
+  if(await removeFromWatchlistBySymbol(symbol)){
+    document.querySelectorAll(`[data-symbol="${CSS.escape(symbol)}"]`).forEach(c=>c.classList.remove('watchlist-selected'));
+    await refreshWatchlistBar();
+  }
+}
+
+async function markWatchlistItems(){
+  const wl=await fetchWatchlist();
+  wl.forEach(item=>{
+    document.querySelectorAll(`.market-card[data-symbol="${CSS.escape(item.symbol)}"],.search-result-card[data-symbol="${CSS.escape(item.symbol)}"]`).forEach(c=>c.classList.add('watchlist-selected'));
+  });
+}
+
+// ── Markets ────────────────────────────────────────────────
+
+document.addEventListener('DOMContentLoaded',function(){
+  setupFilters();
+  loadMarkets();
+  setInterval(loadMarkets, 120000);
+  refreshWatchlistBar();
+});
+
+function setupFilters(){
+  document.querySelectorAll('.filter-btn').forEach(btn=>{
+    btn.addEventListener('click',function(){
+      document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+      currentRegion=this.dataset.region;
+      renderMarkets(marketsData);
+    });
+  });
+}
+
+async function loadMarkets(){
+  showLoading();
+  try{
+    const r=await fetch(`${API_BASE}/markets/dashboard`);
+    const d=await r.json();
+    if(d.success){
+      marketsData=d.indices||[];
+      renderConnectorBanner(d.connector_status||{});
+      renderMarkets(marketsData);
+    } else { showMessage('Erreur lors du chargement','error'); }
+  }catch(e){ showMessage('Erreur de connexion','error'); }
+}
+
+function renderConnectorBanner(status){
+  const banner=document.getElementById('connector-banner');
+  if(!banner) return;
+  const entries=Object.entries(status);
+  if(!entries.length){ banner.innerHTML=''; return; }
+  banner.innerHTML=entries.map(([name,info])=>{
+    const s=info.status||(info.available?'ok':'down');
+    const cls=s==='ok'?'conn-ok':(s==='degraded'?'conn-deg':'conn-down');
+    return `<span><span class="conn-dot ${cls}"></span><span style="font-size:8px;font-family:var(--mono);color:var(--dim)">${escH(name)}</span></span>`;
+  }).join('');
+}
+
+function getRegionGroup(country){
+  const map={
+    // Europe — toutes variantes (casse backend variable)
+    'Allemagne':'Europe','UK':'Europe','Royaume-Uni':'Europe','France':'Europe',
+    'Italie':'Europe','Espagne':'Europe','Pays-Bas':'Europe','Suisse':'Europe',
+    'Belgique':'Europe','Autriche':'Europe','Suede':'Europe','Norvege':'Europe',
+    'Danemark':'Europe','Finlande':'Europe','Portugal':'Europe','Grece':'Europe',
+    'Pologne':'Europe','Irlande':'Europe','Europe':'Europe','europe':'Europe',
+    // Asie
+    'Japon':'Asie','Chine':'Asie','Hong Kong':'Asie','Coree':'Asie','Corée':'Asie',
+    'Coree du Sud':'Asie','Inde':'Asie','Australie':'Asie','Singapour':'Asie',
+    'Taiwan':'Asie','Indonesie':'Asie','Malaisie':'Asie','Asie':'Asie','asia':'Asie',
+    // Amériques
+    'USA':'USA','Etats-Unis':'USA','americas':'USA','Canada':'USA',
+    'Bresil':'USA','Brésil':'USA','Mexique':'USA','Argentine':'USA','Chili':'USA','Colombie':'USA'
+  };
+  return map[country] || map[country?.toLowerCase?.()] || country;
+}
+
+function renderMarkets(data){
+  const container=document.getElementById('markets-container');
+  let filtered=data;
+  if(currentRegion!=='all'){
+    filtered=data.filter(m=>getRegionGroup(m.region||m.country||'')===currentRegion);
+  }
+  if(!filtered||!filtered.length){
+    container.innerHTML=`<div style="font-size:9px;font-family:var(--mono);color:var(--dim);padding:20px;text-align:center">Aucun marché disponible</div>`;
+    return;
+  }
+  const byRegion={};
+  filtered.forEach(m=>{ const rg=getRegionGroup(m.region||m.country||'Autre'); (byRegion[rg]||(byRegion[rg]=[])).push(m); });
+
+  let html='';
+  Object.keys(byRegion).sort().forEach(region=>{
+    html+=`<div style="margin-bottom:12px">
+      <div class="markets-region-title">${escH(region)}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px">
+        ${byRegion[region].map(renderMarketCard).join('')}
+      </div>
+    </div>`;
+  });
+  container.innerHTML=html;
+  markWatchlistItems();
+}
+
+function flagEmoji(code){
+  if(!code||code.length!==2) return '';
+  const O=127397;
+  return String.fromCodePoint(...code.toUpperCase().split('').map(c=>c.charCodeAt(0)+O));
+}
+
+function renderMarketCard(m){
+  const chg=parseFloat(m.change_pct??m.change_percent??0);
+  const price=m.current_price??m.value??0;
+  const isPos=chg>=0;
+  const trendColor=isPos?'#4ade80':'#f87171';
+  const sign=isPos?'+':''; const arrow=isPos?'▲':'▼';
+  const flag=m.flag?flagEmoji(m.flag):'';
+  const rg=getRegionGroup(m.region||m.country||'');
+  const regCls=rg==='USA'?'region-usa':(rg==='Europe'?'region-europe':(rg==='Asie'?'region-asia':'region-other'));
+  const cacheAge=m.cache_age_minutes;
+  const isStale=m.is_stale||(cacheAge!=null&&cacheAge>60);
+  let freshnessHtml='';
+  if(cacheAge!=null){
+    freshnessHtml=isStale
+      ?`<span style="color:#fbbf24;font-size:8px;font-family:var(--mono)" title="Données en cache">⏱ ${cacheAge}min</span>`
+      :`<span style="color:#4ade80;font-size:8px;font-family:var(--mono)">● récent</span>`;
+  }
+  const currency=m.currency||'';
+  let hlHtml='';
+  if(m.high||m.low||m.volume){
+    const parts=[];
+    if(m.high) parts.push(`<span style="color:#4ade80">H ${m.high.toLocaleString('fr-FR',{maximumFractionDigits:1})}</span>`);
+    if(m.low)  parts.push(`<span style="color:#f87171">B ${m.low.toLocaleString('fr-FR',{maximumFractionDigits:1})}</span>`);
+    if(m.volume&&m.volume>0) parts.push(`<span style="color:var(--dim)">Vol ${fmtVol(m.volume)}</span>`);
+    if(parts.length) hlHtml=`<div style="display:flex;gap:8px;font-size:8px;font-family:var(--mono);margin-top:4px;padding-top:4px;border-top:1px solid var(--border)">${parts.join('')}</div>`;
+  }
+  const safeName=(m.name||m.symbol||'').replace(/"/g,'&quot;');
+  const safeRegion=(m.region||'').replace(/"/g,'&quot;');
+  return `<div class="market-card ${isPos?'positive':'negative'}"
+    data-symbol="${escH(m.symbol)}" data-name="${safeName}" data-region="${safeRegion}" data-type="INDEX"
+    onclick="toggleWatchlistItem(this)" title="Clic → watchlist">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <div style="display:flex;align-items:center;gap:4px">
+        <span class="region-badge ${regCls}">${escH(m.region||rg)}</span>
+        ${flag?`<span style="font-size:12px">${flag}</span>`:''}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <a href="/economic/markets/chart/${encodeURIComponent(m.symbol)}" class="chart-link" onclick="event.stopPropagation()" title="Graphique chandelier">📈</a>
+        <span class="watchlist-star" style="color:#fbbf24;font-size:10px;display:none">★</span>
+        ${freshnessHtml}
+      </div>
+    </div>
+    <div style="font-size:11px;font-family:var(--mono);font-weight:700;color:var(--text);margin-bottom:1px;line-height:1.2">${safeName}</div>
+    <div style="font-size:8px;font-family:var(--mono);color:var(--dim);margin-bottom:4px">${escH(m.symbol)}</div>
+    <div style="display:flex;align-items:baseline;gap:4px;margin-bottom:2px">
+      <span style="font-size:14px;font-family:var(--mono);font-weight:700;color:var(--text)">${price.toLocaleString('fr-FR',{maximumFractionDigits:2})}</span>
+      ${currency?`<span style="font-size:8px;color:var(--dim)">${escH(currency)}</span>`:''}
+    </div>
+    <div style="font-size:10px;font-family:var(--mono);font-weight:600;color:${trendColor}">${arrow} ${sign}${chg.toFixed(2)}%</div>
+    ${hlHtml}
+  </div>`;
+}
+
+function fmtVol(v){ if(!v||isNaN(v)) return '—'; if(v>=1e9) return (v/1e9).toFixed(1)+'Md'; if(v>=1e6) return (v/1e6).toFixed(1)+'M'; if(v>=1e3) return (v/1e3).toFixed(0)+'k'; return String(v); }
+
+function showLoading(){
+  document.getElementById('markets-container').innerHTML=
+    `<div style="font-size:9px;font-family:var(--mono);color:var(--dim);padding:20px;text-align:center">Chargement des marchés…</div>`;
+}
+
+function showMessage(msg, type){
+  const clr=type==='error'?'#f87171':'var(--dim)';
+  document.getElementById('markets-container').innerHTML=
+    `<div style="font-size:9px;font-family:var(--mono);color:${clr};padding:20px;text-align:center">${escH(msg)}</div>`;
+}
+
+// ── Search panel ───────────────────────────────────────────
+
+function toggleSearchPanel(){
+  const panel=document.getElementById('search-panel');
+  const arrow=document.getElementById('search-panel-arrow');
+  const isHidden=panel.style.display==='none'||!panel.style.display;
+  panel.style.display=isHidden?'block':'none';
+  arrow.textContent=isHidden?'▲':'▼';
+  if(isHidden){ const inp=document.getElementById('stock-search-input'); if(inp) setTimeout(()=>inp.focus(),50); }
+}
+
+async function searchTickers(){
+  const inp=document.getElementById('stock-search-input');
+  const q=inp?inp.value.trim():'';
+  if(!q||q.length<2){ alert('Saisissez au moins 2 caractères.'); return; }
+  const container=document.getElementById('search-results');
+  container.innerHTML=`<div style="font-size:9px;font-family:var(--mono);color:var(--dim);padding:8px;grid-column:span all">Recherche en cours…</div>`;
+  try{
+    const r=await fetch(`${API_BASE}/markets/search?q=${encodeURIComponent(q)}`);
+    const d=await r.json();
+    if(!d.success||!d.results||!d.results.length){
+      container.innerHTML=`<div style="font-size:9px;font-family:var(--mono);color:var(--dim);padding:8px;grid-column:span all">Aucun résultat. Essayez le symbole exact (ex&nbsp;: AAPL, TTE.PA, QQQ)</div>`;
+      return;
+    }
+    const wl=await fetchWatchlist();
+    container.innerHTML=d.results.map(item=>renderSearchResultCard(item,wl)).join('');
+  }catch(e){
+    container.innerHTML=`<div style="font-size:9px;font-family:var(--mono);color:#f87171;padding:8px;grid-column:span all">Erreur lors de la recherche</div>`;
+  }
+}
+
+function renderSearchResultCard(item, watchlist){
+  const isSel=watchlist.some(w=>w.symbol===item.symbol);
+  const TYPE_LABEL={EQUITY:'Action',ETF:'ETF',MUTUALFUND:'Fonds',INDEX:'Indice'};
+  const TYPE_COLOR={EQUITY:'rgba(34,197,94,.15)',ETF:'rgba(99,102,241,.15)',INDEX:'rgba(139,92,246,.15)',MUTUALFUND:'rgba(148,163,184,.1)'};
+  const TYPE_TXT={EQUITY:'#4ade80',ETF:'#a5b4fc',INDEX:'#c4b5fd',MUTUALFUND:'var(--dim)'};
+  const typeLabel=TYPE_LABEL[item.type]||(item.type||'Valeur');
+  const typeBg=TYPE_COLOR[item.type]||'rgba(148,163,184,.1)';
+  const typeTxt=TYPE_TXT[item.type]||'var(--dim)';
+  const chg=parseFloat(item.change_pct||0);
+  const isPos=chg>=0;
+  const trendColor=isPos?'#4ade80':'#f87171';
+  const safeName=(item.name||item.symbol).replace(/"/g,'&quot;');
+  let priceHtml='';
+  if(item.price){
+    const sign=chg>=0?'+':''; const arrow=chg>=0?'▲':'▼';
+    priceHtml=`<div style="display:flex;justify-content:space-between;margin-top:4px">
+      <span style="font-size:10px;font-family:var(--mono);font-weight:700;color:var(--text)">${item.currency||''} ${item.price.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:4})}</span>
+      <span style="font-size:9px;font-family:var(--mono);color:${trendColor}">${arrow} ${sign}${chg.toFixed(2)}%</span>
+    </div>`;
+  }
+  return `<div class="search-result-card ${isPos&&item.price?'positive':(item.price?'negative':'')}" ${isSel?'style="border-left-color:#fbbf24;background:rgba(251,191,36,.06)"':''}
+    data-symbol="${escH(item.symbol)}" data-name="${safeName}" data-region="Global" data-type="${escH(item.type||'EQUITY')}"
+    onclick="toggleWatchlistItem(this)" title="Clic → watchlist">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <span style="font-size:8px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:${typeBg};color:${typeTxt}">${typeLabel}</span>
+      <a href="/economic/markets/chart/${encodeURIComponent(item.symbol)}" class="chart-link" onclick="event.stopPropagation()" title="Graphique chandelier" style="opacity:1">📈</a>
+      <span class="watchlist-star" style="color:#fbbf24;font-size:10px;${isSel?'':'display:none'}">★</span>
+    </div>
+    <div style="font-size:11px;font-family:var(--mono);font-weight:700;color:var(--text)">${escH(item.symbol)}</div>
+    <div style="font-size:9px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH((item.name||'').substring(0,42))}</div>
+    ${item.exchange?`<div style="font-size:8px;font-family:var(--mono);color:var(--dim)">${escH(item.exchange)}</div>`:''}
+    ${priceHtml}
+  </div>`;
+}
+</script>
+{% endblock %}

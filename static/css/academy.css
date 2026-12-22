@@ -1,0 +1,732 @@
+/* ================================================================
+   GEOPOL Academy — Centre d'Entrainement Strategique
+   Style FPS/RTS Lobby — EMMA dark theme
+   ================================================================ */
+
+/* ── Variables locales ── */
+:root {
+  --acad-purple: #b388ff;
+  --acad-purple-dim: rgba(179,136,255,.25);
+  --acad-bg: #0a0e14;
+  --acad-panel: rgba(20,28,38,.85);
+  --acad-border: rgba(179,136,255,.18);
+  --acad-glow: 0 0 20px rgba(179,136,255,.3);
+}
+
+/* ── Lobby layout ── */
+.acad-lobby {
+  position: relative;
+  min-height: calc(100vh - 52px);
+  overflow: hidden;
+  padding: 0;
+}
+
+.acad-lobby-bg {
+  position: absolute; inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+.acad-lobby-bg video,
+.acad-lobby-bg img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  opacity: .38;
+  filter: saturate(.8) brightness(.85);
+}
+
+.acad-lobby-content {
+  position: relative;
+  z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+/* ── Header lobby ── */
+.acad-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+.acad-header h1 {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: .15em;
+  color: var(--acad-purple);
+  text-shadow: 0 0 30px rgba(179,136,255,.4);
+  margin: 0 0 4px;
+}
+.acad-header .acad-subtitle {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  letter-spacing: .25em;
+  color: rgba(232,244,240,.35);
+  text-transform: uppercase;
+}
+
+/* ── Progress bar globale ── */
+.acad-progress-global {
+  max-width: 500px;
+  margin: 16px auto 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.acad-progress-global .acad-prog-bar {
+  flex: 1;
+  height: 6px;
+  background: rgba(179,136,255,.12);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.acad-progress-global .acad-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--acad-purple), #7c4dff);
+  border-radius: 3px;
+  transition: width .4s ease;
+}
+.acad-progress-global .acad-prog-label {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  color: var(--acad-purple);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ── Tutorials button (separated) ── */
+.acad-tut-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 500px;
+  margin: 0 auto 28px;
+  padding: 14px 24px;
+  background: var(--acad-panel);
+  border: 1px solid var(--acad-border);
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  color: var(--acad-purple);
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  transition: all .2s ease;
+}
+.acad-tut-btn:hover {
+  border-color: var(--acad-purple);
+  box-shadow: var(--acad-glow);
+  transform: translateY(-1px);
+  color: #fff;
+}
+.acad-tut-btn i {
+  font-size: 20px;
+}
+.acad-tut-btn .acad-tut-count {
+  margin-left: auto;
+  font-size: 10px;
+  color: rgba(232,244,240,.4);
+  font-weight: 400;
+}
+
+/* ── Toggle pills (Missions / Campagnes) ── */
+.acad-toggle {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 28px;
+}
+.acad-toggle button {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  letter-spacing: .1em;
+  padding: 7px 20px;
+  border: 1px solid rgba(179,136,255,.2);
+  border-radius: 4px;
+  background: transparent;
+  color: rgba(232,244,240,.45);
+  cursor: pointer;
+  transition: all .2s ease;
+}
+.acad-toggle button.active {
+  background: rgba(179,136,255,.15);
+  border-color: var(--acad-purple);
+  color: var(--acad-purple);
+}
+.acad-toggle button:hover:not(.active) {
+  border-color: rgba(179,136,255,.4);
+  color: rgba(232,244,240,.7);
+}
+
+/* ── Sectors grid ── */
+.acad-sectors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.acad-sector-card {
+  position: relative;
+  background: var(--acad-panel);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 8px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all .25s ease;
+  overflow: hidden;
+}
+.acad-sector-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: border-color .25s ease;
+  pointer-events: none;
+}
+.acad-sector-card:hover::before {
+  border-color: var(--sector-color, var(--acad-purple));
+}
+.acad-sector-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 25px rgba(var(--sector-rgb, 179,136,255), .2);
+}
+
+.acad-sector-icon {
+  font-size: 36px;
+  margin-bottom: 14px;
+  display: block;
+  transition: transform .25s ease;
+}
+.acad-sector-card:hover .acad-sector-icon {
+  transform: scale(1.1);
+}
+
+.acad-sector-label {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: rgba(232,244,240,.85);
+  margin-bottom: 6px;
+}
+
+.acad-sector-ops {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  color: rgba(232,244,240,.35);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* 5 cards: 3+2 layout — center the last row */
+.acad-sectors .acad-sector-card:nth-child(4) {
+  grid-column: 1 / 2;
+  margin-left: auto;
+  margin-right: 0;
+  width: 100%;
+}
+
+/* ── Campaigns section ── */
+.acad-campaigns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.acad-campaign-card {
+  background: var(--acad-panel);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 8px;
+  padding: 16px 20px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all .2s ease;
+}
+.acad-campaign-card:hover {
+  border-color: rgba(179,136,255,.3);
+  box-shadow: 0 0 15px rgba(179,136,255,.12);
+}
+
+.acad-camp-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.acad-camp-header i {
+  font-size: 16px;
+}
+.acad-camp-title {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: rgba(232,244,240,.85);
+  flex: 1;
+}
+.acad-camp-pct {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.acad-camp-bar {
+  height: 4px;
+  background: rgba(255,255,255,.06);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.acad-camp-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width .4s ease;
+}
+
+.acad-camp-missions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.acad-camp-mission {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(255,255,255,.04);
+  color: rgba(232,244,240,.45);
+  letter-spacing: .04em;
+}
+.acad-camp-mission.done {
+  color: #69f0ae;
+  background: rgba(105,240,174,.08);
+}
+.acad-camp-mission.current {
+  color: var(--acad-purple);
+  background: rgba(179,136,255,.12);
+  border: 1px solid rgba(179,136,255,.3);
+}
+
+/* ================================================================
+   Category page — 3 columns by level
+   ================================================================ */
+.acad-cat-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.acad-cat-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.acad-cat-header .acad-back {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  color: rgba(232,244,240,.4);
+  text-decoration: none;
+  transition: color .15s;
+}
+.acad-cat-header .acad-back:hover {
+  color: var(--acad-purple);
+}
+.acad-cat-header h2 {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  margin: 0;
+}
+.acad-cat-header h2 i {
+  margin-right: 8px;
+}
+
+.acad-columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.acad-level-col {
+  background: var(--acad-panel);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.acad-level-header {
+  padding: 12px 16px;
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.acad-level-header.debutant { color: #69f0ae; }
+.acad-level-header.intermediaire { color: #ffb74d; }
+.acad-level-header.avance { color: #ef5350; }
+
+.acad-level-header .acad-level-sub {
+  display: block;
+  font-size: 9px;
+  font-weight: 400;
+  color: rgba(232,244,240,.3);
+  margin-top: 2px;
+  letter-spacing: .06em;
+}
+
+.acad-level-list {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.acad-course-card {
+  display: block;
+  padding: 12px 14px;
+  background: rgba(255,255,255,.02);
+  border: 1px solid rgba(255,255,255,.04);
+  border-radius: 6px;
+  text-decoration: none;
+  transition: all .2s ease;
+  cursor: pointer;
+}
+.acad-course-card:hover {
+  border-color: var(--acad-purple);
+  box-shadow: 0 0 12px rgba(179,136,255,.15);
+  background: rgba(179,136,255,.05);
+}
+.acad-course-card .acad-cc-id {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 9px;
+  color: rgba(232,244,240,.3);
+  letter-spacing: .08em;
+  margin-bottom: 4px;
+}
+.acad-course-card .acad-cc-stars {
+  float: right;
+  font-size: 10px;
+  color: #ffb74d;
+}
+.acad-course-card .acad-cc-title {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 12px;
+  color: rgba(232,244,240,.8);
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+.acad-course-card .acad-cc-meta {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 9px;
+  color: rgba(232,244,240,.3);
+}
+.acad-course-card .acad-cc-done {
+  color: #69f0ae;
+}
+.acad-course-card .acad-cc-briefing {
+  display: none;
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 9px;
+  color: var(--acad-purple);
+  margin-top: 4px;
+  letter-spacing: .08em;
+}
+.acad-course-card:hover .acad-cc-briefing {
+  display: block;
+}
+
+/* ================================================================
+   Course reader — Briefing Panel
+   ================================================================ */
+.acad-reader {
+  max-width: 820px;
+  margin: 24px auto;
+  padding: 0 24px;
+}
+
+.acad-reader-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.acad-reader-nav .acad-back {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  color: rgba(232,244,240,.4);
+  text-decoration: none;
+  transition: color .15s;
+}
+.acad-reader-nav .acad-back:hover {
+  color: var(--acad-purple);
+}
+
+/* Campaign progress bar in reader */
+.acad-reader-campaign {
+  background: var(--acad-panel);
+  border: 1px solid var(--acad-border);
+  border-radius: 6px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.acad-reader-campaign i {
+  font-size: 14px;
+}
+.acad-reader-campaign .acad-rc-title {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  color: rgba(232,244,240,.6);
+  flex: 1;
+}
+.acad-reader-campaign .acad-rc-bar {
+  width: 120px;
+  height: 4px;
+  background: rgba(255,255,255,.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.acad-reader-campaign .acad-rc-fill {
+  height: 100%;
+  border-radius: 2px;
+}
+.acad-reader-campaign .acad-rc-pct {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.acad-briefing {
+  background: var(--acad-panel);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.acad-briefing-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.acad-briefing-header .acad-bh-label {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  letter-spacing: .15em;
+  color: rgba(232,244,240,.35);
+  text-transform: uppercase;
+}
+.acad-briefing-header .acad-bh-badge {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  letter-spacing: .06em;
+}
+.acad-bh-badge.debutant { background: rgba(105,240,174,.1); color: #69f0ae; }
+.acad-bh-badge.intermediaire { background: rgba(255,183,77,.1); color: #ffb74d; }
+.acad-bh-badge.avance { background: rgba(239,83,80,.1); color: #ef5350; }
+
+.acad-bh-stars {
+  font-size: 11px;
+  color: #ffb74d;
+}
+.acad-bh-duration {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  color: rgba(232,244,240,.35);
+}
+.acad-bh-id {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 10px;
+  color: rgba(232,244,240,.25);
+  margin-left: auto;
+}
+
+.acad-briefing-title {
+  padding: 24px 24px 0;
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 20px;
+  font-weight: 600;
+  color: rgba(232,244,240,.9);
+  letter-spacing: .04em;
+}
+
+.acad-briefing-body {
+  padding: 20px 24px 32px;
+  font-family: 'Space Grotesk', var(--mono, monospace);
+  font-size: 14px;
+  line-height: 1.7;
+  color: rgba(232,244,240,.7);
+}
+/* Markdown rendered content */
+.acad-briefing-body h1 { font-size: 22px; color: rgba(232,244,240,.9); margin: 28px 0 12px; font-weight: 600; }
+.acad-briefing-body h2 { font-size: 18px; color: rgba(232,244,240,.85); margin: 24px 0 10px; font-weight: 600; }
+.acad-briefing-body h3 { font-size: 15px; color: rgba(232,244,240,.8); margin: 20px 0 8px; font-weight: 600; }
+.acad-briefing-body p { margin: 0 0 14px; }
+.acad-briefing-body ul, .acad-briefing-body ol { margin: 0 0 14px; padding-left: 24px; }
+.acad-briefing-body li { margin-bottom: 6px; }
+.acad-briefing-body code {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 12px;
+  background: rgba(179,136,255,.08);
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: var(--acad-purple);
+}
+.acad-briefing-body pre {
+  background: rgba(0,0,0,.3);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 6px;
+  padding: 14px 18px;
+  overflow-x: auto;
+  margin: 0 0 14px;
+}
+.acad-briefing-body pre code {
+  background: none;
+  padding: 0;
+}
+.acad-briefing-body blockquote {
+  border-left: 3px solid var(--acad-purple);
+  margin: 0 0 14px;
+  padding: 10px 16px;
+  background: rgba(179,136,255,.04);
+  border-radius: 0 6px 6px 0;
+  color: rgba(232,244,240,.6);
+  font-style: italic;
+}
+.acad-briefing-body a {
+  color: var(--acad-purple);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(179,136,255,.4);
+}
+.acad-briefing-body a:hover {
+  color: #fff;
+  border-bottom-color: #fff;
+}
+.acad-briefing-body img {
+  max-width: 100%;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+.acad-briefing-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 14px;
+  font-size: 13px;
+}
+.acad-briefing-body th, .acad-briefing-body td {
+  padding: 8px 12px;
+  border: 1px solid rgba(255,255,255,.06);
+  text-align: left;
+}
+.acad-briefing-body th {
+  background: rgba(179,136,255,.06);
+  color: rgba(232,244,240,.7);
+  font-weight: 600;
+}
+
+.acad-briefing-loading {
+  text-align: center;
+  padding: 60px 20px;
+  color: rgba(232,244,240,.3);
+}
+.acad-briefing-loading i {
+  font-size: 24px;
+  margin-bottom: 12px;
+  display: block;
+}
+
+/* ── Footer navigation ── */
+.acad-briefing-footer {
+  padding: 16px 24px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.acad-bf-prev, .acad-bf-next {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  color: rgba(232,244,240,.4);
+  text-decoration: none;
+  padding: 6px 12px;
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 4px;
+  transition: all .15s;
+}
+.acad-bf-prev:hover, .acad-bf-next:hover {
+  border-color: var(--acad-purple);
+  color: var(--acad-purple);
+}
+.acad-bf-next { margin-left: auto; }
+
+.acad-bf-complete {
+  font-family: var(--mono, 'IBM Plex Mono', monospace);
+  font-size: 11px;
+  letter-spacing: .06em;
+  padding: 7px 16px;
+  border: 1px solid rgba(105,240,174,.3);
+  border-radius: 4px;
+  background: rgba(105,240,174,.06);
+  color: #69f0ae;
+  cursor: pointer;
+  transition: all .2s;
+}
+.acad-bf-complete:hover {
+  background: rgba(105,240,174,.15);
+  border-color: #69f0ae;
+  box-shadow: 0 0 12px rgba(105,240,174,.2);
+}
+.acad-bf-complete.done {
+  background: rgba(105,240,174,.2);
+  border-color: #69f0ae;
+  cursor: default;
+}
+
+/* ================================================================
+   Responsive
+   ================================================================ */
+@media (max-width: 900px) {
+  .acad-sectors {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .acad-columns {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .acad-sectors {
+    grid-template-columns: 1fr;
+  }
+  .acad-lobby-content {
+    padding: 20px 14px 32px;
+  }
+  .acad-header h1 {
+    font-size: 20px;
+  }
+  .acad-briefing-title {
+    font-size: 16px;
+  }
+  .acad-briefing-body {
+    padding: 16px;
+    font-size: 13px;
+  }
+  .acad-briefing-footer {
+    flex-wrap: wrap;
+  }
+}

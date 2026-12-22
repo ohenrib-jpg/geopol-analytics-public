@@ -1,0 +1,212 @@
+{
+  "cache": {
+    "enabled": true,
+    "default_ttl_hours": 24,
+    "max_size_mb": 500,
+    "policies": {
+      "reference": {
+        "ttl_days": 30,
+        "description": "Wikipedia, données de référence statiques"
+      },
+      "news": {
+        "ttl_hours": 6,
+        "description": "Actualités, médias en temps réel"
+      },
+      "analysis": {
+        "ttl_days": 7,
+        "description": "Analyses, rapports think tanks"
+      },
+      "dynamic": {
+        "ttl_hours": 1,
+        "description": "Données temps réel, marchés financiers"
+      }
+    }
+  },
+
+  "web_scraping": {
+    "enabled": true,
+    "max_concurrent_requests": 5,
+    "timeout_seconds": 15,
+    "user_agent": "GEOPOL-Analyzer/2.0 (+https://github.com/votreprojet)",
+    "respect_robots_txt": true,
+    "delay_between_requests_seconds": 2.0,
+    "max_retries": 3,
+    "retry_delay_seconds": 2
+  },
+
+  "sources": {
+    "wikipedia": {
+      "enabled": true,
+      "weight": 0.8,
+      "ttl_days": 30,
+      "domains": ["wikipedia.org", "fr.wikipedia.org", "en.wikipedia.org"]
+    },
+    "news_media": {
+      "enabled": true,
+      "weight": 1.0,
+      "ttl_hours": 6,
+      "domains": [
+        "lemonde.fr", "france24.com", "rfi.fr",
+        "reuters.com", "apnews.com", "bbc.com",
+        "aljazeera.com", "theguardian.com"
+      ]
+    },
+    "think_tanks": {
+      "enabled": true,
+      "weight": 0.9,
+      "ttl_days": 7,
+      "domains": [
+        "iris-france.org", "ifri.org", "csis.org",
+        "chathamhouse.org", "carnegieendowment.org",
+        "brookings.edu"
+      ]
+    },
+    "international_orgs": {
+      "enabled": true,
+      "weight": 0.95,
+      "ttl_days": 14,
+      "domains": [
+        "un.org", "news.un.org", "fao.org",
+        "imf.org", "worldbank.org", "who.int",
+        "wto.org", "oecd.org"
+      ]
+    },
+    "government": {
+      "enabled": true,
+      "weight": 0.9,
+      "ttl_days": 7,
+      "domains": [
+        "gov.fr", "gouv.fr", "diplomatie.gouv.fr",
+        "defense.gouv.fr", "ec.europa.eu"
+      ]
+    }
+  },
+
+  "rss_feeds": {
+    "enabled": true,
+    "feeds": [
+      {
+        "name": "UN News",
+        "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+        "category": "international",
+        "language": "en"
+      },
+      {
+        "name": "Diplomatie France",
+        "url": "https://www.diplomatie.gouv.fr/fr/rss.xml",
+        "category": "government",
+        "language": "fr"
+      },
+      {
+        "name": "France24 Monde",
+        "url": "https://www.france24.com/fr/rss",
+        "category": "news",
+        "language": "fr"
+      },
+      {
+        "name": "Le Monde",
+        "url": "https://www.lemonde.fr/rss/une.xml",
+        "category": "news",
+        "language": "fr"
+      },
+      {
+        "name": "IRIS France",
+        "url": "https://www.iris-france.org/feed/",
+        "category": "analysis",
+        "language": "fr"
+      },
+      {
+        "name": "IFRI",
+        "url": "https://www.ifri.org/fr/rss.xml",
+        "category": "analysis",
+        "language": "fr"
+      }
+    ]
+  },
+
+  "retrieval": {
+    "max_results_per_source": 10,
+    "min_relevance_score": 0.1,
+    "search_depth": {
+      "light": {
+        "sources": ["cache", "database"],
+        "max_total_results": 15
+      },
+      "medium": {
+        "sources": ["cache", "database", "rss"],
+        "max_total_results": 25
+      },
+      "deep": {
+        "sources": ["cache", "database", "rss", "web"],
+        "max_total_results": 50
+      }
+    }
+  },
+
+  "embedder": {
+    "model": "BAAI/bge-m3",
+    "prefer_onnx_fp16": true,
+    "dimension": 1024,
+    "batch_size": 32,
+    "normalize": true
+  },
+
+  "chunking": {
+    "chunk_chars": 2048,
+    "overlap_chars": 256,
+    "min_chunk_chars": 50
+  },
+
+  "faiss": {
+    "index_type": "IndexFlatIP",
+    "domains": ["rss", "economic", "conflict", "social", "sdr", "demo", "archive",
+                "security", "intelligence"],
+    "initial_limits": {
+      "rss": 30000,
+      "economic": 10000,
+      "conflict": 5000,
+      "social": 15000,
+      "sdr": 1000,
+      "demo": 5000,
+      "archive": 2000,
+      "security": 500,
+      "intelligence": 350
+    },
+    "freshness_skip_hours": 6
+  },
+
+  "ranking": {
+    "algorithm": "hybrid",
+    "faiss_weight": 0.6,
+    "tfidf_weight": 0.4,
+    "tfidf_params": {
+      "max_features": 500,
+      "ngram_range": [1, 2],
+      "min_df": 1
+    },
+    "boost_recent": true,
+    "recency_weight": 0.2
+  },
+
+  "augmentation": {
+    "max_context_length": 6000,
+    "format": "markdown",
+    "include_metadata": true,
+    "include_urls": true
+  },
+
+  "security": {
+    "blocked_extensions": [".exe", ".dll", ".sh", ".bat", ".cmd", ".scr"],
+    "max_content_size_mb": 5,
+    "validate_ssl": true,
+    "content_sanitization": true
+  },
+
+  "monitoring": {
+    "enabled": true,
+    "log_queries": true,
+    "log_results": true,
+    "save_metrics": true,
+    "metrics_retention_days": 30
+  }
+}

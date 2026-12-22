@@ -1,0 +1,49 @@
+/* Styles page commodités - Thème EMMA dark */
+
+.commodity-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    padding: 1.5rem;
+    background: var(--panel);
+    transition: all 0.3s ease;
+    margin-bottom: 1rem;
+}
+
+.commodity-card:hover {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+    transform: translateY(-2px);
+    border-color: var(--border2);
+}
+
+.commodity-card .commodity-name {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--text);
+}
+
+.commodity-card .commodity-price {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--accent);
+}
+
+.commodity-card .commodity-change {
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+}
+
+.commodity-card .commodity-change.positive {
+    background-color: rgba(105, 240, 174, 0.15);
+    color: var(--safe);
+}
+
+.commodity-card .commodity-change.negative {
+    background-color: rgba(255, 95, 99, 0.15);
+    color: var(--danger);
+}
+
+#commodity-chart {
+    width: 100% !important;
+}

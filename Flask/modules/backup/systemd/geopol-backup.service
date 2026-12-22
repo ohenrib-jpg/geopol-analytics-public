@@ -1,0 +1,16 @@
+[Unit]
+Description=Sauvegarde GEOPOL hors serveur (restic : PostgreSQL, SQLite, Redis, configuration)
+Documentation=file:///var/www/geopol/Flask/modules/cartographie/AUDIT_CARTE_2026-10.md
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/geopol-backup.env
+WorkingDirectory=/var/www/geopol
+ExecStart=/var/www/geopol/.venv/bin/python -m Flask.modules.backup.offsite run
+# discret : une sauvegarde ne doit pas ralentir l'application
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=6h
+# le code de sortie 1 (composant critique) ou 2 (autre composant) marque le service en échec : `systemctl --failed`

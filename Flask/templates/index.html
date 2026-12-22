@@ -1,0 +1,263 @@
+{% extends 'base_emma.html' %}
+{% block title %}GEOPOL ANALYTICS - Outils gratuits Géopolitiques et de veille stratégique{% endblock %}
+
+{% block body %}
+<div id="index-page">
+
+  <!-- HERO -->
+  <section id="index-hero">
+    <div class="hero-title">GEO<span>POL</span></div>
+    <p class="hero-sub">Outils gratuits Géopolitiques et de veille stratégique</p>
+  </section>
+
+  <!-- MODULES -->
+  <main id="modules-grid">
+
+    <a href="/dashboard" class="emma-card">
+      <div class="card-icon">⬡</div>
+      <div class="card-title">EMMA Dashboard</div>
+      <div class="card-desc">Vue globale temps réel — globe 3D, delta engine, signaux faibles, corroboration.</div>
+      <div class="card-badge"><span class="badge badge-accent">CENTRAL</span></div>
+    </a>
+
+    <a href="/map" class="emma-card">
+      <div class="card-icon">🌍</div>
+      <div class="card-title">Cartographie</div>
+      <div class="card-desc">Carte interactive 9 couches — trafic aérien, maritime, séismes, conflits, SDR, narratifs.</div>
+      <div class="card-badge"><span class="badge badge-info">LEAFLET + GLOBE</span></div>
+    </a>
+
+    <a href="/ia-analysis" class="emma-card">
+      <div class="card-icon">◈</div>
+      <div class="card-title">Analyse IA</div>
+      <div class="card-desc">Rapports génératifs via RAG FAISS + LLM (local llama.cpp ou OpenRouter). 46k docs indexés.</div>
+      <div class="card-badge"><span class="badge badge-purple">RAG v2</span></div>
+    </a>
+
+    <a href="/flux-strategiques" class="emma-card">
+      <div class="card-icon">◎</div>
+      <div class="card-title">Flux Stratégiques</div>
+      <div class="card-desc">12 matériaux prioritaires — risque géopolitique, anomalies prix, intelligence croisée.</div>
+      <div class="card-badge"><span class="badge badge-warn">ALERTES ACTIVES</span></div>
+    </a>
+
+    <a href="/weak-indicators/" class="emma-card">
+      <div class="card-icon">△</div>
+      <div class="card-title">Signaux Faibles</div>
+      <div class="card-desc">Détection précoce — patterns émergents, score composite, corrélation multi-sources.</div>
+      <div class="card-badge"><span class="badge badge-accent">MOTEUR</span></div>
+    </a>
+
+    <a href="/satellite" class="emma-card">
+      <div class="card-icon">◉</div>
+      <div class="card-title">Satellite</div>
+      <div class="card-desc">Imagerie Copernicus / GIBS + détection YOLO. Suivi des zones de tension.</div>
+      <div class="card-badge"><span class="badge badge-info">YOLO v8</span></div>
+    </a>
+
+    <a href="/osome" class="emma-card">
+      <div class="card-icon">⬡</div>
+      <div class="card-title">Réseau OSoME</div>
+      <div class="card-desc">Analyse de propagation virale cross-plateforme. Graphe de diffusion D3.js.</div>
+      <div class="card-badge"><span class="badge badge-purple">PROPAGATION</span></div>
+    </a>
+
+    <a href="/security-governance" class="emma-card">
+      <div class="card-icon">⊗</div>
+      <div class="card-title">Sécurité & Gouvernance</div>
+      <div class="card-desc">Sanctions OFAC / UE / ONU / France, corruption, menaces. 25k+ entrées.</div>
+      <div class="card-badge"><span class="badge badge-danger">SANCTIONS</span></div>
+    </a>
+
+    <a href="/social" class="emma-card">
+      <div class="card-icon">◫</div>
+      <div class="card-title">Veille Sociale</div>
+      <div class="card-desc">Agrégation multi-plateforme — sentiment RoBERTa, tendances, influenceurs.</div>
+      <div class="card-badge"><span class="badge badge-info">ROBERTA</span></div>
+    </a>
+
+    <a href="/sdr" class="emma-card">
+      <div class="card-icon">⌭</div>
+      <div class="card-title">SDR Network</div>
+      <div class="card-desc">Réseau mondial KiwiSDR — scan de fréquences, détection d'anomalies spectrales.</div>
+      <div class="card-badge"><span class="badge badge-accent">SPECTRAL</span></div>
+    </a>
+
+    <a href="/archiviste-v4" class="emma-card">
+      <div class="card-icon">⊞</div>
+      <div class="card-title">Archiviste v4</div>
+      <div class="card-desc">Recherche historique multi-sources — Wayback, GDELT, Wikidata, Europeana, DBpedia.</div>
+      <div class="card-badge"><span class="badge badge-info">7 SOURCES</span></div>
+    </a>
+
+    <a href="/dev-cli" class="emma-card">
+      <div class="card-icon">▸</div>
+      <div class="card-title">Dev CLI</div>
+      <div class="card-desc">Agent de développement autonome — diagnostic, corrections, analyse du code.</div>
+      <div class="card-badge"><span class="badge badge-purple">AGENT</span></div>
+    </a>
+
+  </main>
+</div>
+
+<!-- MODAL DISCLAIMER (à afficher uniquement en production) -->
+<div id="disclaimer-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 9999; background-color: rgba(0, 0, 0, 0.85); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+  <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 800px; max-height: 80vh; background: rgba(10, 20, 18, 0.95); border: 1px solid rgba(100, 240, 200, 0.3); border-radius: 12px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); overflow: hidden; display: flex; flex-direction: column;">
+
+    <!-- En-tête -->
+    <div style="padding: 20px 24px; border-bottom: 1px solid rgba(100, 240, 200, 0.2); background: rgba(100, 240, 200, 0.05);">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600; color: #64f0c8; text-align: center;">
+        Mentions légales et Conditions d'utilisation
+      </h2>
+      <p style="margin: 8px 0 0; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #a0b0ac; text-align: center;">
+        Vous devez accepter ces conditions pour accéder à GEOPOL ANALYTICS
+      </p>
+    </div>
+
+    <!-- Contenu scrollable -->
+    <div style="flex: 1; overflow-y: auto; padding: 24px; color: #d0e0dc; font-family: 'Space Grotesk', sans-serif; font-size: 15px; line-height: 1.6; white-space: pre-wrap;">
+      Disclaimer – Mentions légales et Conditions d’utilisation
+
+1. Présentation du service
+Le présent site internet met à disposition un logiciel gratuit de géopolitique et de veille stratégique (ci‑après « le Service »).
+L’accès et l’utilisation du Service impliquent l’acceptation pleine et entière des présentes mentions légales et conditions d’utilisation.
+
+2. Nature du Service
+Le Service fournit des outils d’analyse, de visualisation, de modélisation ou d’agrégation d’informations relatives à la géopolitique, aux relations internationales, aux dynamiques stratégiques et à l’actualité mondiale.
+Le Service est fourni à titre informatif et pédagogique, sans aucune garantie d’exactitude, d’exhaustivité ou d’actualité des données affichées.
+
+3. Absence de collecte de données personnelles
+Le site ne collecte aucune donnée personnelle.
+Aucun formulaire, cookie de suivi, système d’inscription ou mécanisme d’identification n’est mis en place.
+Les seules données éventuellement traitées sont techniques et strictement nécessaires au fonctionnement du site (ex. logs serveur anonymisés, mesures de performance), sans possibilité d’identification de l’utilisateur.
+
+4. Responsabilité
+4.1. Absence de garantie
+Le Service est fourni « en l’état », sans garantie de disponibilité, de performance ou de fiabilité.
+L’éditeur ne garantit pas :
+- l’exactitude ou la pertinence des informations générées ou affichées
+- l’absence d’erreurs, d’omissions ou d’interprétations biaisées
+- la continuité du Service ou l’absence d’interruptions
+
+4.2. Usage des informations
+Les informations fournies par le Service ne constituent :
+- ni un conseil professionnel
+- ni une recommandation stratégique, politique, diplomatique, économique ou sécuritaire
+- ni une source officielle d’analyse ou de renseignement
+L’utilisateur demeure seul responsable de l’usage qu’il fait des données, analyses ou visualisations proposées.
+
+4.3. Limitation de responsabilité
+L’éditeur ne pourra être tenu responsable :
+- de toute décision prise sur la base des informations fournies
+- de tout dommage direct ou indirect résultant de l’utilisation ou de l’impossibilité d’utiliser le Service
+- de l’interprétation ou de la réutilisation des contenus générés
+
+5. Propriété intellectuelle
+Sauf mention contraire, l’ensemble des éléments du site et du Service (code, interface, textes, visuels, modèles, algorithmes, documentation) est protégé par le droit de la propriété intellectuelle.
+Toute reproduction, modification, diffusion ou exploitation non autorisée est interdite.
+Si le logiciel est publié sous licence libre (ex. AGPL), les conditions de cette licence prévalent pour les éléments concernés.
+
+6. Utilisation autorisée
+L’utilisateur s’engage à :
+- utiliser le Service dans le respect des lois et réglementations en vigueur
+- ne pas tenter de contourner les protections techniques
+- ne pas utiliser le Service pour mener des activités illicites, malveillantes, diffamatoires ou susceptibles de porter atteinte à des tiers
+- ne pas tenter d’extraire massivement ou automatiquement les données du Service sans autorisation préalable
+
+7. Sources externes et contenus tiers
+Le Service peut afficher, agréger ou analyser des informations provenant de sources externes.
+L’éditeur :
+- ne contrôle pas ces sources
+- ne garantit pas leur fiabilité
+- n’est pas responsable de leur contenu
+Toute citation ou donnée externe demeure la propriété de son auteur ou détenteur de droits.
+
+8. Évolution du Service
+L’éditeur se réserve le droit de modifier, suspendre ou interrompre tout ou partie du Service, à tout moment et sans préavis.
+
+9. Modification des conditions d'utilisation
+Les présentes conditions peuvent être modifiée à tout moment.
+La version en vigueur est celle publiée sur le site au moment de l’utilisation.
+
+10. Droit applicable
+Les présentes conditions sont régies par le droit français.
+En cas de litige, et à défaut de résolution amiable, les tribunaux français seront seuls compétents.
+    </div>
+
+    <!-- Boutons -->
+    <div style="padding: 20px 24px; border-top: 1px solid rgba(100, 240, 200, 0.2); background: rgba(100, 240, 200, 0.03); display: flex; justify-content: center; gap: 16px;">
+      <button id="disclaimer-accept" style="padding: 12px 32px; font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 600; background: rgba(100, 240, 200, 0.15); border: 1px solid rgba(100, 240, 200, 0.4); border-radius: 8px; color: #64f0c8; cursor: pointer; transition: all 0.2s;">
+        ENTRER
+      </button>
+      <button id="disclaimer-quit" style="padding: 12px 32px; font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 600; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; color: #d0e0dc; cursor: pointer; transition: all 0.2s;">
+        QUITTER
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal     = document.getElementById('disclaimer-modal');
+  var btnAccept = document.getElementById('disclaimer-accept');
+  var btnQuit   = document.getElementById('disclaimer-quit');
+
+  /* ── Étape 4 : détection environnement ──────────────────────────── */
+  var h = window.location.hostname;
+  var isLocalhost = (h === 'localhost' || h === '127.0.0.1' || h === '' || h === '::1');
+
+  /* ── Étape 5 : persistance localStorage ─────────────────────────── */
+  if (!isLocalhost) {
+    if (!localStorage.getItem('geopol_disclaimer_accepted')) {
+      modal.style.display = 'block';
+      btnAccept.focus();
+    }
+  }
+
+  /* ── ENTRER ──────────────────────────────────────────────────────── */
+  btnAccept.addEventListener('click', function () {
+    localStorage.setItem('geopol_disclaimer_accepted', 'true');
+    modal.style.display = 'none';
+  });
+
+  /* ── QUITTER ─────────────────────────────────────────────────────── */
+  btnQuit.addEventListener('click', function () {
+    window.close();
+    /* fallback si window.close() est bloqué par le navigateur */
+    setTimeout(function () {
+      document.body.innerHTML =
+        '<div style="position:fixed;top:0;left:0;width:100%;height:100%;'
+        + 'background:#050e0c;display:flex;align-items:center;justify-content:center;'
+        + 'flex-direction:column;font-family:\'IBM Plex Mono\',monospace;">'
+        + '<p style="color:#64f0c8;font-size:18px;margin:0;">Accès refusé.</p>'
+        + '<p style="color:#a0b0ac;font-size:14px;margin-top:12px;">Vous pouvez fermer cet onglet.</p>'
+        + '</div>';
+    }, 300);
+  });
+
+  /* ── Hover boutons ───────────────────────────────────────────────── */
+  btnAccept.addEventListener('mouseover', function () {
+    this.style.background = 'rgba(100,240,200,0.30)';
+    this.style.boxShadow  = '0 0 16px rgba(100,240,200,0.25)';
+  });
+  btnAccept.addEventListener('mouseout', function () {
+    this.style.background = 'rgba(100,240,200,0.15)';
+    this.style.boxShadow  = '';
+  });
+  btnQuit.addEventListener('mouseover', function () {
+    this.style.background = 'rgba(255,255,255,0.10)';
+  });
+  btnQuit.addEventListener('mouseout', function () {
+    this.style.background = 'rgba(255,255,255,0.05)';
+  });
+
+  /* ── Accessibilité : ESC = QUITTER ───────────────────────────────── */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal.style.display === 'block') {
+      btnQuit.click();
+    }
+  });
+})();
+</script>
+
+{% endblock %}

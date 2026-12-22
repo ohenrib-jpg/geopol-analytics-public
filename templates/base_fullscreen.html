@@ -1,0 +1,132 @@
+<!-- templates/base_fullscreen.html - Template minimal pour pages full-screen (cartes, etc.) -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Consentement : la mesure d'audience (Google Analytics) ne se charge qu'après accord du visiteur -->
+    <script src="{{ url_for('static', filename='js/cookie_consent.js') }}?v=20261012" defer></script>
+
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌍</text></svg>">
+
+    <title>{% block title %}GEOPOL Analytics{% endblock %}</title>
+
+    <!-- Tailwind CSS v3 - Compiled (Production) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
+    <!-- Styles de base personnalises -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base-styles.css') }}">
+    <!-- Corrections Leaflet pour compatibilite Tailwind v3 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/leaflet-fixes.css') }}">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0"
+          crossorigin="anonymous">
+
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+
+    <!-- Block pour CSS personnalise par page -->
+    {% block extra_css %}{% endblock %}
+
+    <style>
+        /* Reset pour pages full-screen */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* Conteneur principal full-screen */
+        .fullscreen-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header compact pour pages full-screen */
+        .compact-header {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.98) 0%, rgba(30, 41, 59, 0.95) 100%);
+            padding: 0.5rem 1rem;
+            border-bottom: 2px solid #f59e0b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 1000;
+        }
+
+        .compact-header h1 {
+            font-size: 1.25rem;
+            color: #f59e0b;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .compact-header .nav-links {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .compact-header .nav-links a {
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.875rem;
+            transition: color 0.2s;
+        }
+
+        .compact-header .nav-links a:hover {
+            color: #f59e0b;
+        }
+
+        /* Contenu principal qui prend tout l'espace restant */
+        .fullscreen-content {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <div class="fullscreen-container">
+        <!-- Header compact optionnel -->
+        {% block header %}
+        <header class="compact-header">
+            <h1>
+                <i class="fas fa-globe"></i>
+                <span>{% block page_title %}GEOPOL{% endblock %}</span>
+            </h1>
+            <nav class="nav-links">
+                <a href="/" title="Accueil">
+                    <i class="fas fa-home"></i> Accueil
+                </a>
+                {% block nav_links %}{% endblock %}
+            </nav>
+        </header>
+        {% endblock %}
+
+        <!-- Contenu principal -->
+        <main class="fullscreen-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Leaflet MarkerCluster JS (charge apres Leaflet) -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <!-- Scripts de base -->
+    {% block scripts %}{% endblock %}
+
+    <!-- Assistant flottant desactive -->
+</body>
+</html>

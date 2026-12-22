@@ -1,0 +1,11 @@
+[Unit]
+Description=Sauvegarde GEOPOL hors serveur, chaque nuit
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=15min
+Persistent=true
+Unit=geopol-backup.service
+
+[Install]
+WantedBy=timers.target

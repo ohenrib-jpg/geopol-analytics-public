@@ -1,0 +1,344 @@
+"""
+Connecteur GDELT spécialisé pour les événements de conflits
+Filtre les catégories 'conflict' et 'terrorism' et adapte au format UCDP-like
+"""
+
+import logging
+from datetime import datetime, timedelta
+from typing import Dict, Any, List, Optional
+from collections import defaultdict
+
+from .security_cache import cached_connector_method
+from .global_incident_connector import GlobalIncidentConnector
+
+logger = logging.getLogger(__name__)
+
+
+class GDELTConflictConnector(GlobalIncidentConnector):
+    """
+    Connecteur spécialisé pour extraire les événements de conflits depuis GDELT
+    Hérite de GlobalIncidentConnector pour réutiliser l'infrastructure existante
+    """
+
+    # Catégories GDELT spécifiques aux conflits
+    CONFLICT_THEMES = {
+        'conflict': ['WAR', 'MILITARY', 'REBEL', 'ARMED_CONFLICT', 'VIOLENCE', 'BATTLE', 'COMBAT'],
+        'terrorism': ['TERROR', 'SUICIDE_ATTACK', 'BOMB', 'ATTACK', 'EXTREMISM', 'JIHAD', 'ISIS'],
+        'violence': ['VIOLENCE_AGAINST_CIVILIANS', 'MASSACRE', 'ATROCITY', 'WAR_CRIME'],
+        'weapons': ['WEAPONS', 'ARMS', 'MISSILE', 'DRONE', 'ARTILLERY', 'BOMBARDMENT']
+    }
+
+    def __init__(self):
+        """Initialise le connecteur avec la session parent"""
+        super().__init__()
+        logger.info("[OK] GDELT Conflict Connector initialisé")
+
+    @cached_connector_method(cache_type='gdelt_conflict', ttl_seconds=1800)
+    def get_conflict_events(self, days: int = 7, limit: int = 100) -> Dict[str, Any]:
+        """
+        Récupère les événements de conflits via GDELT
+        Filtre les catégories 'conflict' et 'terrorism'
+
+        Args:
+            days: Nombre de jours à couvrir
+            limit: Limite d'événements
+
+        Returns:
+            Format adapté au schéma UCDP-like
+        """
+        try:
+            # Récupérer tous les incidents via la méthode parent
+            all_incidents_result = self.get_recent_incidents(days=days, limit=limit * 2)
+
+            if not all_incidents_result.get('success'):
+                logger.warning(f"[GDELT Conflict] Échec récupération incidents: {all_incidents_result.get('error')}")
+                return {
+                    'success': False,
+                    'error': all_incidents_result.get('error', 'Unknown error'),
+                    'events': []
+                }
+
+            all_incidents = all_incidents_result.get('incidents', [])
+
+            # Filtrer pour ne garder que les conflits et terrorisme
+            conflict_incidents = []
+            for incident in all_incidents:
+                category = incident.get('category', '')
+                title = incident.get('title', '').upper()
+
+                # Vérifier la catégorie ou le titre
+                is_conflict = (
+                    category in ['conflict', 'terrorism'] or
+                    any(keyword in title for keyword in ['WAR', 'BATTLE', 'COMBAT', 'MILITARY', 'ATTACK', 'TERROR'])
+                )
+
+                if is_conflict:
+                    conflict_incidents.append(incident)
+
+            # Adapter au format UCDP-like
+            formatted_events = self._format_to_ucdp_like(conflict_incidents)
+
+            # Statistiques
+            by_country = defaultdict(int)
+            by_type = defaultdict(int)
+
+            for event in formatted_events:
+                country = event.get('country', 'Unknown')
+                event_type = event.get('event_type', 'Unknown')
+                by_country[country] += 1
+                by_type[event_type] += 1
+
+            logger.info(f"[OK] GDELT Conflict: {len(formatted_events)} événements de conflits")
+
+            return {
+                'success': True,
+                'events_count': len(formatted_events),
+                'events': formatted_events,
+                'period_days': days,
+                'by_country': dict(by_country),
+                'by_type': dict(by_type),
+                'timestamp': datetime.now().isoformat(),
+                'source': 'GDELT Conflict Filter'
+            }
+
+        except Exception as e:
+            logger.error(f"[ERROR] GDELT Conflict error: {e}", exc_info=True)
+            return {
+                'success': False,
+                'error': str(e),
+                'events': []
+            }
+
+    def _format_to_ucdp_like(self, incidents: List[Dict]) -> List[Dict]:
+        """
+        Adapte le format GDELT au format UCDP-like utilisé par ConflictService
+
+        Args:
+            incidents: Liste d'incidents GDELT
+
+        Returns:
+            Liste d'événements formatés UCDP-like
+        """
+        formatted = []
+
+        for incident in incidents:
+            try:
+                # Extraire les pays (GDELT utilise des codes FIPS/ISO)
+                countries = incident.get('countries', [])
+                country = countries[0] if countries else 'Unknown'
+
+                # Déterminer le type d'événement
+                category = incident.get('category', '')
+                title = incident.get('title', '').upper()
+
+                event_type = self._classify_event_type(category, title)
+
+                # Estimer les victimes (approximatif basé sur le ton et les mots-clés)
+                fatalities = self._estimate_fatalities(title, incident.get('tone', 0))
+
+                # Date
+                date_str = incident.get('date', '')
+                if date_str:
+                    date = date_str[:10]  # YYYY-MM-DD
+                else:
+                    date = datetime.now().strftime('%Y-%m-%d')
+
+                # Coordonnées approximatives basées sur le pays
+                lat, lon = self._get_country_coordinates(country)
+
+                formatted.append({
+                    'id': f"gdelt_{incident.get('id', '')}",
+                    'event_type': event_type,
+                    'category': category,
+                    'country': country,
+                    'location': country,  # GDELT ne fournit pas de localisation précise
+                    'latitude': lat,
+                    'longitude': lon,
+                    'date': date,
+                    'fatalities': fatalities,
+                    'actors': self._extract_actors(title),
+                    'source': 'GDELT',
+                    'url': incident.get('url', ''),
+                    'title': incident.get('title', ''),
+                    'confidence': self._calculate_confidence(incident)
+                })
+
+            except Exception as e:
+                logger.debug(f"Erreur formatage incident GDELT: {e}")
+                continue
+
+        return formatted
+
+    def _classify_event_type(self, category: str, title: str) -> str:
+        """Classifie le type d'événement selon le mapping UCDP"""
+        title_upper = title.upper()
+
+        # Mapping vers les types UCDP/ACLED
+        if 'BATTLE' in title_upper or 'COMBAT' in title_upper or 'WAR' in title_upper:
+            return 'Battles'
+        elif 'TERROR' in title_upper or 'ATTACK' in title_upper or 'BOMB' in title_upper:
+            return 'Explosions/Remote violence'
+        elif 'CIVILIAN' in title_upper or 'MASSACRE' in title_upper or 'ATROCITY' in title_upper:
+            return 'Violence against civilians'
+        elif 'PROTEST' in title_upper or 'RIOT' in title_upper:
+            return 'Protests'
+        else:
+            return 'Other conflict'
+
+    def _estimate_fatalities(self, title: str, tone: float) -> int:
+        """Estime le nombre de victimes basé sur le titre et le ton"""
+        title_upper = title.upper()
+
+        # Mots-clés indiquant de nombreuses victimes
+        high_fatality_keywords = ['MASSACRE', 'MASS KILLING', 'DOZENS DEAD', 'HUNDREDS DEAD', 'SLAUGHTER']
+        medium_fatality_keywords = ['DEAD', 'KILLED', 'FATALITIES', 'CASUALTIES', 'VICTIMS']
+
+        for keyword in high_fatality_keywords:
+            if keyword in title_upper:
+                return 50  # Estimation conservative
+
+        for keyword in medium_fatality_keywords:
+            if keyword in title_upper:
+                # Ton très négatif suggère plus de victimes
+                if tone < -3:
+                    return 20
+                else:
+                    return 5
+
+        # Ton négatif suggère quelques victimes
+        if tone < -2:
+            return 3
+
+        return 0
+
+    def _get_country_coordinates(self, country_code: str) -> tuple:
+        """Retourne des coordonnées approximatives pour un pays"""
+        # Mapping simplifié de codes pays vers coordonnées capitales
+        country_coords = {
+            'US': (38.9, -77.0),    # Washington DC
+            'FR': (48.86, 2.35),    # Paris
+            'DE': (52.52, 13.41),   # Berlin
+            'UK': (51.51, -0.13),   # London
+            'RU': (55.76, 37.62),   # Moscow
+            'CN': (39.90, 116.41),  # Beijing
+            'SY': (33.51, 36.31),   # Damascus
+            'UA': (50.45, 30.52),   # Kyiv
+            'IQ': (33.31, 44.36),   # Baghdad
+            'AF': (34.53, 69.17),   # Kabul
+            'YE': (15.35, 44.21),   # Sana'a
+            'SD': (15.50, 32.56),   # Khartoum
+            'ET': (9.03, 38.74),    # Addis Ababa
+            'NG': (9.08, 7.40),     # Abuja
+            'ML': (12.65, -8.00),   # Bamako
+            # Ajouter d'autres pays au besoin
+        }
+
+        return country_coords.get(country_code.upper(), (0.0, 0.0))
+
+    def _extract_actors(self, title: str) -> str:
+        """Extrait les acteurs mentionnés dans le titre"""
+        # Simplification: retourne les premiers mots significatifs
+        words = title.split()
+        actors = []
+
+        # Mots pouvant indiquer des acteurs
+        actor_indicators = ['army', 'forces', 'rebels', 'militants', 'terrorists', 'group', 'faction']
+
+        for i, word in enumerate(words):
+            if word.lower() in actor_indicators and i > 0:
+                actors.append(f"{words[i-1]} {word}")
+
+        if actors:
+            return ', '.join(actors[:2])
+
+        return 'Unknown'
+
+    def _calculate_confidence(self, incident: Dict) -> float:
+        """Calcule un score de confiance pour l'événement"""
+        confidence = 0.5  # Base
+
+        # Source fiable
+        source = incident.get('source', '').lower()
+        reliable_sources = ['reuters', 'ap', 'afp', 'bbc', 'aljazeera']
+        if any(reliable in source for reliable in reliable_sources):
+            confidence += 0.2
+
+        # Ton très négatif (indique gravité)
+        tone = incident.get('tone', 0)
+        if tone < -5:
+            confidence += 0.1
+        elif tone < -3:
+            confidence += 0.05
+
+        # Présence de localisation
+        countries = incident.get('countries', [])
+        if countries:
+            confidence += 0.1
+
+        return min(1.0, confidence)
+
+    @cached_connector_method(cache_type='gdelt_conflict', ttl_seconds=3600)
+    def get_conflict_summary(self, days: int = 7) -> Dict[str, Any]:
+        """
+        Résumé des conflits via GDELT (alternative légère à get_security_summary)
+
+        Args:
+            days: Nombre de jours
+
+        Returns:
+            Statistiques consolidées
+        """
+        try:
+            events_result = self.get_conflict_events(days=days, limit=200)
+
+            if not events_result.get('success'):
+                return {
+                    'success': False,
+                    'error': events_result.get('error', 'Unknown error'),
+                    'period_days': days
+                }
+
+            events = events_result.get('events', [])
+            by_country = events_result.get('by_country', {})
+            by_type = events_result.get('by_type', {})
+
+            # Calculer le niveau de menace
+            total_events = len(events)
+            threat_level = 'low'
+            if total_events > 50:
+                threat_level = 'high'
+            elif total_events > 20:
+                threat_level = 'medium'
+
+            # Pays les plus affectés
+            top_countries = sorted(by_country.items(), key=lambda x: x[1], reverse=True)[:10]
+
+            return {
+                'success': True,
+                'period_days': days,
+                'total_events': total_events,
+                'estimated_fatalities': sum(e.get('fatalities', 0) for e in events),
+                'by_type': [{'type': k, 'count': v} for k, v in by_type.items()],
+                'top_countries': [{'country': k, 'count': v} for k, v in top_countries],
+                'threat_level': threat_level,
+                'timestamp': datetime.now().isoformat(),
+                'source': 'GDELT Conflict'
+            }
+
+        except Exception as e:
+            logger.error(f"[ERROR] GDELT Conflict summary error: {e}")
+            return {
+                'success': False,
+                'error': str(e),
+                'period_days': days
+            }
+
+
+# Factory function
+def get_gdelt_conflict_connector() -> GDELTConflictConnector:
+    """Retourne une instance du connecteur GDELT Conflict"""
+    return GDELTConflictConnector()
+
+
+# Export
+__all__ = ['GDELTConflictConnector', 'get_gdelt_conflict_connector']

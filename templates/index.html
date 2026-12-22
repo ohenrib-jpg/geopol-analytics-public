@@ -1,0 +1,1067 @@
+{% extends 'base_emma.html' %}
+{% block title %}GEOPOL ANALYTICS - Intelligence g&eacute;opolitique et veille strat&eacute;gique{% endblock %}
+
+{% block head %}
+<style>
+/* ── Homepage Intelligence Platform ──────────────────────────── */
+
+/* Masquer la nav modules sur la page index uniquement */
+body:has(#index-page) #emma-header nav { display: none !important; }
+
+/* Fond fractal sur toute la page */
+#index-page {
+  position: relative;
+}
+#index-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('/static/fractal2.jpg') center/cover no-repeat;
+  opacity: 0.18;
+  z-index: 0;
+  pointer-events: none;
+}
+#index-page > * { position: relative; z-index: 1; }
+
+/* ── Fin du site : compte à rebours de la mise hors ligne ────── */
+.hp-countdown {
+  position: relative;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 22px auto 4px;
+  padding: 2px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, #50a0ff, #64f0c8, #b388ff, #ffb86b, #50a0ff);
+  background-size: 300% 300%;
+  animation: hp-countdown-shift 9s ease-in-out infinite;
+  box-shadow: 0 0 18px rgba(100,180,255,0.18);
+}
+.hp-countdown-inner {
+  margin: 0;
+  border-radius: 999px;
+  background: rgba(8,14,28,0.94);
+  padding: 7px 18px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(232,238,248,0.85);
+}
+.hp-countdown time { color: #e8eef8; }
+#hp-cd-rest, #hp-cd-now { white-space: nowrap; }
+.hp-countdown-time {
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+  color: #64f0c8;
+  white-space: nowrap;
+}
+@keyframes hp-countdown-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-countdown { animation: none; }
+}
+@media (max-width: 600px) {
+  .hp-countdown { border-radius: 14px; }
+  .hp-countdown-inner { border-radius: 12px; padding: 7px 14px; font-size: 12px; }
+}
+
+/* ── Zone 1 : Hero ───────────────────────────────────────────── */
+.hp-hero {
+  position: relative;
+  min-height: 38vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(100,240,200,0.10);
+}
+.hp-hero-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: min(60px, 8vw);
+  flex-wrap: wrap;
+  padding: 32px 16px;
+}
+.hp-hero-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.hp-hero-col:hover { transform: translateY(-3px); }
+.hp-hero-col img {
+  width: min(160px, 36vw);
+  height: auto;
+  object-fit: contain;
+  margin-bottom: 8px;
+}
+.hp-hero-col img.logo-analytics { filter: drop-shadow(0 0 24px rgba(80,160,255,0.3)); animation: hero-glow-blue 3s ease-in-out infinite; }
+.hp-hero-col img.logo-markets   { filter: drop-shadow(0 0 24px rgba(100,240,200,0.3)); animation: hero-glow-green 3s ease-in-out infinite 1.5s; }
+.hp-hero-col .acad-hero-icon { font-size: 48px; color: #b388ff; margin-bottom: 8px; animation: hero-glow-purple 3s ease-in-out infinite 3s; }
+@keyframes hero-glow-blue {
+  0%, 100% { filter: drop-shadow(0 0 18px rgba(80,160,255,0.25)); }
+  50%      { filter: drop-shadow(0 0 36px rgba(80,160,255,0.55)) drop-shadow(0 0 60px rgba(80,160,255,0.15)); }
+}
+@keyframes hero-glow-green {
+  0%, 100% { filter: drop-shadow(0 0 18px rgba(100,240,200,0.25)); }
+  50%      { filter: drop-shadow(0 0 36px rgba(100,240,200,0.55)) drop-shadow(0 0 60px rgba(100,240,200,0.15)); }
+}
+@keyframes hero-glow-purple {
+  0%, 100% { filter: drop-shadow(0 0 18px rgba(179,136,255,0.25)); text-shadow: 0 0 18px rgba(179,136,255,0.25); }
+  50%      { filter: drop-shadow(0 0 36px rgba(179,136,255,0.55)); text-shadow: 0 0 36px rgba(179,136,255,0.55); }
+}
+.hp-hero-sub {
+  color: #c0d4e8;
+  font-size: 13px;
+  letter-spacing: .04em;
+  max-width: 320px;
+  margin: 0;
+}
+.hp-hero-sub.accent { color: #64f0c8; }
+.hp-hero-sub.dim { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+.hp-hero-sep {
+  width: 1px;
+  height: 100px;
+  background: linear-gradient(transparent, rgba(100,240,200,0.25), transparent);
+  flex-shrink: 0;
+}
+#hp-subtitle {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: rgba(255,255,255,0.40);
+  letter-spacing: 0.03em;
+  text-align: center;
+  margin-top: 10px;
+}
+
+/* ── Zone 2 : Intelligence Brief ─────────────────────────────── */
+.hp-intel {
+  display: grid;
+  grid-template-columns: 7fr 3fr;
+  gap: 20px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+.hp-intel-report { min-width: 0; }
+
+/* Tabs */
+.hp-report-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid rgba(100,240,200,0.10);
+  padding-bottom: 0;
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+.hp-report-tabs button {
+  background: rgba(100,240,200,0.04);
+  border: 1px solid rgba(100,240,200,0.08);
+  border-bottom: 2px solid transparent;
+  color: rgba(232,244,240,0.55);
+  cursor: pointer;
+  padding: 8px 14px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-radius: 4px 4px 0 0;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.hp-report-tabs button:hover { color: rgba(232,244,240,0.85); background: rgba(100,240,200,0.08); }
+.hp-report-tabs button.active {
+  color: #64f0c8;
+  border-bottom-color: #64f0c8;
+  background: rgba(100,240,200,0.10);
+}
+
+/* Report body */
+.hp-report-body {
+  max-height: 600px;
+  overflow-y: auto;
+  padding: 16px 20px;
+  background: rgba(6,14,22,0.82);
+  border-radius: 8px;
+  border: 1px solid rgba(100,240,200,0.10);
+  backdrop-filter: blur(8px);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #d0e0dc;
+}
+.hp-report-body::-webkit-scrollbar { width: 6px; }
+.hp-report-body::-webkit-scrollbar-track { background: transparent; }
+.hp-report-body::-webkit-scrollbar-thumb { background: rgba(100,240,200,0.15); border-radius: 3px; }
+.hp-report-body::-webkit-scrollbar-thumb:hover { background: rgba(100,240,200,0.30); }
+
+.hp-report-meta {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(232,244,240,0.35);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(100,240,200,0.06);
+}
+.hp-report-model { color: #64f0c8; }
+.hp-report-stat { color: rgba(232,244,240,0.25); }
+
+.hp-report-content h1, .hp-report-content h2, .hp-report-content h3 {
+  color: #e8f4f0;
+  margin-top: 1em;
+}
+.hp-report-content h1 { font-size: 18px; }
+.hp-report-content h2 { font-size: 15px; border-bottom: 1px solid rgba(100,240,200,0.08); padding-bottom: 4px; }
+.hp-report-content h3 { font-size: 13px; color: #64f0c8; }
+.hp-report-content table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0; }
+.hp-report-content th, .hp-report-content td { padding: 4px 8px; border: 1px solid rgba(100,240,200,0.08); }
+.hp-report-content th { background: rgba(100,240,200,0.05); color: #64f0c8; font-size: 11px; }
+
+.hp-report-link {
+  display: inline-block;
+  margin-top: 10px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: #64f0c8;
+  text-decoration: none;
+  letter-spacing: 0.03em;
+  transition: opacity 0.2s;
+}
+.hp-report-link:hover { opacity: 0.7; }
+
+/* Sidebar */
+.hp-intel-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hp-indicator {
+  background: rgba(6,14,22,0.82);
+  border: 1px solid rgba(100,240,200,0.10);
+  border-radius: 8px;
+  padding: 12px 14px;
+  backdrop-filter: blur(8px);
+  font-family: 'IBM Plex Mono', monospace;
+  transition: border-color 0.25s;
+}
+.hp-indicator:hover { border-color: rgba(100,240,200,0.22); }
+.hp-indicator .label {
+  font-size: 9px;
+  color: rgba(232,244,240,0.35);
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  margin-bottom: 4px;
+}
+
+/* Gauge track */
+.hp-gauge-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #e63946 0%, #ff9800 25%, #ffd54f 50%, #8bc34a 75%, #2e7d32 100%);
+  position: relative;
+  margin: 4px 0;
+}
+.hp-gauge-needle {
+  position: absolute;
+  top: -2px;
+  width: 3px;
+  height: 10px;
+  background: #fff;
+  border-radius: 2px;
+  transition: left 0.8s ease;
+}
+
+/* Amplitude bar */
+.hp-amp-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255,255,255,0.06);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.hp-amp-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.8s ease;
+}
+
+/* Risk badge */
+.hp-risk-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+
+/* ── Section separator ───────────────────────────────────────── */
+.hp-section-sep {
+  max-width: 1400px;
+  margin: 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(100,240,200,0.12), transparent);
+}
+
+/* ── Zone 3 : Pipeline ───────────────────────────────────────── */
+.hp-pipeline {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+.hp-pipeline h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(232,244,240,0.35);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.hp-pipeline-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hp-pipeline-step {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  padding: 20px 12px 16px;
+  background: rgba(10,20,32,0.55);
+  border: 1px solid rgba(100,240,200,0.08);
+  border-radius: 8px;
+  position: relative;
+  transition: border-color 0.25s, transform 0.2s;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+.hp-pipeline-step:hover {
+  border-color: rgba(100,240,200,0.22);
+  transform: translateY(-2px);
+}
+.hp-pipeline-step i {
+  font-size: 24px;
+  color: #64f0c8;
+  margin-bottom: 10px;
+  display: block;
+}
+.hp-pipeline-step .step-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: rgba(100,240,200,0.30);
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+.hp-pipeline-step .step-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e8f4f0;
+  margin-bottom: 6px;
+}
+.hp-pipeline-step .step-stat {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #64f0c8;
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+.hp-pipeline-step .step-desc {
+  font-size: 11px;
+  color: rgba(232,244,240,0.30);
+  line-height: 1.45;
+}
+
+/* Arrow connector between steps */
+.hp-pipeline-arrow {
+  display: flex;
+  align-items: center;
+  color: rgba(100,240,200,0.20);
+  font-size: 18px;
+  flex-shrink: 0;
+  padding: 0 2px;
+}
+
+/* ── Zone 4 : Modules ────────────────────────────────────────── */
+.hp-modules {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+}
+.hp-module-row {
+  margin-bottom: 20px;
+}
+.hp-module-row h3 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(232,244,240,0.30);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+.hp-module-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.hp-module-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: rgba(6,14,22,0.82);
+  border: 1px solid rgba(100,240,200,0.08);
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.25s, transform 0.2s, box-shadow 0.25s;
+  backdrop-filter: blur(6px);
+}
+.hp-module-card:hover {
+  border-color: rgba(100,240,200,0.28);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+}
+.mc-icon {
+  font-size: 20px;
+  color: #64f0c8;
+  width: 32px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.mc-info { flex: 1; min-width: 0; }
+.mc-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  color: #e8f4f0;
+  margin-bottom: 2px;
+}
+.mc-desc {
+  font-size: 11px;
+  color: rgba(232,244,240,0.35);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mc-badge {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mc-badge-accent  { background: rgba(100,240,200,0.10); color: #64f0c8; border: 1px solid rgba(100,240,200,0.20); }
+.mc-badge-blue    { background: rgba(68,204,255,0.10);  color: #44ccff; border: 1px solid rgba(68,204,255,0.20); }
+.mc-badge-purple  { background: rgba(179,136,255,0.10); color: #b388ff; border: 1px solid rgba(179,136,255,0.20); }
+.mc-badge-warn    { background: rgba(255,184,76,0.10);  color: #ffb84c; border: 1px solid rgba(255,184,76,0.20); }
+.mc-badge-danger  { background: rgba(255,95,99,0.10);   color: #ff5f63; border: 1px solid rgba(255,95,99,0.20); }
+
+/* ── Stats bar (compact, inside pipeline) ─────────────────────── */
+.hp-stats-bar {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+.hp-stats-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 10px 0;
+  border-top: 1px solid rgba(100,240,200,0.06);
+  border-bottom: 1px solid rgba(100,240,200,0.06);
+  flex-wrap: wrap;
+}
+.hp-stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 18px;
+  border-right: 1px solid rgba(255,255,255,0.04);
+  min-width: 75px;
+}
+.hp-stat-item:last-child { border-right: none; }
+.hp-stat-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  color: #64f0c8;
+  line-height: 1.2;
+}
+.hp-stat-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.10em;
+  color: rgba(232,244,240,0.25);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* ── Solo dev disclaimer ─────────────────────────────────────── */
+.hp-solo-disclaimer {
+  max-width: 700px;
+  margin: 40px auto 60px;
+  padding: 16px 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: rgba(6,14,22,0.60);
+  border: 1px solid rgba(100,240,200,0.08);
+  border-radius: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  line-height: 1.6;
+  color: rgba(192,212,232,0.50);
+  letter-spacing: 0.02em;
+}
+.hp-solo-disclaimer i {
+  color: rgba(100,240,200,0.35);
+  font-size: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.hp-solo-disclaimer p { margin: 0; }
+
+/* ── CGU ──────────────────────────────────────────────────────── */
+.cgu-footer{text-align:center;padding:10px 0;margin-bottom:32px;
+  font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;color:#6a8a82}
+.cgu-footer a{color:#6a8a82;text-decoration:none;border-bottom:1px solid rgba(106,138,130,.3)}
+.cgu-footer a:hover{color:#64f0c8}
+#cgu-modal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);backdrop-filter:blur(8px)}
+#cgu-modal.open{display:flex;align-items:center;justify-content:center}
+#cgu-modal .cgu-box{width:90%;max-width:800px;max-height:80vh;background:rgba(10,20,18,.95);
+  border:1px solid rgba(100,240,200,.3);border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,.5);
+  overflow:hidden;display:flex;flex-direction:column}
+#cgu-modal .cgu-head{padding:20px 24px;border-bottom:1px solid rgba(100,240,200,.2);background:rgba(100,240,200,.05);text-align:center}
+#cgu-modal .cgu-head h2{margin:0;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;color:#64f0c8}
+#cgu-modal .cgu-body{flex:1;overflow-y:auto;padding:24px;color:#d0e0dc;font-family:'Space Grotesk',sans-serif;font-size:14px;line-height:1.6;white-space:pre-wrap}
+#cgu-modal .cgu-foot{padding:14px 24px;border-top:1px solid rgba(100,240,200,.2);background:rgba(100,240,200,.03);text-align:center}
+#cgu-modal .cgu-close{padding:10px 28px;font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;
+  background:rgba(100,240,200,.15);border:1px solid rgba(100,240,200,.4);border-radius:8px;color:#64f0c8;cursor:pointer}
+
+/* ── Editorial section ──────────────────────────────────────── */
+.hp-editorial {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 20px 24px;
+}
+.hp-editorial-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.hp-editorial-header i {
+  font-size: 16px;
+  color: rgba(100,240,200,0.40);
+}
+.hp-editorial-header h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(232,244,240,0.70);
+  margin: 0;
+}
+.hp-editorial-header .hp-editorial-tag {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: rgba(100,240,200,0.40);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-left: auto;
+}
+.hp-editorial-item {
+  background: rgba(10,20,32,0.50);
+  border: 1px solid rgba(100,240,200,0.08);
+  border-left: 3px solid rgba(100,240,200,0.20);
+  border-radius: 0 8px 8px 0;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+.hp-editorial-item .ed-date {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(100,240,200,0.35);
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+.hp-editorial-item .ed-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #e8f4f0;
+  margin-bottom: 8px;
+}
+.hp-editorial-item .ed-body {
+  font-size: 13px;
+  color: rgba(208,224,220,0.65);
+  line-height: 1.75;
+}
+.hp-editorial-item .ed-body p { margin: 0 0 10px; }
+.hp-editorial-item .ed-body p:last-child { margin-bottom: 0; }
+.hp-editorial-more {
+  text-align: center;
+  margin-top: 12px;
+}
+.hp-editorial-more a {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: rgba(100,240,200,0.40);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.2s;
+}
+.hp-editorial-more a:hover { color: #64f0c8; }
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .hp-intel { grid-template-columns: 1fr; }
+  .hp-intel-sidebar { flex-direction: row; flex-wrap: wrap; }
+  .hp-indicator { flex: 1; min-width: 200px; }
+}
+@media (max-width: 768px) {
+  .hp-pipeline-steps { flex-direction: column; }
+  .hp-pipeline-arrow { display: none; }
+  .hp-module-cards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 500px) {
+  .hp-module-cards { grid-template-columns: 1fr; }
+  .hp-hero-sep { display: none; }
+  .hp-stats-inner { gap: 4px; }
+  .hp-stat-item { padding: 4px 10px; min-width: 60px; }
+  .hp-stat-num { font-size: 14px; }
+}
+
+/* ── System Graph 3D ────────────────────────────────────────── */
+#system-graph {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(100,240,200,0.08);
+  background: radial-gradient(ellipse at 50% 40%, rgba(15,25,40,0.95) 0%, rgba(4,5,11,0.98) 100%);
+  position: relative;
+}
+#system-graph canvas { display: block; cursor: grab; }
+#system-graph canvas:active { cursor: grabbing; }
+
+.sg-label {
+  position: absolute;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: none;
+  transform: translate(-50%, 0);
+  text-shadow: 0 0 6px rgba(0,0,0,0.8), 0 1px 3px rgba(0,0,0,0.9);
+  white-space: nowrap;
+  transition: opacity 0.15s;
+  z-index: 2;
+}
+.sg-label-center {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.10em;
+}
+
+.sg-popup {
+  position: absolute;
+  width: 300px;
+  max-height: 420px;
+  overflow-y: auto;
+  background: rgba(8,16,24,0.96);
+  border: 1px solid rgba(100,240,200,0.20);
+  border-radius: 10px;
+  padding: 16px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  z-index: 10;
+  font-family: 'Space Grotesk', sans-serif;
+}
+.sg-popup::-webkit-scrollbar { width: 4px; }
+.sg-popup::-webkit-scrollbar-thumb { background: rgba(100,240,200,0.15); border-radius: 2px; }
+.sg-popup-close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 18px;
+  color: rgba(232,244,240,0.35);
+  cursor: pointer;
+  line-height: 1;
+}
+.sg-popup-close:hover { color: #fff; }
+.sg-popup-title {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  padding-right: 20px;
+}
+.sg-popup-link {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: #64f0c8;
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  margin-bottom: 10px;
+  padding: 3px 8px;
+  border: 1px solid rgba(100,240,200,0.20);
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+.sg-popup-link:hover { background: rgba(100,240,200,0.10); }
+.sg-popup-direction {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(100,240,200,0.50);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+.sg-popup-desc {
+  font-size: 12px;
+  color: rgba(208,224,220,0.70);
+  line-height: 1.65;
+}
+.sg-popup-desc p {
+  margin: 0 0 8px;
+}
+.sg-popup-desc p:last-child { margin-bottom: 0; }
+
+@media (max-width: 768px) {
+  #system-graph { border-radius: 0; }
+  .sg-popup { width: 260px; }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div id="index-page">
+
+  <!-- ═══ ZONE 1 : HERO ═══ -->
+  <section class="hp-hero">
+    <div>
+      <!-- Fin du site : compte à rebours (remplace l'annonce de l'auteur du 08/11/2026, à sa demande du 15/12/2026).
+           Mise hors ligne le 21/12/2026, date confirmée par l'auteur le 15/12/2026 ; l'heure n'est pas connue. Le
+           décompte va donc au début de ce jour (heure de Paris) ; à partir de là, il affiche « à tout moment », jamais
+           une heure inventée. La date n'est écrite qu'ici (data-offline-day et <time>, accord vérifié par
+           static/js/tests/offline_countdown.test.js) : le libellé et les unités suivent la langue choisie
+           (index.offline_* des dictionnaires), la date est mise en forme par le navigateur. Logique :
+           static/js/offline_countdown.js. Sans JavaScript, la date seule. -->
+      <div class="hp-countdown" role="timer" data-offline-day="2026-12-21T00:00:00+01:00">
+        <p class="hp-countdown-inner">
+          <span data-i18n="index.offline_label">Mise hors ligne du site&nbsp;:</span>
+          <time id="hp-cd-date" datetime="2026-12-21">21 d&eacute;cembre 2026</time>
+          <span id="hp-cd-rest" hidden>&mdash; <span data-i18n="index.offline_in">dans</span>
+            <span id="hp-cd-time" class="hp-countdown-time"></span></span>
+          <span id="hp-cd-now" hidden>&mdash; <span data-i18n="index.offline_now">&agrave; tout moment</span></span>
+        </p>
+      </div>
+
+      <div class="hp-hero-content">
+        <!-- GEOPOL Analytics -->
+        <a href="/dashboard" class="hp-hero-col">
+          <img src="{{ url_for('static', filename='logo.png') }}?v=2" alt="GEOPOL Analytics" class="logo-analytics">
+          <p class="hp-hero-sub" data-i18n="index.hero_sub">Veille strat&eacute;gique &mdash; modules gratuits, donn&eacute;es temps r&eacute;el.</p>
+          <p class="hp-hero-sub dim" data-i18n="index.hero_sub_en">Strategic intelligence &mdash; free modules, real-time data.</p>
+        </a>
+
+        <div class="hp-hero-sep"></div>
+
+        <!-- GEOPOL Markets -->
+        <a href="/investo-meter" class="hp-hero-col">
+          <img src="{{ url_for('static', filename='images/geopol_markets.png') }}?v=2" alt="GEOPOL Markets" class="logo-markets">
+          <p class="hp-hero-sub accent" data-i18n="index.markets_sub">Investissement, risque g&eacute;opolitique et signaux de march&eacute;.</p>
+          <p class="hp-hero-sub dim" data-i18n="index.markets_sub_en">Investment, geopolitical risk &amp; market signals.</p>
+        </a>
+
+        {% if is_superadmin %}
+        <div class="hp-hero-sep"></div>
+
+        <!-- GEOPOL Academy (mode fantome — super-admin only) -->
+        <a href="/academy" class="hp-hero-col">
+          <img src="{{ url_for('static', filename='academy/geopol_academy.jpg') }}?v=1"
+               alt="GEOPOL Academy" class="logo-academy"
+               style="filter:drop-shadow(0 0 24px rgba(179,136,255,0.3));animation:hero-glow-purple 3s ease-in-out infinite 3s">
+          <p class="hp-hero-sub" style="color:#b388ff" data-i18n="index.academy_sub">Formation, tutoriels et cours de g&eacute;opolitique.</p>
+          <p class="hp-hero-sub dim" data-i18n="index.academy_sub_en">Training, tutorials &amp; geopolitics courses.</p>
+        </a>
+        {% endif %}
+      </div>
+
+      <!-- Stats bar (moved here from below) -->
+      <div class="hp-stats-bar" style="margin-top:10px">
+        <div class="hp-stats-inner">
+          <div class="hp-stat-item">
+            <span id="ss-articles" class="hp-stat-num">&mdash;</span>
+            <span class="hp-stat-label" data-i18n="index.ss_articles">Articles index&eacute;s</span>
+          </div>
+          <div class="hp-stat-item">
+            <span id="ss-sources" class="hp-stat-num">&mdash;</span>
+            <span class="hp-stat-label" data-i18n="index.ss_sources">Sources RSS</span>
+            <a href="/api/feeds/export.csv" data-i18n-title="index.ss_csv_title" title="T&eacute;l&eacute;charger la liste des sources (CSV)" style="display:inline-block;margin-top:4px;font-size:10px;color:rgba(100,180,255,.7);text-decoration:none;font-family:monospace;letter-spacing:.05em;transition:color .2s" onmouseover="this.style.color='rgba(100,180,255,1)'" onmouseout="this.style.color='rgba(100,180,255,.7)'">&darr; CSV</a>
+          </div>
+          <div class="hp-stat-item">
+            <span id="ss-social" class="hp-stat-num">&mdash;</span>
+            <span class="hp-stat-label" data-i18n="index.ss_social">Posts sociaux</span>
+          </div>
+          <div class="hp-stat-item">
+            <span id="ss-countries" class="hp-stat-num">&mdash;</span>
+            <span class="hp-stat-label" data-i18n="index.ss_countries" data-i18n-title="index.ss_countries_title" title="Pays et zones d&#39;identit&eacute; juridique propre, sans souverainet&eacute; (territoires), couverts par les avis aux voyageurs">Pays et territoires</span>
+          </div>
+          <div class="hp-stat-item">
+            <span id="ss-modules" class="hp-stat-num">&mdash;</span>
+            <span class="hp-stat-label" data-i18n="index.ss_modules">Modules actifs</span>
+          </div>
+          <div class="hp-stat-item">
+            <span id="ss-rag" class="hp-stat-num">&mdash;</span>
+            <span class="hp-stat-label" data-i18n="index.ss_rag">Documents RAG</span>
+          </div>
+          <div class="hp-stat-item">
+            <span id="ss-archiviste" class="hp-stat-num">&mdash;</span>
+            <span class="hp-stat-label" data-i18n="index.ss_archiviste">Sources Archiviste</span>
+          </div>
+          <div class="hp-stat-item">
+            <span id="ss-tasks" class="hp-stat-num">&mdash;</span>
+            <span class="hp-stat-label" data-i18n="index.ss_tasks">T&acirc;ches cumul&eacute;es</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selecteur langue retire — redondant avec dropdown header -->
+    </div>
+  </section>
+
+  <!-- ═══ ZONE 2 : INTELLIGENCE BRIEF ═══ -->
+  <section class="hp-intel">
+    <!-- Rapport du jour -->
+    <div class="hp-intel-report">
+      <div class="hp-report-tabs" id="report-tabs">
+        <!-- Generated by homepage.js -->
+      </div>
+      <div class="hp-report-body" id="report-body">
+        <div style="text-align:center;padding:40px;color:rgba(232,244,240,0.3)">
+          <i class="fas fa-spinner fa-spin" style="font-size:20px;margin-bottom:10px;display:block"></i>
+          <span data-i18n="common.loading">Chargement&hellip;</span>
+        </div>
+      </div>
+      <a href="/dashboard" class="hp-report-link" data-i18n="index.read_full">&rarr; Acc&eacute;der au tableau de bord</a>
+    </div>
+
+    <!-- Indicateurs vitaux -->
+    <aside class="hp-intel-sidebar">
+      <div class="hp-indicator" id="hp-fng">
+        <div class="label">FEAR &amp; GREED</div>
+        <div style="color:var(--dim);font-size:11px;margin-top:4px" data-i18n="common.loading">Chargement&hellip;</div>
+      </div>
+      <div class="hp-indicator" id="hp-omega">
+        <div class="label">OMEGA ENGINE</div>
+        <div style="color:var(--dim);font-size:11px;margin-top:4px" data-i18n="common.loading">Chargement&hellip;</div>
+      </div>
+      <div class="hp-indicator" id="hp-facteur-z">
+        <div class="label">FACTEUR Z</div>
+        <div style="color:var(--dim);font-size:11px;margin-top:4px" data-i18n="common.loading">Chargement&hellip;</div>
+      </div>
+      <div class="hp-indicator" id="hp-resonance">
+        <div class="label" data-i18n="index.hp_resonance">R&Eacute;SONANCE</div>
+        <div style="color:var(--dim);font-size:11px;margin-top:4px" data-i18n="common.loading">Chargement&hellip;</div>
+      </div>
+      <div class="hp-indicator" id="hp-deaths">
+        <div class="label" data-i18n="index.hp_deaths">VICTIMES 7J</div>
+        <div style="color:var(--dim);font-size:11px;margin-top:4px" data-i18n="common.loading">Chargement&hellip;</div>
+      </div>
+    </aside>
+  </section>
+
+  <div class="hp-section-sep"></div>
+
+  <!-- ═══ ZONE 3 : PIPELINE TRANSPARENCE ═══ -->
+  <section class="hp-pipeline">
+    <h2 data-i18n="index.hp_pipeline_title">Comment fonctionne le syst&egrave;me</h2>
+    <p style="text-align:center;font-size:11px;color:rgba(232,244,240,0.30);margin:-8px 0 12px;font-family:'IBM Plex Mono',monospace">(Cliquez sur un widget pour afficher la m&eacute;thodologie compl&egrave;te)</p>
+    <div class="hp-pipeline-steps">
+
+      <a href="/methodology#collect" class="hp-pipeline-step">
+        <div class="step-num">01</div>
+        <i class="fas fa-satellite-dish"></i>
+        <div class="step-title" data-i18n="index.pipe_collect">Collecte</div>
+        <div class="step-stat" data-i18n-html="index.pipe_collect_stat">Flux RSS &middot; 8 plateformes<br>50+ API &middot; 5 langues</div>
+        <div class="step-desc" data-i18n="index.pipe_collect_desc">Ingestion continue multi-source, multi-langue, multi-plateforme.</div>
+      </a>
+
+      <div class="hp-pipeline-arrow"><i class="fas fa-chevron-right"></i></div>
+
+      <a href="/methodology#nlp" class="hp-pipeline-step">
+        <div class="step-num">02</div>
+        <i class="fas fa-brain"></i>
+        <div class="step-title" data-i18n="index.pipe_nlp">Analyse NLP</div>
+        <div class="step-stat" data-i18n-html="index.pipe_nlp_stat">Sentiment RoBERTa<br>NER SpaCy &middot; 14 th&egrave;mes configur&eacute;s</div>
+        <div class="step-desc" data-i18n="index.pipe_nlp_desc">Classification automatique par mod&egrave;les pr&eacute;-entra&icirc;n&eacute;s multilingues.</div>
+      </a>
+
+      <div class="hp-pipeline-arrow"><i class="fas fa-chevron-right"></i></div>
+
+      <a href="/methodology#correlation" class="hp-pipeline-step">
+        <div class="step-num">03</div>
+        <i class="fas fa-project-diagram"></i>
+        <div class="step-title" data-i18n="index.pipe_corr">Corr&eacute;lation</div>
+        <div class="step-stat" data-i18n-html="index.pipe_corr_stat">OMEGA Engine<br>Patterns transnationaux &middot; Facteur Z</div>
+        <div class="step-desc" data-i18n="index.pipe_corr_desc">D&eacute;tection de r&eacute;sonances entre march&eacute;s, g&eacute;opolitique et social.</div>
+      </a>
+
+      <div class="hp-pipeline-arrow"><i class="fas fa-chevron-right"></i></div>
+
+      <a href="/methodology#synthesis" class="hp-pipeline-step">
+        <div class="step-num">04</div>
+        <i class="fas fa-file-alt"></i>
+        <div class="step-title" data-i18n="index.pipe_synth">Synth&egrave;se IA</div>
+        <div class="step-stat" data-i18n-html="index.pipe_synth_stat">Multi-domaines &middot; FR/EN<br>RAG + donn&eacute;es macro</div>
+        <div class="step-desc" data-i18n="index.pipe_synth_desc">Rapports strat&eacute;giques enrichis par retrieval augment&eacute; et snapshot march&eacute;.</div>
+      </a>
+
+      <div class="hp-pipeline-arrow"><i class="fas fa-chevron-right"></i></div>
+
+      <a href="/methodology#monitoring" class="hp-pipeline-step">
+        <div class="step-num">05</div>
+        <i class="fas fa-shield-alt"></i>
+        <div class="step-title" data-i18n="index.pipe_watch">Surveillance</div>
+        <div class="step-stat" data-i18n-html="index.pipe_watch_stat">Oracle Prospectif<br>DS_Agent &middot; Alertes</div>
+        <div class="step-desc" data-i18n="index.pipe_watch_desc">Monitoring continu, briefings quotidiens, signaux faibles.</div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- Stats bar moved to hero zone -->
+
+  <!-- ═══ ZONE 4 : SYSTEM ARCHITECTURE GRAPH ═══ -->
+  <section class="hp-modules" style="padding-bottom:20px">
+    <h2 style="font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:500;color:rgba(232,244,240,0.35);text-transform:uppercase;letter-spacing:0.12em;text-align:center;margin-bottom:8px">
+      System Architecture
+    </h2>
+    <p style="text-align:center;font-size:11px;color:rgba(232,244,240,0.20);margin:0 0 16px;font-family:'IBM Plex Mono',monospace">
+      Click a node to explore &middot; Drag to rotate &middot; Scroll to zoom
+    </p>
+    <div id="system-graph"></div>
+  </section>
+
+  <div class="hp-section-sep"></div>
+
+  <!-- ═══ ZONE 5 : EDITORIAL — La Rédaction ═══ -->
+  <section class="hp-editorial">
+    <div class="hp-editorial-header">
+      <i class="fas fa-feather-alt"></i>
+      <h2 data-i18n="index.editorial_title">Notes de la R&eacute;daction</h2>
+      <span class="hp-editorial-tag" data-i18n="index.editorial_tag">Analyses &amp; r&eacute;flexions</span>
+    </div>
+
+    <div id="editorial-articles">
+      <!-- Chargé dynamiquement depuis /api/editorial/latest -->
+      <div class="hp-editorial-item" id="editorial-placeholder">
+        <div class="ed-body" style="text-align:center; color:rgba(100,240,200,0.25);">
+          <i class="fas fa-feather-alt"></i>&nbsp;
+          <span data-i18n="index.editorial_placeholder">Prochainement &mdash; premi&egrave;re note &agrave; venir.</span>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+</div><!-- /#index-page -->
+
+<!-- Solo dev disclaimer -->
+<div class="hp-solo-disclaimer">
+  <i class="fas fa-user-astronaut"></i>
+  <p>This platform is designed, built and maintained by a single developer as an independent research project.
+  Occasional instability may occur during active development or engine upgrades.
+  Thank you for your patience and curiosity.<br><br>
+  Contributions, advice, and insights from sociologists, geopolitical analysts, mathematicians,
+  or anyone interested in this work are warmly welcome &mdash;
+  <a href="/about" style="color:#64f0c8;border-bottom:1px solid rgba(100,240,200,0.3);">get in touch</a>.</p>
+</div>
+
+<!-- CGU -->
+<div class="cgu-footer">
+  <a href="/about" data-i18n="footer.about">About</a> &nbsp;&middot;&nbsp;
+  <a href="/methodology" data-i18n="footer.methodology">Methodology</a> &nbsp;&middot;&nbsp;
+  <a href="/privacy" data-i18n="footer.privacy">Privacy / GDPR</a> &nbsp;&middot;&nbsp;
+  <a href="#" onclick="document.getElementById('cgu-modal').classList.add('open');return false" data-i18n="footer.terms">Terms of Use</a>
+</div>
+<div id="cgu-modal">
+  <div class="cgu-box">
+    <div class="cgu-head">
+      <h2>Terms of Use / Conditions d'utilisation</h2>
+    </div>
+    <div class="cgu-body">1. About the Service
+This website provides a free geopolitics and strategic intelligence software ("the Service").
+By accessing and using the Service, you accept these terms in full.
+
+Ce site met a disposition un logiciel gratuit de geopolitique et de veille strategique. L'acces et l'utilisation impliquent l'acceptation de ces conditions.
+
+2. Nature of the Service
+The Service provides analysis, visualization, modeling and aggregation tools related to geopolitics, international relations, strategic dynamics and world news.
+It is provided for informational and educational purposes only, without any guarantee of accuracy, completeness or timeliness.
+
+3. Personal Data
+Access is entirely free and requires no registration.
+Optional registration (email + hashed password) enables AI reports and custom alerts. Data is never shared or sold. Users can delete their account at any time.
+
+4. Liability
+The Service is provided "as is" without warranty. Information does not constitute professional, strategic or intelligence advice. The publisher cannot be held liable for decisions based on the data provided.
+
+5. Intellectual Property
+All elements (code, interface, algorithms) are protected. Unauthorized reproduction is prohibited.
+
+6. Acceptable Use
+Users agree to comply with applicable laws, not circumvent protections, and not mass-extract data without authorization.
+
+7. External Sources
+The Service may aggregate third-party data. The publisher does not control or guarantee external sources.
+
+8. Changes
+The publisher may modify or discontinue the Service at any time. Terms may be updated; the current version is the one published on the site.
+
+9. Governing Law
+These terms are governed by French law. French courts have exclusive jurisdiction.
+    </div>
+    <div class="cgu-foot">
+      <button class="cgu-close" onclick="document.getElementById('cgu-modal').classList.remove('open')">FERMER / CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('cgu-modal').addEventListener('click',function(e){if(e.target===this)this.classList.remove('open')});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var m=document.getElementById('cgu-modal');if(m.classList.contains('open'))m.classList.remove('open')}});
+</script>
+<!-- Compte à rebours de la mise hors ligne (encart de la zone 1) -->
+<script src="{{ url_for('static', filename='js/offline_countdown.js') }}?v=20261215"></script>
+<!-- Editorial + indicators chargés via snapshot unique dans homepage.js v2 -->
+<script src="{{ url_for('static', filename='js/homepage.js') }}?v=3"></script>
+<!-- System Architecture 3D Graph -->
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="{{ url_for('static', filename='js/system_graph.js') }}?v=2"></script>
+{% endblock %}

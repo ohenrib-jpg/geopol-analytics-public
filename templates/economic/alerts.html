@@ -1,0 +1,257 @@
+{% extends "base_emma.html" %}
+{% block title %}Alertes Économiques — GEOPOL{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+/* ── Dark overrides for alerts-page.js ──────────────────── */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px; margin-bottom:12px; }
+.loading { display:flex; align-items:center; gap:8px; padding:12px; }
+.loading-spinner { width:18px; height:18px; border:2px solid rgba(255,255,255,.1); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; }
+@keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+/* Tabs */
+.tabs { display:flex; gap:4px; margin-bottom:10px; border-bottom:1px solid var(--border); padding-bottom:4px; flex-wrap:wrap; }
+.tab { padding:3px 10px; font-size:9px; font-family:var(--mono); border-radius:3px 3px 0 0; border:1px solid transparent; color:var(--dim); background:transparent; cursor:pointer; }
+.tab.active,.tab:hover { color:var(--text); border-color:var(--border); background:rgba(255,255,255,.04); }
+.tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+.tab-pane { display:none; }
+.tab-pane.active { display:block; }
+/* Cards, forms */
+.alert-card,.bg-white,.bg-gray-50 { background:rgba(255,255,255,.04) !important; border:1px solid var(--border); border-radius:6px; padding:12px; margin-bottom:8px; }
+.border-gray-200,.border-gray-100,.divide-gray-100 { border-color:var(--border) !important; }
+.text-gray-800,.text-gray-700,.text-gray-600 { color:var(--text) !important; }
+.text-gray-500,.text-gray-400 { color:var(--dim) !important; }
+.text-xl,.text-2xl { font-family:var(--mono) !important; font-size:11px !important; letter-spacing:.08em !important; }
+/* Cartes d'alerte : les classes utilitaires « grid » du rendu JS n'existent pas dans ce thème → colonnes explicites */
+.alert-card .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:10px; }
+.alert-card .alert-condition { font-family:var(--mono); font-size:11px; color:var(--text); }
+.form-group { margin-bottom:10px; }
+.form-label { font-size:9px; font-family:var(--mono); color:var(--dim); display:block; margin-bottom:3px; letter-spacing:.06em; }
+.form-input,.indicator-select { background:rgba(255,255,255,.05); border:1px solid var(--border); color:var(--text); font-family:var(--mono); font-size:10px; padding:4px 8px; border-radius:3px; width:100%; outline:none; }
+.form-input:focus,.indicator-select:focus { border-color:rgba(100,240,200,.4); }
+textarea.form-input { resize:vertical; min-height:60px; }
+.btn { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; font-size:9px; font-family:var(--mono); border-radius:3px; cursor:pointer; border:1px solid var(--border); background:rgba(255,255,255,.05); color:var(--text); }
+.btn-primary { border-color:rgba(100,240,200,.3); color:var(--accent); background:rgba(100,240,200,.06); }
+.btn-secondary { border-color:var(--border); color:var(--dim); }
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+.form-actions { display:flex; gap:6px; margin-top:10px; }
+/* Condition buttons */
+.condition-selector { display:flex; gap:4px; flex-wrap:wrap; }
+.condition-btn { padding:2px 8px; font-size:9px; font-family:var(--mono); border-radius:3px; border:1px solid var(--border); color:var(--dim); background:transparent; cursor:pointer; }
+.condition-btn.active,.condition-btn:hover { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+/* Alert list items */
+.alert-item { background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:5px; padding:8px 10px; margin-bottom:5px; display:flex; justify-content:space-between; align-items:center; }
+.alert-item:hover { background:rgba(100,240,200,.04); }
+.positive,.text-green-600 { color:#4ade80 !important; }
+.negative,.text-red-600 { color:#f87171 !important; }
+select,.border-gray-300 { background:rgba(255,255,255,.05) !important; border-color:var(--border) !important; color:var(--text) !important; font-size:9px; padding:2px 6px; border-radius:3px; }
+.rounded-xl,.rounded-lg { border-radius:6px !important; }
+/* Checkbox accent */
+input[type=checkbox] { accent-color:var(--accent); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>ALERTES ÉCONOMIQUES</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/" class="eco-tab" data-i18n="eco.tab.dash">DASH</a>
+      <a href="/economic/france" class="eco-tab" data-i18n="eco.tab.france">FRANCE</a>
+      <a href="/economic/international" class="eco-tab" data-i18n="eco.tab.intl">INTL</a>
+      <a href="/economic/markets" class="eco-tab" data-i18n="eco.tab.markets">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab" data-i18n="eco.tab.commo">COMMO</a>
+      <a href="/economic/crypto" class="eco-tab" data-i18n="eco.tab.crypto">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab" data-i18n="eco.tab.metals">METAUX</a>
+      <a href="/economic/structural" class="eco-tab" data-i18n="eco.tab.struct">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts" class="eco-tab active" data-i18n="eco.tab.alerts">ALERTES</a>
+      <a href="/economic/watchlist" class="eco-tab" data-i18n="eco.tab.watchlist">WATCHLIST</a>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+
+  <div style="flex:1;overflow:auto;padding:8px">
+    <div class="stats-grid" id="alert-stats">
+      <div class="loading"><div class="loading-spinner"></div></div>
+    </div>
+
+    <!-- Onglets -->
+    <div class="tabs" id="alert-tabs">
+      <button class="tab active" data-tab="alerts">Mes Alertes</button>
+      <button class="tab" data-tab="charts">Graphiques</button>
+      <button class="tab" data-tab="create">Créer</button>
+      <button class="tab" data-tab="triggered">Déclenchées</button>
+      <button class="tab" data-tab="settings">Paramètres</button>
+    </div>
+
+    <div id="tab-content">
+      <!-- Mes Alertes -->
+      <div class="tab-pane active" id="tab-alerts">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:10px;font-family:var(--mono);color:var(--text)">MES ALERTES CONFIGURÉES</span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:8px;font-family:var(--mono);color:var(--dim)">Filtrer :</span>
+            <select id="filter-status" style="font-size:9px;padding:2px 6px">
+              <option value="all">Toutes</option>
+              <option value="active">Actives</option>
+              <option value="inactive">Inactives</option>
+            </select>
+          </div>
+        </div>
+        <div id="alerts-list">
+          <div class="loading"><div class="loading-spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Graphiques -->
+      <div class="tab-pane" id="tab-charts" style="display:none">
+        <div style="max-width:700px">
+          <div class="form-group">
+            <label class="form-label" for="chart-indicator">SÉLECTIONNER UN INDICATEUR</label>
+            <select id="chart-indicator" class="indicator-select">
+              <option value="">Charger les alertes d'abord…</option>
+            </select>
+          </div>
+          <div style="background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:5px;padding:8px">
+            <canvas id="indicator-chart" height="300"></canvas>
+          </div>
+          <div style="font-size:8px;color:var(--dim);margin-top:6px">Historique 30 jours. La ligne rouge indique le seuil d'alerte configuré.</div>
+        </div>
+      </div>
+
+      <!-- Créer -->
+      <div class="tab-pane" id="tab-create" style="display:none">
+        <div style="max-width:500px">
+          <div id="create-login-notice" style="display:none" class="alert-card">
+            <div style="font-size:10px;font-family:var(--mono);color:var(--text);margin-bottom:6px">CRÉER UNE ALERTE : RÉSERVÉ AUX COMPTES</div>
+            <div style="font-size:10px;color:var(--dim);line-height:1.5;margin-bottom:8px">
+              Vous pouvez consulter les alertes partagées et leurs déclenchements. Pour créer vos propres alertes
+              (et recevoir un e-mail si vous le souhaitez), connectez-vous ou créez un compte gratuit.
+            </div>
+            <button type="button" class="btn btn-primary" id="create-login-btn">Se connecter</button>
+          </div>
+          <form id="create-alert-form" style="display:flex;flex-direction:column;gap:0">
+            <div class="form-group">
+              <label class="form-label" for="alert-name">NOM DE L'ALERTE</label>
+              <input type="text" id="alert-name" class="form-input" placeholder="Ex: Alerte S&P 500" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="alert-description">DESCRIPTION (optionnel)</label>
+              <textarea id="alert-description" class="form-input" rows="2" placeholder="Description…"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="indicator-type">TYPE D'INDICATEUR</label>
+              <select id="indicator-type" class="indicator-select" required>
+                <option value="">Chargement…</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="indicator-id">INDICATEUR SPÉCIFIQUE</label>
+              <select id="indicator-id" class="indicator-select" required disabled>
+                <option value="">Choisissez d'abord le type…</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">CONDITION DE DÉCLENCHEMENT</label>
+              <div class="condition-selector" style="margin-bottom:8px">
+                <button type="button" class="condition-btn" data-condition=">">&gt; Supérieur à</button>
+                <button type="button" class="condition-btn" data-condition="<">&lt; Inférieur à</button>
+                <button type="button" class="condition-btn" data-condition="increase_pct">↑ Hausse %</button>
+                <button type="button" class="condition-btn" data-condition="decrease_pct">↓ Baisse %</button>
+                <button type="button" class="condition-btn" data-condition="change_abs">± Variation abs</button>
+              </div>
+              <input type="hidden" id="alert-condition" required>
+              <div id="condition-hint" style="font-size:9px;color:var(--dim);margin-bottom:8px">
+                Choisissez une condition : sans elle, l'alerte ne peut jamais se déclencher.
+              </div>
+              <label class="form-label" for="alert-threshold">SEUIL <span id="threshold-unit" style="color:var(--accent)"></span></label>
+              <input type="number" id="alert-threshold" class="form-input" step="any" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">NOTIFICATIONS</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:9px;color:var(--text)">
+                <input type="checkbox" id="dashboard-notification" checked> Afficher dans « Déclenchées » et le badge d'alertes
+              </label>
+              <div style="font-size:9px;color:var(--dim);margin-top:6px;line-height:1.5">
+                E-mail : il se règle dans votre compte (menu du compte → MES ALERTES → « Recevoir les alertes par email »),
+                une seule fois pour toutes vos alertes.
+                <a href="#" id="open-account-alerts" style="color:var(--accent)">Ouvrir MES ALERTES</a>
+              </div>
+            </div>
+            <div id="alert-form-error" role="alert" style="display:none;margin-bottom:8px;padding:7px 10px;background:rgba(255,95,99,.1);border:1px solid rgba(255,95,99,.3);border-radius:5px;color:#ff5f63;font-size:10px"></div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">+ Créer l'alerte</button>
+              <button type="button" id="cancel-create" class="btn btn-secondary">Annuler</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Déclenchées -->
+      <div class="tab-pane" id="tab-triggered" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:10px;font-family:var(--mono);color:var(--text)">ALERTES RÉCEMMENT DÉCLENCHÉES</span>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:8px;font-family:var(--mono);color:var(--dim)">Période :</span>
+            <select id="triggered-period" style="font-size:9px;padding:2px 6px">
+              <option value="24">24h</option>
+              <option value="48">48h</option>
+              <option value="168">7 jours</option>
+            </select>
+          </div>
+        </div>
+        <div id="triggered-alerts-list">
+          <div class="loading"><div class="loading-spinner"></div></div>
+        </div>
+      </div>
+
+      <!-- Paramètres -->
+      <div class="tab-pane" id="tab-settings" style="display:none">
+        <div style="max-width:560px">
+          <div class="alert-card" style="margin-bottom:8px">
+            <div style="font-size:10px;font-family:var(--mono);letter-spacing:.08em;color:var(--text);margin-bottom:8px">RÉCEPTION PAR E-MAIL</div>
+            <div style="font-size:10px;color:var(--dim);line-height:1.6">
+              Les alertes économiques appartiennent à votre compte : l'e-mail est envoyé à l'adresse de votre compte, et
+              seulement si vous avez activé « Recevoir les alertes par email » dans MES ALERTES (réglage commun à toutes vos
+              alertes). Il n'y a plus d'adresse à saisir ici.
+            </div>
+            <div class="form-actions" style="margin-top:8px">
+              <button type="button" class="btn btn-primary" id="open-account-alerts-2">Ouvrir MES ALERTES</button>
+            </div>
+          </div>
+          <div class="alert-card">
+            <div style="font-size:10px;font-family:var(--mono);letter-spacing:.08em;color:var(--text);margin-bottom:8px">FONCTIONNEMENT</div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:9px;font-family:var(--mono)">
+              <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)">
+                <span style="color:var(--dim)">Vérification</span><span style="color:var(--text)">toutes les 30 minutes</span></div>
+              <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)">
+                <span style="color:var(--dim)">Valeurs lues</span><span style="color:var(--text)">dernières valeurs disponibles (actualisées toutes les 2 h)</span></div>
+              <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)">
+                <span style="color:var(--dim)">Redéclenchement</span><span style="color:var(--text)">pas avant 4 h pour une même alerte</span></div>
+              <div style="display:flex;justify-content:space-between;padding:3px 0">
+                <span style="color:var(--dim)">Limite</span><span style="color:var(--text)" id="limit-per-user">10 alertes par compte</span></div>
+            </div>
+            <div style="font-size:9px;color:var(--dim);margin-top:8px;line-height:1.5">
+              Chaque carte d'alerte indique sa dernière vérification : valeur lue, et pourquoi elle s'est ou non déclenchée.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='economic/alerts-page.js') }}"></script>
+{% endblock %}

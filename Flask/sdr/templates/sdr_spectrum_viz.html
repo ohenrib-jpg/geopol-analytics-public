@@ -1,0 +1,899 @@
+{% extends "base.html" %}
+
+{% block title %}SDR - Spectre en Temps Réel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/sdr-charts.css') }}">
+<style>
+    .spectrum-container {
+        background: #1e1e1e;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .spectrum-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #444;
+    }
+
+    .spectrum-header h2 {
+        margin: 0;
+        color: #4CAF50;
+        font-size: 1.5em;
+    }
+
+    .status-badge {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-weight: bold;
+        font-size: 0.9em;
+    }
+
+    .status-online {
+        background: #4CAF50;
+        color: white;
+    }
+
+    .status-offline {
+        background: #f44336;
+        color: white;
+    }
+
+    .status-warning {
+        background: #ff9800;
+        color: white;
+    }
+
+    #spectrum-plot {
+        width: 100%;
+        height: 400px;
+        background: #2d2d2d;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+
+    .controls {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+
+    .btn-primary {
+        background: #2196F3;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: #1976D2;
+    }
+
+    .btn-success {
+        background: #4CAF50;
+        color: white;
+    }
+
+    .btn-success:hover {
+        background: #45a049;
+    }
+
+    .btn-danger {
+        background: #f44336;
+        color: white;
+    }
+
+    .btn-danger:hover {
+        background: #da190b;
+    }
+
+    .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .info-panel {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .info-card {
+        background: #2d2d2d;
+        padding: 15px;
+        border-radius: 8px;
+        border-left: 4px solid #2196F3;
+    }
+
+    .info-card h4 {
+        margin: 0 0 5px 0;
+        color: #aaa;
+        font-size: 0.9em;
+    }
+
+    .info-card .value {
+        font-size: 1.5em;
+        font-weight: bold;
+        color: #fff;
+    }
+
+    .signals-list {
+        background: #2d2d2d;
+        border-radius: 8px;
+        padding: 15px;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .signal-item {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr auto;
+        gap: 10px;
+        padding: 10px;
+        margin-bottom: 5px;
+        background: #3d3d3d;
+        border-radius: 5px;
+        align-items: center;
+    }
+
+    .signal-item:nth-child(odd) {
+        background: #2d2d2d;
+    }
+
+    .signal-item .freq {
+        font-weight: bold;
+        color: #4CAF50;
+    }
+
+    .signal-item .type {
+        text-transform: uppercase;
+        font-size: 0.8em;
+        padding: 3px 8px;
+        border-radius: 3px;
+        text-align: center;
+    }
+
+    .signal-item .type-cw {
+        background: #9C27B0;
+        color: white;
+    }
+
+    .signal-item .type-am {
+        background: #2196F3;
+        color: white;
+    }
+
+    .signal-item .type-fm {
+        background: #4CAF50;
+        color: white;
+    }
+
+    .signal-item .type-ssb {
+        background: #FF9800;
+        color: white;
+    }
+
+    .signal-item .type-digital {
+        background: #00BCD4;
+        color: white;
+    }
+
+    .signal-item .type-unknown {
+        background: #607D8B;
+        color: white;
+    }
+
+    .signal-item .confidence {
+        font-size: 0.9em;
+        color: #aaa;
+    }
+
+    .signal-item .strength {
+        width: 100px;
+        height: 8px;
+        background: #444;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .signal-item .strength-bar {
+        height: 100%;
+        background: linear-gradient(90deg, #4CAF50, #8BC34A);
+    }
+
+    .connection-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px;
+        background: #2d2d2d;
+        border-radius: 5px;
+        margin-bottom: 15px;
+    }
+
+    .connection-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        animation: pulse 2s infinite;
+    }
+
+    .connection-dot.connected {
+        background: #4CAF50;
+    }
+
+    .connection-dot.disconnected {
+        background: #f44336;
+        animation: none;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+
+    .log-container {
+        background: #1a1a1a;
+        border-radius: 8px;
+        padding: 15px;
+        max-height: 150px;
+        overflow-y: auto;
+        font-family: monospace;
+        font-size: 0.85em;
+    }
+
+    .log-entry {
+        padding: 3px 0;
+        border-bottom: 1px solid #333;
+    }
+
+    .log-entry.info { color: #2196F3; }
+    .log-entry.success { color: #4CAF50; }
+    .log-entry.warning { color: #ff9800; }
+    .log-entry.error { color: #f44336; }
+
+    .frequency-selector {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 15px;
+    }
+
+    .freq-btn {
+        padding: 8px 15px;
+        background: #3d3d3d;
+        border: 2px solid #555;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 0.9em;
+    }
+
+    .freq-btn:hover {
+        background: #4d4d4d;
+            border-color: #4CAF50;
+    }
+
+    .freq-btn.active {
+        background: #4CAF50;
+        border-color: #4CAF50;
+        color: white;
+    }
+
+    .input-group {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .input-group input {
+        padding: 8px;
+        background: #3d3d3d;
+        border: 1px solid #555;
+        border-radius: 5px;
+        color: white;
+        width: 150px;
+    }
+
+    .input-group label {
+        font-size: 0.9em;
+        color: #aaa;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h1><i class="fas fa-wave-square"></i> Spectre SDR - Temps Réel</h1>
+            <p class="text-muted">Visualisation spectrale avec FFT réelle - OpenWebRX Hook WebSocket</p>
+        </div>
+    </div>
+
+    <!-- Informations de connexion -->
+    <div class="row">
+        <div class="col-12">
+            <div class="connection-status">
+                <div id="connection-dot" class="connection-dot disconnected"></div>
+                <span id="connection-status">Déconnecté</span>
+                <span id="server-info"></span>
+                <span id="last-update" style="margin-left: auto; color: #888;"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panneau d'information -->
+    <div class="row">
+        <div class="col-12">
+            <div class="info-panel">
+                <div class="info-card">
+                    <h4>Fréquence</h4>
+                    <div class="value" id="current-freq">-</div>
+                </div>
+                <div class="info-card">
+                    <h4>Niveau d'activité</h4>
+                    <div class="value" id="activity-level">-</div>
+                </div>
+                <div class="info-card">
+                    <h4>Signaux détectés</h4>
+                    <div class="value" id="signal-count">0</div>
+                </div>
+                <div class="info-card">
+                    <h4>SNR Moyen</h4>
+                    <div class="value" id="avg-snr">- dB</div>
+                </div>
+                <div class="info-card">
+                    <h4>Niveau de bruit</h4>
+                    <div class="value" id="noise-floor">- dB</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contrôles et sélection de fréquence -->
+    <div class="row">
+        <div class="col-12">
+            <div class="spectrum-container">
+                <div class="spectrum-header">
+                    <h2>Contrôles</h2>
+                    <div class="status-badge status-warning" id="scan-status">Arrêté</div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-success" id="btn-start" onclick="startScan()">
+                        <i class="fas fa-play"></i> Démarrer
+                    </button>
+                    <button class="btn btn-danger" id="btn-stop" onclick="stopScan()" disabled>
+                        <i class="fas fa-stop"></i> Arrêter
+                    </button>
+                    <button class="btn btn-primary" id="btn-refresh" onclick="refreshServerList()">
+                        <i class="fas fa-sync"></i> Actualiser serveurs
+                    </button>
+                </div>
+
+                <!-- Fréquences prédéfinies -->
+                <div class="frequency-selector">
+                    <strong>Fréquences prédéfinies:</strong>
+                    {% for freq in frequencies %}
+                    <button class="freq-btn" onclick="selectFrequency('{{ freq.khz }}', '{{ freq.name }}')" data-freq="{{ freq.khz }}">
+                        {{ freq.name }} ({{ freq.khz }} kHz)
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <!-- Sélection personnalisée -->
+                <div class="input-group">
+                    <label>Fréquence personnalisée (kHz):</label>
+                    <input type="number" id="custom-freq" placeholder="Ex: 7200">
+                    <button class="btn btn-primary" onclick="selectCustomFrequency()">
+                        <i class="fas fa-search"></i> Analyser
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visualisation du spectre -->
+    <div class="row">
+        <div class="col-12">
+            <div class="spectrum-container">
+                <div class="spectrum-header">
+                    <h2>Spectre en Temps Réel</h2>
+                    <button class="btn btn-primary" onclick="toggleFullscreen()">
+                        <i class="fas fa-expand"></i> Plein écran
+                    </button>
+                </div>
+
+                <div id="spectrum-plot"></div>
+
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="resetPlot()">
+                        <i class="fas fa-redo"></i> Réinitialiser
+                    </button>
+                    <button class="btn btn-primary" onclick="toggleAutoScale()">
+                        <i class="fas fa-expand-alt"></i> Auto-scale
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des signaux détectés -->
+    <div class="row">
+        <div class="col-12">
+            <div class="spectrum-container">
+                <div class="spectrum-header">
+                    <h2>Signaux Détectés</h2>
+                    <div class="controls">
+                        <button class="btn btn-primary" onclick="clearSignals()">
+                            <i class="fas fa-trash"></i> Effacer
+                        </button>
+                    </div>
+                </div>
+
+                <div class="signals-list" id="signals-list">
+                    <div class="text-center text-muted" id="no-signals-message">
+                        Aucun signal détecté - En attente de données...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Journal des événements -->
+    <div class="row">
+        <div class="col-12">
+            <div class="spectrum-container">
+                <div class="spectrum-header">
+                    <h2>Journal des Événements</h2>
+                    <div class="controls">
+                        <button class="btn btn-primary" onclick="clearLogs()">
+                            <i class="fas fa-eraser"></i> Effacer
+                        </button>
+                    </div>
+                </div>
+
+                <div class="log-container" id="log-container"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Plotly.js -->
+<script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+<script>
+    // Configuration
+    const WS_URL = '/sdr/realtime/api/sdr/websocket';
+    const REFRESH_INTERVAL = 2000; // ms
+    const MAX_DATA_POINTS = 1024;
+
+    // État global
+    let ws = null;
+    let isConnected = false;
+    let isScanning = false;
+    let currentFrequency = null;
+    let currentFrequencyName = null;
+    let autoScale = true;
+    let plotlyTrace = null;
+    let lastData = null;
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        initPlot();
+        log('INFO', 'Application SDR initialisée');
+    });
+
+    // Initialisation du graphique Plotly
+    function initPlot() {
+        const trace = {
+            x: [],
+            y: [],
+            type: 'scatter',
+            mode: 'lines',
+            line: {
+                color: '#4CAF50',
+                width: 2
+            },
+            fill: 'tozeroy',
+            fillcolor: 'rgba(76, 175, 80, 0.2)'
+        };
+
+        const layout = {
+            title: 'Spectre en Temps Réel',
+            paper_bgcolor: '#2d2d2d',
+            plot_bgcolor: '#2d2d2d',
+            font: {
+                color: '#ffffff'
+            },
+            xaxis: {
+                title: 'Fréquence (Hz)',
+                gridcolor: '#444',
+                zerolinecolor: '#444'
+            },
+            yaxis: {
+                title: 'Amplitude (dB)',
+                gridcolor: '#444',
+                zerolinecolor: '#444'
+            },
+            margin: {
+                l: 60,
+                r: 30,
+                t: 60,
+                b: 60
+            }
+        };
+
+        Plotly.newPlot('spectrum-plot', [trace], layout, {
+            responsive: true,
+            displayModeBar: true,
+            modeBarButtonsToAdd: ['toggleSpikelines']
+        });
+
+        plotlyTrace = trace;
+    }
+
+    // Gestion WebSocket
+    function connectWebSocket() {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            log('WARNING', 'WebSocket déjà connecté');
+            return;
+        }
+
+        try {
+            ws = new WebSocket(`ws://${window.location.host}${WS_URL}`);
+
+            ws.onopen = function() {
+                isConnected = true;
+                updateConnectionStatus(true);
+                log('SUCCESS', 'WebSocket connecté');
+
+                // Envoyer une demande de données
+                if (currentFrequency) {
+                    requestSpectrumData(currentFrequency);
+                }
+            };
+
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    handleWebSocketMessage(data);
+                } catch (e) {
+                    log('ERROR', `Erreur parsing message: ${e.message}`);
+                }
+            };
+
+            ws.onclose = function() {
+                isConnected = false;
+                updateConnectionStatus(false);
+                log('WARNING', 'WebSocket déconnecté');
+
+                // Tentative de reconnexion
+                if (isScanning) {
+                    setTimeout(() => connectWebSocket(), 3000);
+                }
+            };
+
+            ws.onerror = function(error) {
+                log('ERROR', `Erreur WebSocket: ${error}`);
+                updateConnectionStatus(false);
+            };
+
+        } catch (e) {
+            log('ERROR', `Erreur connexion WebSocket: ${e.message}`);
+        }
+    }
+
+    function handleWebSocketMessage(data) {
+        if (!data) return;
+
+        // Mettre à jour les informations de base
+        if (data.server_info) {
+            document.getElementById('server-info').textContent =
+                `Serveur: ${data.server_info.name}`;
+        }
+
+        if (data.timestamp) {
+            document.getElementById('last-update').textContent =
+                `Dernier update: ${new Date(data.timestamp).toLocaleTimeString()}`;
+        }
+
+        // Mettre à jour les métriques
+        if (data.activity_level) {
+            document.getElementById('activity-level').textContent = data.activity_level;
+        }
+
+        if (data.noise_floor) {
+            document.getElementById('noise-floor').textContent =
+                `${data.noise_floor.toFixed(2)} dB`;
+        }
+
+        if (data.dynamic_range) {
+            // On peut l'afficher si on veut
+        }
+
+        // Mettre à jour le graphique
+        if (data.fft_bins && data.amplitude) {
+            updatePlot(data.fft_bins, data.amplitude);
+            lastData = data;
+        }
+
+        // Mettre à jour les signaux détectés
+        if (data.detected_signals) {
+            updateSignalsList(data.detected_signals);
+            document.getElementById('signal-count').textContent =
+                data.detected_signals.length;
+
+            if (data.detected_signals.length > 0) {
+                // Calculer le SNR moyen
+                const avgSnr = data.detected_signals.reduce((sum, s) => {
+                    return sum + (s.metadata?.snr || 0);
+                }, 0) / data.detected_signals.length;
+                document.getElementById('avg-snr').textContent =
+                    `${avgSnr.toFixed(1)} dB`;
+            }
+        }
+    }
+
+    function updatePlot(fft_bins, amplitude) {
+        // Créer les valeurs X (fréquences)
+        const nPoints = Math.min(fft_bins.length, MAX_DATA_POINTS);
+        const x = Array.from({length: nPoints}, (_, i) => i * (samplingRate / nPoints));
+
+        // Utiliser les amplitudes si disponibles, sinon les bins bruts
+        const y = amplitude ? amplitude.slice(0, nPoints) : fft_bins.slice(0, nPoints);
+
+        // Mettre à jour le graphique
+        Plotly.update('spectrum-plot', {
+            x: [x],
+            y: [y]
+        });
+
+        // Auto-scale si activé
+        if (autoScale) {
+            Plotly.relayout('spectrum-plot', {
+                'yaxis.autorange': true
+            });
+        }
+    }
+
+    function updateSignalsList(signals) {
+        const container = document.getElementById('signals-list');
+        const noSignalsMsg = document.getElementById('no-signals-message');
+
+        if (signals.length === 0) {
+            container.innerHTML = '';
+            container.appendChild(noSignalsMsg);
+            noSignalsMsg.style.display = 'block';
+            return;
+        }
+
+        noSignalsMsg.style.display = 'none';
+
+        // Trier par amplitude décroissante
+        const sortedSignals = [...signals].sort((a, b) => b.amplitude - a.amplitude);
+
+        container.innerHTML = sortedSignals.map((signal, index) => {
+            const typeClass = `type-${signal.signal_type.toLowerCase()}`;
+            const strengthPercent = Math.min(100, (signal.amplitude / 100) * 100);
+
+            return `
+                <div class="signal-item">
+                    <div class="freq">${signal.frequency_hz.toFixed(0)} Hz</div>
+                    <div class="type ${typeClass}">${signal.signal_type}</div>
+                    <div class="confidence">${(signal.confidence * 100).toFixed(0)}%</div>
+                    <div class="strength">
+                        <div class="strength-bar" style="width: ${strengthPercent}%"></div>
+                    </div>
+                    <div class="text-muted">${signal.amplitude.toFixed(2)} dB</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function requestSpectrumData(frequency) {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            const message = {
+                action: 'spectrum',
+                frequency: frequency,
+                name: currentFrequencyName
+            };
+            ws.send(JSON.stringify(message));
+            log('INFO', `Demande de données pour ${frequency} kHz`);
+        }
+    }
+
+    // Fonctions de contrôle
+    function selectFrequency(khz, name) {
+        currentFrequency = khz * 1000; // Convertir kHz en Hz
+        currentFrequencyName = name;
+
+        // Mettre à jour l'interface
+        document.getElementById('current-freq').textContent = `${khz} kHz (${name})`;
+
+        // Mettre à jour les boutons actifs
+        document.querySelectorAll('.freq-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.dataset.freq === khz) {
+                btn.classList.add('active');
+            }
+        });
+
+        log('INFO', `Sélection: ${name} (${khz} kHz)`);
+
+        // Si connecté, demander les données
+        if (isConnected) {
+            requestSpectrumData(currentFrequency);
+        }
+    }
+
+    function selectCustomFrequency() {
+        const khz = document.getElementById('custom-freq').value;
+        if (!khz || isNaN(khz)) {
+            log('ERROR', 'Veuillez entrer une fréquence valide');
+            return;
+        }
+
+        const name = 'Personnalisée';
+        selectFrequency(khz, name);
+    }
+
+    function startScan() {
+        if (!currentFrequency) {
+            log('WARNING', 'Veuillez sélectionner une fréquence avant de démarrer');
+            return;
+        }
+
+        isScanning = true;
+        document.getElementById('btn-start').disabled = true;
+        document.getElementById('btn-stop').disabled = false;
+        document.getElementById('scan-status').textContent = 'Actif';
+        document.getElementById('scan-status').className = 'status-badge status-online';
+
+        // Connexion WebSocket
+        connectWebSocket();
+
+        // Démarrer l'envoi périodique de requêtes
+        requestSpectrumData(currentFrequency);
+
+        log('SUCCESS', 'Scan démarré');
+    }
+
+    function stopScan() {
+        isScanning = false;
+        document.getElementById('btn-start').disabled = false;
+        document.getElementById('btn-stop').disabled = true;
+        document.getElementById('scan-status').textContent = 'Arrêté';
+        document.getElementById('scan-status').className = 'status-badge status-warning';
+
+        // Fermer la connexion WebSocket
+        if (ws) {
+            ws.close();
+            ws = null;
+        }
+
+        log('INFO', 'Scan arrêté');
+    }
+
+    function resetPlot() {
+        Plotly.relayout('spectrum-plot', {
+            'xaxis.autorange': true,
+            'yaxis.autorange': true
+        });
+        log('INFO', 'Graphique réinitialisé');
+    }
+
+    function toggleAutoScale() {
+        autoScale = !autoScale;
+        const btn = event.target;
+        btn.textContent = autoScale ? 'Auto-scale: ON' : 'Auto-scale: OFF';
+        log('INFO', `Auto-scale: ${autoScale ? 'activé' : 'désactivé'}`);
+    }
+
+    function toggleFullscreen() {
+        const container = document.querySelector('.spectrum-container');
+        if (!document.fullscreenElement) {
+            container.requestFullscreen().catch(err => {
+                log('ERROR', `Erreur plein écran: ${err.message}`);
+            });
+        } else {
+            document.exitFullscreen();
+        }
+    }
+
+    function refreshServerList() {
+        fetch('/sdr/realtime/api/sdr/health')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    log('SUCCESS', 'Serveurs actualisés');
+                    // Mettre à jour l'affichage si nécessaire
+                } else {
+                    log('ERROR', 'Erreur actualisation serveurs');
+                }
+            })
+            .catch(err => {
+                log('ERROR', `Erreur: ${err.message}`);
+            });
+    }
+
+    function clearSignals() {
+        document.getElementById('signals-list').innerHTML = '';
+        document.getElementById('no-signals-message').style.display = 'block';
+        document.getElementById('signal-count').textContent = '0';
+        document.getElementById('avg-snr').textContent = '- dB';
+        log('INFO', 'Liste des signaux effacée');
+    }
+
+    // Utilities
+    function updateConnectionStatus(connected) {
+        const dot = document.getElementById('connection-dot');
+        const status = document.getElementById('connection-status');
+
+        if (connected) {
+            dot.className = 'connection-dot connected';
+            status.textContent = 'Connecté';
+        } else {
+            dot.className = 'connection-dot disconnected';
+            status.textContent = 'Déconnecté';
+        }
+    }
+
+    function log(level, message) {
+        const container = document.getElementById('log-container');
+        const entry = document.createElement('div');
+        entry.className = `log-entry ${level.toLowerCase()}`;
+        entry.textContent = `[${new Date().toLocaleTimeString()}] [${level}] ${message}`;
+
+        container.appendChild(entry);
+        container.scrollTop = container.scrollHeight;
+
+        // Garder seulement les 50 dernières entrées
+        const entries = container.querySelectorAll('.log-entry');
+        if (entries.length > 50) {
+            entries[0].remove();
+        }
+    }
+
+    function clearLogs() {
+        document.getElementById('log-container').innerHTML = '';
+        log('INFO', 'Journal effacé');
+    }
+
+    // Fermeture propre à la fermeture de la fenêtre
+    window.addEventListener('beforeunload', function() {
+        if (ws) {
+            ws.close();
+        }
+    });
+
+    // Démarrage automatique si une fréquence est pré-sélectionnée
+    window.addEventListener('load', function() {
+        const freqButtons = document.querySelectorAll('.freq-btn');
+        if (freqButtons.length > 0) {
+            // Sélectionner la première fréquence par défaut
+            const firstBtn = freqButtons[0];
+            const freq = firstBtn.dataset.freq;
+            const name = firstBtn.textContent.trim();
+            selectFrequency(freq, name);
+        }
+    });
+</script>
+{% endblock %}

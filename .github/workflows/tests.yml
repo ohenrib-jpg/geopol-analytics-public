@@ -1,0 +1,113 @@
+# GitHub Actions — tests GEOPOL
+#
+# Bloquant depuis le 14 octobre 2026 (audit : « la CI ne teste pas le bot »). Auparavant, la seule étape de tests
+# lançait tests/test_economic_services_unit.py, un fichier qui n'existe pas, en continue-on-error : la vérification
+# était toujours verte et ne testait rien. Désormais un test qui échoue, ou une erreur de syntaxe ou de nom non défini
+# dans le code maintenu, bloque la PR.
+#
+# Les tests de l'interface (static/js/tests, Node) sont bloquants depuis le 11/12/2026 (job `node`).
+#
+# Hors du périmètre bloquant, à réécrire avant d'y entrer : Flask/sdr/tests (API disparues) et Flask/security/tests
+# (imports relatifs hors paquet). Les fichiers *_template.py et *_backup.py ne sont pas du code exécuté.
+name: Tests
+
+on:
+  # Dépôt public (archive) : lancement manuel seulement, depuis l'onglet Actions. La suite suppose un serveur
+  # Redis local (localhost:6379) ; sans lui, certains tests attendent la fin des tentatives de connexion.
+  workflow_dispatch:
+
+jobs:
+  # Tests de l'interface (panneau satellite, Quant-Lab, carte, OSoME…) : node:test, sans paquet à installer. Bloquant
+  # depuis le 11/12/2026 (demande de l'auteur) : auparavant, ces tests ne tournaient qu'en local, et une régression
+  # de l'interface passait la CI.
+  node:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Node 22
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+
+    - name: Tests de l'interface (Node, bloquant)
+      run: node --test static/js/tests/*.test.js
+
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11 (version du serveur)
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+        cache-dependency-path: requirements-ci.txt
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-ci.txt
+
+    - name: Tests des modules (bloquant)
+      run: |
+        python -m pytest -q -p no:cacheprovider \
+          Flask/modules \
+          Flask/archiviste_v4/tests \
+          Flask/economic/tests \
+          Flask/fluxStrategiques/tests \
+          Flask/init/tests \
+          Flask/lib/alerts/tests
+
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install flake8
+      run: pip install flake8==6.1.0
+
+    - name: Erreurs de syntaxe et noms non définis (bloquant)
+      run: |
+        flake8 Flask/modules Flask/lib Flask/tasks Flask/services Flask/utils banc_llm \
+          --extend-exclude='*_template.py,*_backup.py' \
+          --count --select=E9,F63,F7,F82 --show-source --statistics
+
+    - name: Avertissements de style (informatif)
+      run: |
+        flake8 Flask/modules/tradebot Flask/modules/investo_meter --count --exit-zero --max-complexity=15 \
+          --max-line-length=127 --statistics
+
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install security tools
+      run: pip install bandit==1.9.4   # version figée : une nouvelle règle ne casse pas la CI sans tri
+
+    # Bloquant depuis le 15/10/2026 (plan T3, A05) : la première passe a été triée (requêtes paramétrées, empreintes
+    # non cryptographiques, URL fixes, XML sans DTD) ; toute nouvelle alerte moyenne ou haute fait échouer la CI.
+    # Les tests sont exclus (exec et assert y sont voulus).
+    - name: Bandit (Trade-Bot, Investo-Meter, économie)
+      run: |
+        bandit -r Flask/modules/tradebot Flask/modules/investo_meter Flask/modules/economic -ll --skip B101 -x '*/tests/*'

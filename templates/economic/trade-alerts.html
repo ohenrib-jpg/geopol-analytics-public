@@ -1,0 +1,122 @@
+{% extends "base_emma.html" %}
+{% block title %}Alertes Commerciales — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+/* ── Dark overrides for trade-alerts.js ─────────────────── */
+.loading-spinner { width:24px; height:24px; border:2px solid rgba(255,255,255,.1); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; margin:20px auto; }
+@keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+.stat-card { background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:6px; padding:12px; text-align:center; }
+.stat-card h3 { font-size:9px; font-family:var(--mono); color:var(--dim); margin-bottom:4px; letter-spacing:.06em; }
+.stat-card span { font-size:20px; font-family:var(--mono); font-weight:700; color:var(--text); }
+.stat-card.critical span { color:#f87171; }
+.stat-card.high span { color:#fbbf24; }
+.stat-card.medium span { color:#60a5fa; }
+/* Filters */
+.filters-bar { display:flex; gap:6px; flex-wrap:wrap; padding:8px 0; }
+.filters-bar select,.filters-bar input { background:rgba(255,255,255,.05); border:1px solid var(--border); color:var(--text); font-family:var(--mono); font-size:9px; padding:3px 7px; border-radius:3px; outline:none; }
+.filters-bar select:focus,.filters-bar input:focus { border-color:rgba(100,240,200,.4); }
+/* Alerts table */
+.alerts-table { background:rgba(255,255,255,.02); border:1px solid var(--border); border-radius:6px; overflow:hidden; }
+.alerts-table table { width:100%; border-collapse:collapse; }
+.alerts-table th { background:rgba(255,255,255,.04); padding:6px 10px; text-align:left; font-size:9px; font-family:var(--mono); color:var(--dim); letter-spacing:.06em; border-bottom:1px solid var(--border); }
+.alerts-table td { padding:6px 10px; border-bottom:1px solid rgba(255,255,255,.04); font-size:10px; font-family:var(--mono); color:var(--text); }
+.alerts-table tr:hover td { background:rgba(100,240,200,.03); }
+/* Severity badges */
+.severity-badge { padding:1px 6px; border-radius:3px; font-size:8px; font-family:var(--mono); font-weight:700; text-transform:uppercase; }
+.severity-badge.critical { background:rgba(248,113,113,.15); color:#f87171; }
+.severity-badge.high { background:rgba(251,191,36,.15); color:#fbbf24; }
+.severity-badge.medium { background:rgba(96,165,250,.15); color:#60a5fa; }
+.empty-state { text-align:center; padding:24px; color:var(--dim); font-size:9px; font-family:var(--mono); }
+/* Charts */
+.bg-white { background:rgba(255,255,255,.04) !important; }
+.text-gray-700 { color:var(--text) !important; }
+.rounded-lg { border-radius:6px !important; }
+.shadow { box-shadow:none !important; border:1px solid var(--border); }
+select { background:rgba(255,255,255,.05) !important; border-color:var(--border) !important; color:var(--text) !important; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>ALERTES COMMERCIALES</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/"            class="eco-tab">DASH</a>
+      <a href="/economic/france"      class="eco-tab">FRANCE</a>
+      <a href="/economic/international" class="eco-tab">INTL</a>
+      <a href="/economic/markets"     class="eco-tab">MARCHÉS</a>
+      <a href="/economic/commodities" class="eco-tab">COMMO</a>
+      <a href="/economic/crypto"      class="eco-tab">CRYPTO</a>
+      <a href="/economic/alerts"      class="eco-tab">ALERTES</a>
+      <a href="/economic/watchlist"   class="eco-tab">WATCHLIST</a>
+      <a href="/economic/trade-alerts" class="eco-tab active">COMMERCE</a>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <button id="refresh-btn" class="btn-emma" style="padding:3px 8px;font-size:9px" title="Actualiser">↺</button>
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+
+  <div style="flex:1;overflow:auto;padding:8px">
+
+    <!-- Stats rapides -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">
+      <div class="stat-card"><h3>ALERTES ACTIVES</h3><span id="total-alerts">-</span></div>
+      <div class="stat-card critical"><h3>CRITIQUES</h3><span id="critical-alerts">-</span></div>
+      <div class="stat-card high"><h3>HAUTE PRIORITÉ</h3><span id="high-alerts">-</span></div>
+      <div class="stat-card medium"><h3>MOYENNE</h3><span id="medium-alerts">-</span></div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="filters-bar" style="margin-bottom:8px">
+      <select id="severity-filter">
+        <option value="">Toutes sévérités</option>
+        <option value="CRITICAL">Critique</option>
+        <option value="HIGH">Haute</option>
+        <option value="MEDIUM">Moyenne</option>
+      </select>
+      <select id="type-filter">
+        <option value="">Tous les types</option>
+        <option value="HAUSSE_IMPORTS">Hausse des importations</option>
+        <option value="CHUTE_IMPORTS">Chute des importations</option>
+        <option value="HAUSSE_EXPORTS">Hausse des exportations</option>
+        <option value="CHUTE_EXPORTS">Chute des exportations</option>
+      </select>
+      <input type="text" id="country-search" placeholder="Rechercher un pays…">
+    </div>
+
+    <!-- Tableau des alertes -->
+    <div class="alerts-table" id="alerts-container" style="margin-bottom:8px">
+      <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Charts (optionnels) -->
+    <div id="charts-section" style="display:none;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:6px;padding:10px">
+        <div style="font-size:9px;font-family:var(--mono);color:var(--text);margin-bottom:6px;letter-spacing:.08em">ALERTES PAR TYPE</div>
+        <canvas id="alerts-by-type-chart"></canvas>
+      </div>
+      <div style="background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:6px;padding:10px">
+        <div style="font-size:9px;font-family:var(--mono);color:var(--text);margin-bottom:6px;letter-spacing:.08em">ALERTES PAR PAYS</div>
+        <canvas id="alerts-by-country-chart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='economic/trade-alerts.js') }}"></script>
+<script>
+if(window.Chart){ Chart.defaults.color='#64748b'; Chart.defaults.borderColor='rgba(255,255,255,.06)'; }
+</script>
+{% endblock %}

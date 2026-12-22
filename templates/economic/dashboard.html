@@ -1,0 +1,369 @@
+{% extends "base_emma.html" %}
+{% block title %}Terminal Financier — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+/* ── Utilitaires existants ─────────────────────────── */
+.eco-mini-card {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:5px 8px; border-radius:5px; margin-bottom:3px;
+  background:rgba(255,255,255,.04); border:1px solid var(--border);
+  transition:background .15s;
+}
+.eco-mini-card:hover { background:rgba(100,240,200,.06); }
+.eco-mini-name { font-size:10px; font-family:var(--mono); color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:120px; }
+.eco-mini-val  { font-size:11px; font-family:var(--mono); font-weight:600; color:var(--text); }
+.eco-mini-badge { font-size:9px; font-family:var(--mono); font-weight:700; padding:1px 6px; border-radius:3px; white-space:nowrap; }
+.eco-badge-up   { background:rgba(34,197,94,.15); color:#4ade80; }
+.eco-badge-down { background:rgba(239,68,68,.15); color:#f87171; }
+.eco-badge-flat { background:rgba(148,163,184,.1); color:var(--dim); }
+.eco-section-title { font-size:10px; font-family:var(--mono); letter-spacing:.1em; color:var(--dim); margin-bottom:6px; }
+.conn-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:3px; }
+.conn-ok { background:#4ade80; } .conn-deg { background:#fbbf24; } .conn-down { background:#f87171; }
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+.eco-skel { height:32px; border-radius:5px; margin-bottom:3px;
+  background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.08) 50%,rgba(255,255,255,.04) 75%);
+  background-size:200% 100%; animation:shimmer 1.4s infinite; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* ── Ticker Band ───────────────────────────────────── */
+.ticker-band {
+  display:flex; gap:0; overflow-x:auto; flex-shrink:0;
+  background:rgba(0,0,0,.35); border-bottom:1px solid var(--border);
+  padding:0; scrollbar-width:none;
+}
+.ticker-band::-webkit-scrollbar { display:none; }
+.ticker-item {
+  display:flex; align-items:center; gap:6px; padding:6px 14px;
+  border-right:1px solid rgba(255,255,255,.06); white-space:nowrap;
+  font-family:var(--mono); cursor:default; transition:background .15s;
+}
+.ticker-item:hover { background:rgba(100,240,200,.04); }
+.ticker-name { font-size:9px; color:var(--dim); letter-spacing:.04em; }
+.ticker-price { font-size:11px; font-weight:600; color:var(--text); }
+.ticker-change { font-size:9px; font-weight:700; }
+.ticker-up { color:#4ade80; }
+.ticker-down { color:#f87171; }
+
+/* ── Terminal Grid ─────────────────────────────────── */
+.terminal-grid {
+  display:grid;
+  grid-template-columns:220px 1fr 220px;
+  gap:8px; padding:8px; flex:1; overflow:hidden;
+}
+.terminal-sidebar, .terminal-main, .terminal-aside {
+  overflow-y:auto; scrollbar-width:thin;
+  scrollbar-color:rgba(100,240,200,.15) transparent;
+}
+.terminal-sidebar { display:flex; flex-direction:column; gap:8px; }
+.terminal-aside { display:flex; flex-direction:column; gap:8px; }
+
+/* ── Fear & Greed (compact pour sidebar) ───────────── */
+.fg-compact { text-align:center; }
+.fg-gauge-wrap { position:relative; width:80px; height:48px; margin:0 auto; }
+.fg-gauge-bg { stroke:rgba(255,255,255,.08); }
+.fg-gauge-fill { transition:stroke-dashoffset .6s ease; }
+.fg-value { font-size:20px; font-weight:700; font-family:var(--mono); }
+.fg-label { font-size:8px; font-family:var(--mono); letter-spacing:.05em; padding:2px 6px; border-radius:3px; }
+.fg-spark { width:100%; height:30px; }
+
+/* ── Movers Table ──────────────────────────────────── */
+.movers-tabs { display:flex; gap:2px; margin-bottom:6px; }
+.movers-tab {
+  padding:4px 10px; font-size:9px; font-family:var(--mono); letter-spacing:.04em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim);
+  background:transparent; cursor:pointer; transition:all .15s;
+}
+.movers-tab:hover { color:var(--text); border-color:var(--border); }
+.movers-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+.movers-table { width:100%; font-family:var(--mono); font-size:10px; border-collapse:collapse; }
+.movers-table th {
+  text-align:left; padding:4px 8px; color:var(--dim); font-size:9px;
+  letter-spacing:.06em; border-bottom:1px solid var(--border); font-weight:400;
+}
+.movers-table td { padding:5px 8px; border-bottom:1px solid rgba(255,255,255,.03); }
+.movers-table tr:hover { background:rgba(100,240,200,.04); }
+.movers-table .sym { color:var(--dim); font-size:9px; }
+
+/* ── Regional Summary ──────────────────────────────── */
+.region-row { display:flex; gap:8px; align-items:center; padding:4px 0; border-bottom:1px solid rgba(255,255,255,.03); }
+.region-flag { font-size:14px; flex-shrink:0; }
+.region-items { display:flex; gap:10px; flex-wrap:wrap; flex:1; }
+.region-item { font-size:10px; font-family:var(--mono); }
+
+/* ── Quick Nav (aside) ─────────────────────────────── */
+.quick-nav a {
+  display:block; padding:5px 8px; font-size:10px; font-family:var(--mono);
+  color:var(--dim); text-decoration:none; border-radius:4px;
+  transition:all .15s; border:1px solid transparent;
+}
+.quick-nav a:hover { color:var(--accent); border-color:rgba(100,240,200,.2); background:rgba(100,240,200,.04); }
+
+/* ── Trending list ─────────────────────────────────── */
+.trending-item {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:4px 6px; border-radius:4px; margin-bottom:2px;
+  transition:background .15s;
+}
+.trending-item:hover { background:rgba(100,240,200,.04); }
+.trending-name { font-size:10px; font-family:var(--mono); color:var(--text); }
+.trending-pct { font-size:9px; font-family:var(--mono); font-weight:700; }
+
+/* ── Bond Signal Badges ───────────────────────────── */
+.bond-signal {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:3px 8px; border-radius:4px; margin:2px;
+  font-size:9px; font-family:var(--mono); font-weight:700;
+  letter-spacing:.04em;
+}
+.bond-yield-row {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:4px 6px; border-bottom:1px solid rgba(255,255,255,.03);
+  font-family:var(--mono); font-size:10px;
+}
+
+/* ── Palmarès ──────────────────────────────────────── */
+.palmares-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.palmares-col { }
+.palmares-item {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:3px 6px; border-radius:4px; margin-bottom:2px;
+  font-family:var(--mono); font-size:10px;
+  transition:background .15s;
+}
+.palmares-item:hover { background:rgba(100,240,200,.04); }
+
+/* ── Chart Modal ──────────────────────────────────── */
+.chart-modal-overlay {
+  display:none; position:fixed; top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,.7); z-index:999; align-items:center; justify-content:center;
+}
+.chart-modal-overlay.active { display:flex; }
+.chart-modal {
+  background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius2);
+  padding:16px; width:90%; max-width:700px; max-height:80vh; position:relative;
+}
+.chart-modal-close {
+  position:absolute; top:8px; right:12px; background:none; border:none;
+  color:var(--dim); font-size:18px; cursor:pointer;
+}
+.chart-modal-close:hover { color:var(--text); }
+
+/* ── Responsive ────────────────────────────────────── */
+@media (max-width:1000px) {
+  .terminal-grid { grid-template-columns:1fr; }
+  .terminal-sidebar, .terminal-aside { display:none; }
+  .palmares-grid { grid-template-columns:1fr; }
+}
+@media (max-width:1200px) and (min-width:1001px) {
+  .terminal-grid { grid-template-columns:200px 1fr; }
+  .terminal-aside { display:none; }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <!-- ── Header ────────────────────────────────────── -->
+  <div class="module-page-header" style="padding:5px 14px;flex-shrink:0;flex-wrap:wrap;gap:5px">
+    <span class="dot-ok animate-glow"></span>
+    <h1 data-i18n="eco.title">TERMINAL FINANCIER</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/"           class="eco-tab active" data-i18n="eco.tab.dash">DASH</a>
+      <a href="/economic/france"     class="eco-tab" data-i18n="eco.tab.france">FRANCE</a>
+      <a href="/economic/international" class="eco-tab" data-i18n="eco.tab.intl">INTL</a>
+      <a href="/economic/markets"    class="eco-tab" data-i18n="eco.tab.markets">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab" data-i18n="eco.tab.commo">COMMO</a>
+      <a href="/economic/crypto"     class="eco-tab" data-i18n="eco.tab.crypto">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab">METAUX</a>
+      <a href="/economic/structural" class="eco-tab">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts"     class="eco-tab" data-i18n="eco.tab.alerts">ALERTES</a>
+      <a href="/economic/watchlist"  class="eco-tab" data-i18n="eco.tab.watchlist">WATCHLIST</a>
+    </div>
+    <div id="connector-status-header" style="font-size:9px;font-family:var(--mono);color:var(--dim);display:flex;gap:6px;align-items:center"></div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <button onclick="DashboardEco.refresh()" class="btn-emma" style="padding:3px 8px;font-size:9px" title="Actualiser">&#x21ba;</button>
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">&larr; DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">&house;</a>
+    </div>
+    <div id="last-update-time" style="font-size:9px;font-family:var(--mono);color:var(--dim);width:100%;margin-top:1px"></div>
+  </div>
+
+  <!-- ── Ticker Band ───────────────────────────────── -->
+  <div id="ticker-band" class="ticker-band">
+    <div class="ticker-item"><span class="ticker-name">Chargement...</span></div>
+  </div>
+
+  <!-- ── Terminal 3-Column Grid ────────────────────── -->
+  <div class="terminal-grid">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="terminal-sidebar">
+
+      <!-- Market Fear & Greed Composite -->
+      <div class="glass-panel" style="padding:10px">
+        <div class="fg-compact">
+          <div class="fg-gauge-wrap">
+            <svg viewBox="0 0 90 52" width="80" height="48">
+              <path d="M10,48 A35,35 0 0,1 80,48" fill="none" class="fg-gauge-bg" stroke-width="6" stroke-linecap="round"/>
+              <path id="fg-arc" d="M10,48 A35,35 0 0,1 80,48" fill="none" stroke="#64f0c8" stroke-width="6" stroke-linecap="round" class="fg-gauge-fill"
+                    stroke-dasharray="110" stroke-dashoffset="110"/>
+            </svg>
+            <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%)">
+              <div id="fg-val" class="fg-value" style="color:var(--accent)">--</div>
+            </div>
+          </div>
+          <div style="font-size:9px;font-family:var(--mono);color:var(--dim);letter-spacing:.06em;margin-top:2px" data-i18n="eco.fear_greed">MARKET F&amp;G</div>
+          <div id="fg-class" class="fg-label" style="background:rgba(100,240,200,.1);color:var(--accent);margin-top:2px">--</div>
+          <canvas id="fg-spark" class="fg-spark" style="margin-top:4px"></canvas>
+        </div>
+      </div>
+
+      <!-- Obligations & Signaux -->
+      <div class="glass-panel" style="padding:8px">
+        <div class="eco-section-title" data-i18n="eco.bonds.title">OBLIGATIONS &amp; SIGNAUX</div>
+        <div id="bond-yields">
+          <div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div>
+        </div>
+        <div id="bond-signals" style="margin-top:4px"></div>
+      </div>
+
+      <!-- Rendements Souverains G7 -->
+      <div class="glass-panel" style="padding:8px">
+        <div class="eco-section-title">SOUVERAINS G7</div>
+        <div id="sovereign-yields-panel">
+          <div class="eco-skel"></div><div class="eco-skel"></div>
+        </div>
+        <div id="sovereign-spreads-panel" style="margin-top:4px"></div>
+      </div>
+
+      <!-- Politique FED & Taux Reels -->
+      <div class="glass-panel" style="padding:8px">
+        <div class="eco-section-title">FED POLICY & TAUX REELS</div>
+        <div id="fed-policy-panel">
+          <div class="eco-skel"></div><div class="eco-skel"></div>
+        </div>
+      </div>
+
+      <!-- Bankrate Monitor -->
+      <div class="glass-panel" style="padding:8px">
+        <div class="eco-section-title" data-i18n="eco.bankrate.title">BANKRATE MONITOR</div>
+        <div id="bankrate-panel">
+          <div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div>
+        </div>
+      </div>
+
+      <!-- Key Indicators -->
+      <div class="glass-panel" style="padding:8px">
+        <div class="eco-section-title" data-i18n="eco.key_indicators">KEY INDICATORS</div>
+        <div id="key-indicators">
+          <div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div>
+        </div>
+      </div>
+
+    </div><!-- /sidebar -->
+
+    <!-- CENTER -->
+    <div class="terminal-main">
+
+      <!-- Palmarès Top 10 Hausse / Baisse -->
+      <div class="glass-panel" style="padding:10px;margin-bottom:8px">
+        <div class="eco-section-title" data-i18n="eco.palmares.title">PALMARES — TOP 10 HAUSSE / BAISSE</div>
+        <div id="palmares-container" class="palmares-grid">
+          <div><div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div></div>
+          <div><div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div></div>
+        </div>
+      </div>
+
+      <!-- Movers Table (existant, conservé) -->
+      <div class="glass-panel" style="padding:10px;display:flex;flex-direction:column;flex:1">
+
+        <div class="movers-tabs">
+          <button class="movers-tab active" data-tab="active" data-i18n="eco.movers.most_active">MOST ACTIVE</button>
+          <button class="movers-tab" data-tab="gainers" data-i18n="eco.movers.gainers">GAINERS %</button>
+          <button class="movers-tab" data-tab="losers" data-i18n="eco.movers.losers">LOSERS %</button>
+        </div>
+
+        <div style="flex:1;overflow-y:auto">
+          <table class="movers-table">
+            <thead>
+              <tr>
+                <th data-i18n="eco.movers.name">Name</th>
+                <th style="text-align:right" data-i18n="eco.movers.last">Last</th>
+                <th style="text-align:right" data-i18n="eco.movers.chg_pct">Chg.%</th>
+                <th style="text-align:center;width:30px">Chart</th>
+              </tr>
+            </thead>
+            <tbody id="movers-body">
+              <tr><td colspan="4"><div class="eco-skel"></div></td></tr>
+              <tr><td colspan="4"><div class="eco-skel"></div></td></tr>
+              <tr><td colspan="4"><div class="eco-skel"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Regional Summary -->
+        <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:8px">
+          <div class="eco-section-title" data-i18n="eco.regional">REGIONAL INDICES</div>
+          <div id="regional-summary">
+            <div class="eco-skel"></div><div class="eco-skel"></div>
+          </div>
+        </div>
+
+      </div>
+    </div><!-- /main -->
+
+    <!-- RIGHT SIDEBAR -->
+    <div class="terminal-aside">
+
+      <!-- Trending -->
+      <div class="glass-panel" style="padding:8px">
+        <div class="eco-section-title" data-i18n="eco.trending.title">TRENDING</div>
+        <div id="trending-list">
+          <div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div>
+        </div>
+      </div>
+
+      <!-- Macro Pulse (WEO snapshot) -->
+      <div class="glass-panel" style="padding:8px">
+        <div class="eco-section-title" data-i18n="eco.macro_pulse">MACRO PULSE (WEO)</div>
+        <div id="weo-snapshot">
+          <div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div>
+        </div>
+      </div>
+
+      <!-- Quick Nav -->
+      <div class="glass-panel quick-nav" style="padding:8px">
+        <div class="eco-section-title">NAVIGATION</div>
+        <a href="/economic/france" data-i18n="eco.tab.france">France</a>
+        <a href="/economic/markets" data-i18n="eco.tab.markets">March&eacute;s</a>
+        <a href="/economic/commodities" data-i18n="eco.tab.commo">Commodit&eacute;s</a>
+        <a href="/economic/crypto" data-i18n="eco.tab.crypto">Crypto</a>
+        <a href="/economic/international" data-i18n="eco.tab.intl">International</a>
+        <a href="/economic/strategic-metals">M&eacute;taux Strat.</a>
+        <a href="/economic/watchlist" data-i18n="eco.tab.watchlist">Watchlist</a>
+      </div>
+
+    </div><!-- /aside -->
+
+  </div><!-- /terminal-grid -->
+</div>
+
+<!-- Chart Modal -->
+<div id="chart-modal" class="chart-modal-overlay">
+  <div class="chart-modal">
+    <button class="chart-modal-close" onclick="DashboardEco.closeChart()">&times;</button>
+    <div id="chart-modal-title" style="font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:8px"></div>
+    <canvas id="chart-modal-canvas" style="width:100%;height:300px"></canvas>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='economic/dashboard-main.js') }}?v=20260625b"></script>
+{% endblock %}

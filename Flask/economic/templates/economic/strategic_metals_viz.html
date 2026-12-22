@@ -1,0 +1,791 @@
+{% extends "base.html" %}
+
+{% block title %}Métaux Stratégiques - Visualisations Avancées | GEOPOL Analytics{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS pour la carte -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- Chart.js -->
+<style>
+    :root {
+        --bg-dark: #0f172a;
+        --bg-card: #1e293b;
+        --text-light: #f1f5f9;
+        --border-color: #334155;
+        --primary-blue: #3b82f6;
+        --critical-red: #ef4444;
+        --warning-orange: #f59e0b;
+        --success-green: #10b981;
+    }
+
+    body {
+        background: var(--bg-dark);
+        color: var(--text-light);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .viz-container {
+        max-width: 1600px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+    }
+
+    .viz-header {
+        text-align: center;
+        margin-bottom: 3rem;
+        padding: 2rem;
+        background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+    }
+
+    .viz-header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        color: var(--text-light);
+    }
+
+    .viz-header p {
+        font-size: 1.1rem;
+        color: #94a3b8;
+    }
+
+    .viz-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .viz-card {
+        background: var(--bg-card);
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .viz-card.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .viz-card h2 {
+        font-size: 1.5rem;
+        margin-bottom: 1rem;
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .viz-card h2::before {
+        content: '';
+        display: inline-block;
+        width: 4px;
+        height: 24px;
+        background: var(--primary-blue);
+        border-radius: 2px;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 400px;
+        margin-top: 1rem;
+    }
+
+    .chart-container.tall {
+        height: 500px;
+    }
+
+    #worldMap {
+        height: 500px;
+        border-radius: 8px;
+        margin-top: 1rem;
+    }
+
+    .legend {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+        padding: 1rem;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .stat-box {
+        padding: 1rem;
+        background: rgba(59, 130, 246, 0.1);
+        border-left: 4px solid var(--primary-blue);
+        border-radius: 8px;
+    }
+
+    .stat-box.critical {
+        background: rgba(239, 68, 68, 0.1);
+        border-left-color: var(--critical-red);
+    }
+
+    .stat-box.warning {
+        background: rgba(245, 158, 11, 0.1);
+        border-left-color: var(--warning-orange);
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: #94a3b8;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 1.75rem;
+        font-weight: 600;
+        color: var(--text-light);
+    }
+
+    .loading {
+        text-align: center;
+        padding: 2rem;
+        color: #94a3b8;
+    }
+
+    .error-message {
+        padding: 1rem;
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid var(--critical-red);
+        border-radius: 8px;
+        color: var(--critical-red);
+        margin-top: 1rem;
+    }
+
+    /* Timeline controls */
+    .timeline-controls {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .timeline-controls button {
+        padding: 0.5rem 1rem;
+        background: var(--primary-blue);
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .timeline-controls button:hover {
+        background: #2563eb;
+    }
+
+    .timeline-controls button.active {
+        background: var(--success-green);
+    }
+
+    /* Sankey diagram */
+    #sankeyDiagram {
+        width: 100%;
+        height: 600px;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .viz-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="viz-container">
+    <!-- Header -->
+    <div class="viz-header">
+        <h1>🌐 Métaux Stratégiques - Analyse de Marché</h1>
+        <p>Visualisations avancées des prix, tendances et criticité des métaux critiques pour la transition énergétique</p>
+    </div>
+
+    <!-- Stats globales -->
+    <div class="viz-card full-width">
+        <h2>📊 Vue d'Ensemble</h2>
+        <div class="stats-grid">
+            <div class="stat-box critical">
+                <div class="stat-label">Criticité Très Élevée</div>
+                <div class="stat-value" id="criticalCount">-</div>
+            </div>
+            <div class="stat-box warning">
+                <div class="stat-label">Criticité Élevée</div>
+                <div class="stat-value" id="highCount">-</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Criticité Moyenne</div>
+                <div class="stat-value" id="mediumCount">-</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Métaux Suivis</div>
+                <div class="stat-value" id="totalMetals">-</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carte mondiale de production -->
+    <div class="viz-card full-width">
+        <h2>🗺️ Production Mondiale par Pays</h2>
+        <div id="worldMap"></div>
+        <div class="legend" id="mapLegend"></div>
+    </div>
+
+    <!-- Diagramme de Sankey -->
+    <div class="viz-card full-width">
+        <h2>🔄 Flux Métaux → Applications → Secteurs</h2>
+        <div id="sankeyDiagram"></div>
+    </div>
+
+    <div class="viz-grid">
+        <!-- Radar Chart Criticité -->
+        <div class="viz-card">
+            <h2>🎯 Criticité Multi-Critères</h2>
+            <div class="chart-container">
+                <canvas id="criticalityRadar"></canvas>
+            </div>
+        </div>
+
+        <!-- Evolution des prix -->
+        <div class="viz-card">
+            <h2>📈 Indice de Prix Composites</h2>
+            <div class="chart-container">
+                <canvas id="priceTimeline"></canvas>
+            </div>
+            <div class="timeline-controls">
+                <button onclick="changePeriod('1M')">1 Mois</button>
+                <button onclick="changePeriod('3M')">3 Mois</button>
+                <button onclick="changePeriod('6M')" class="active">6 Mois</button>
+                <button onclick="changePeriod('1Y')">1 An</button>
+                <button onclick="changePeriod('5Y')">5 Ans</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="viz-grid">
+        <!-- Distribution par application -->
+        <div class="viz-card">
+            <h2>🏭 Répartition par Application</h2>
+            <div class="chart-container">
+                <canvas id="applicationsChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Concentration géopolitique -->
+        <div class="viz-card">
+            <h2>⚠️ Risques Géopolitiques</h2>
+            <div class="chart-container">
+                <canvas id="geopoliticsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scénarios prospectifs 2050 -->
+    <div class="viz-card full-width">
+        <h2>🔮 Projections Demande 2050 (IEA Net Zero)</h2>
+        <div class="chart-container tall">
+            <canvas id="scenariosChart"></canvas>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/lib/protomaps-leaflet.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<!-- D3.js pour Sankey -->
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+
+<script>
+// Variables globales
+let strategicMetalsData = null;
+let worldMap = null;
+let charts = {};
+
+// Configuration Chart.js pour thème sombre
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = '#334155';
+
+// Initialisation au chargement
+document.addEventListener('DOMContentLoaded', async function() {
+    console.log('🚀 Chargement visualisations métaux stratégiques...');
+
+    try {
+        // Charger les données
+        await loadStrategicMetalsData();
+
+        // Initialiser toutes les visualisations
+        initializeStats();
+        initializeWorldMap();
+        initializeSankeyDiagram();
+        initializeCriticalityRadar();
+        initializePriceTimeline();
+        initializeApplicationsChart();
+        initializeGeopoliticsChart();
+        initializeScenariosChart();
+
+        console.log('✅ Toutes les visualisations chargées');
+    } catch (error) {
+        console.error('❌ Erreur chargement données:', error);
+        showError('Erreur lors du chargement des données: ' + error.message);
+    }
+});
+
+// Charger les données depuis l'API
+async function loadStrategicMetalsData() {
+    const response = await fetch('/economic/api/economic/strategic-metals/matrix');
+    const result = await response.json();
+
+    if (!result.success) {
+        throw new Error(result.error || 'Erreur API');
+    }
+
+    strategicMetalsData = result.data;
+    console.log('📦 Données chargées:', strategicMetalsData);
+    return strategicMetalsData;
+}
+
+// Initialiser les statistiques
+function initializeStats() {
+    const indices = strategicMetalsData.indices_criticite;
+
+    document.getElementById('criticalCount').textContent =
+        indices.tres_elevee?.metaux?.length || 0;
+    document.getElementById('highCount').textContent =
+        indices.elevee?.metaux?.length || 0;
+    document.getElementById('mediumCount').textContent =
+        indices.moyenne?.metaux?.length || 0;
+    document.getElementById('totalMetals').textContent =
+        Object.keys(strategicMetalsData.metaux).length;
+}
+
+// Initialiser la carte mondiale
+function initializeWorldMap() {
+    // Créer la carte centrée sur le monde
+    worldMap = L.map('worldMap').setView([30, 0], 2);
+
+    // Fond de carte local (fichier PMTiles servi par le site)
+    var bp = worldMap.createPane('basemapPane');
+    bp.style.zIndex = 100; bp.style.pointerEvents = 'none';
+    protomapsL.leafletLayer({
+        url: '/static/data/basemap.pmtiles',
+        flavor: 'dark',
+        attribution: '&copy; OpenStreetMap | Protomaps',
+        pane: 'basemapPane'
+    }).addTo(worldMap);
+
+    // Ajouter des marqueurs pour les principaux producteurs
+    // (À implémenter avec données réelles de production par pays)
+    console.log('🗺️ Carte mondiale initialisée');
+}
+
+// Initialiser le diagramme de Sankey
+function initializeSankeyDiagram() {
+    const container = document.getElementById('sankeyDiagram');
+    const width = container.clientWidth;
+    const height = 600;
+
+    // Créer SVG
+    const svg = d3.select('#sankeyDiagram')
+        .append('svg')
+        .attr('width', width)
+        .attr('height', height);
+
+    // Préparer les données Sankey
+    const nodes = [];
+    const links = [];
+
+    // Construire nodes et links depuis les données
+    const metaux = strategicMetalsData.metaux;
+    Object.entries(metaux).forEach(([metalId, metalData]) => {
+        // Node métal
+        nodes.push({name: metalData.nom, layer: 0});
+
+        // Applications du métal
+        Object.entries(metalData.applications || {}).forEach(([appId, appData]) => {
+            const appName = appId.replace(/_/g, ' ').toUpperCase();
+            if (!nodes.find(n => n.name === appName)) {
+                nodes.push({name: appName, layer: 1});
+            }
+
+            // Link métal → application
+            links.push({
+                source: metalData.nom,
+                target: appName,
+                value: appData.pourcentage || 10
+            });
+        });
+    });
+
+    // Convertir en indices
+    const sankeyLinks = links.map(link => ({
+        source: nodes.findIndex(n => n.name === link.source),
+        target: nodes.findIndex(n => n.name === link.target),
+        value: link.value
+    }));
+
+    // Créer le générateur Sankey
+    const sankey = d3.sankey()
+        .nodeWidth(15)
+        .nodePadding(10)
+        .extent([[10, 10], [width - 10, height - 10]]);
+
+    const {nodes: sankeyNodes, links: sankeyLinks2} = sankey({
+        nodes: nodes.map(d => Object.assign({}, d)),
+        links: sankeyLinks
+    });
+
+    // Dessiner les liens
+    svg.append('g')
+        .selectAll('path')
+        .data(sankeyLinks2)
+        .join('path')
+        .attr('d', d3.sankeyLinkHorizontal())
+        .attr('stroke', '#3b82f6')
+        .attr('stroke-width', d => Math.max(1, d.width))
+        .attr('fill', 'none')
+        .attr('opacity', 0.5);
+
+    // Dessiner les nodes
+    svg.append('g')
+        .selectAll('rect')
+        .data(sankeyNodes)
+        .join('rect')
+        .attr('x', d => d.x0)
+        .attr('y', d => d.y0)
+        .attr('height', d => d.y1 - d.y0)
+        .attr('width', d => d.x1 - d.x0)
+        .attr('fill', '#3b82f6');
+
+    // Labels
+    svg.append('g')
+        .selectAll('text')
+        .data(sankeyNodes)
+        .join('text')
+        .attr('x', d => d.x0 < width / 2 ? d.x1 + 6 : d.x0 - 6)
+        .attr('y', d => (d.y1 + d.y0) / 2)
+        .attr('dy', '0.35em')
+        .attr('text-anchor', d => d.x0 < width / 2 ? 'start' : 'end')
+        .text(d => d.name)
+        .attr('fill', '#f1f5f9')
+        .attr('font-size', '12px');
+
+    console.log('🔄 Diagramme Sankey initialisé');
+}
+
+// Initialiser le radar de criticité
+function initializeCriticalityRadar() {
+    const ctx = document.getElementById('criticalityRadar').getContext('2d');
+
+    // Extraire les données
+    const metaux = Object.entries(strategicMetalsData.metaux).slice(0, 5);
+
+    charts.criticalityRadar = new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['Concentration Production', 'Demande Croissance', 'Substituabilité', 'Risques Géopolitiques', 'Criticité'],
+            datasets: metaux.map(([ metalId, metalData], idx) => ({
+                label: metalData.nom,
+                data: [
+                    metalData.production_mondiale?.concentration === 'extreme' ? 5 :
+                    metalData.production_mondiale?.concentration === 'tres_elevee' ? 4 :
+                    metalData.production_mondiale?.concentration === 'elevee' ? 3 : 2,
+
+                    metalData.criticite === 'tres_elevee' ? 5 :
+                    metalData.criticite === 'elevee' ? 4 : 3,
+
+                    metalData.substituabilite?.niveau === 'tres_faible' ? 5 :
+                    metalData.substituabilite?.niveau === 'faible' ? 4 : 3,
+
+                    metalData.risques_geopolitiques?.niveau === 'extreme' ? 5 :
+                    metalData.risques_geopolitiques?.niveau === 'tres_eleve' ? 4 : 3,
+
+                    metalData.criticite === 'tres_elevee' ? 5 :
+                    metalData.criticite === 'elevee' ? 4 : 3
+                ],
+                borderColor: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'][idx],
+                backgroundColor: ['#ef444420', '#f59e0b20', '#10b98120', '#3b82f620', '#8b5cf620'][idx],
+                borderWidth: 2
+            }))
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 5,
+                    ticks: {
+                        stepSize: 1
+                    },
+                    grid: {
+                        color: '#334155'
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Initialiser la timeline des prix (simulée)
+function initializePriceTimeline() {
+    const ctx = document.getElementById('priceTimeline').getContext('2d');
+
+    // Générer des données simulées pour 6 mois
+    const labels = [];
+    const now = new Date();
+    for (let i = 180; i >= 0; i -= 7) {
+        const date = new Date(now);
+        date.setDate(date.getDate() - i);
+        labels.push(date.toLocaleDateString('fr-FR', {day: '2-digit', month: 'short'}));
+    }
+
+    charts.priceTimeline = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Lithium',
+                    data: generatePriceData(100, 26, 5),
+                    borderColor: '#ef4444',
+                    backgroundColor: '#ef444420',
+                    tension: 0.4
+                },
+                {
+                    label: 'Cobalt',
+                    data: generatePriceData(100, 26, 3),
+                    borderColor: '#f59e0b',
+                    backgroundColor: '#f59e0b20',
+                    tension: 0.4
+                },
+                {
+                    label: 'Cuivre',
+                    data: generatePriceData(100, 26, 2),
+                    borderColor: '#10b981',
+                    backgroundColor: '#10b98120',
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: false,
+                    title: {
+                        display: true,
+                        text: 'Indice (base 100)'
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Initialiser le graphique des applications
+function initializeApplicationsChart() {
+    const ctx = document.getElementById('applicationsChart').getContext('2d');
+
+    // Agréger les applications
+    const appCounts = {};
+    Object.values(strategicMetalsData.metaux).forEach(metal => {
+        Object.keys(metal.applications || {}).forEach(app => {
+            appCounts[app] = (appCounts[app] || 0) + 1;
+        });
+    });
+
+    const appLabels = Object.keys(appCounts);
+    const appData = Object.values(appCounts);
+
+    charts.applicationsChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: appLabels.map(app => app.replace(/_/g, ' ').toUpperCase()),
+            datasets: [{
+                data: appData,
+                backgroundColor: [
+                    '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6',
+                    '#ec4899', '#14b8a6', '#f97316'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right'
+                }
+            }
+        }
+    });
+}
+
+// Initialiser le graphique de risques géopolitiques
+function initializeGeopoliticsChart() {
+    const ctx = document.getElementById('geopoliticsChart').getContext('2d');
+
+    // Extraire les niveaux de risque
+    const riskLevels = {
+        extreme: [],
+        tres_eleve: [],
+        eleve: [],
+        moyen: []
+    };
+
+    Object.entries(strategicMetalsData.metaux).forEach(([metalId, metalData]) => {
+        const niveau = metalData.risques_geopolitiques?.niveau;
+        if (riskLevels[niveau]) {
+            riskLevels[niveau].push(metalData.nom);
+        }
+    });
+
+    charts.geopoliticsChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Extrême', 'Très Élevé', 'Élevé', 'Moyen'],
+            datasets: [{
+                label: 'Nombre de métaux',
+                data: [
+                    riskLevels.extreme.length,
+                    riskLevels.tres_eleve.length,
+                    riskLevels.eleve.length,
+                    riskLevels.moyen.length
+                ],
+                backgroundColor: ['#991b1b', '#ef4444', '#f59e0b', '#10b981']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                x: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Nombre de métaux'
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Initialiser le graphique des scénarios 2050
+function initializeScenariosChart() {
+    const ctx = document.getElementById('scenariosChart').getContext('2d');
+
+    const scenarios = strategicMetalsData.scenarios_prospectifs?.transition_energetique_2050;
+    if (!scenarios) return;
+
+    const croissance = scenarios.croissance_demande;
+    const metals = Object.keys(croissance);
+    const values = Object.values(croissance).map(v => parseFloat(v.replace('+', '').replace('%', '')));
+
+    charts.scenariosChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: metals.map(m => m.charAt(0).toUpperCase() + m.slice(1)),
+            datasets: [{
+                label: 'Croissance demande (%)',
+                data: values,
+                backgroundColor: values.map(v =>
+                    v > 3000 ? '#991b1b' :
+                    v > 1000 ? '#ef4444' :
+                    v > 500 ? '#f59e0b' : '#10b981'
+                )
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                title: {
+                    display: true,
+                    text: 'Hypothèse: IEA Net Zero 2050',
+                    color: '#94a3b8'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Croissance (%)'
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Utilitaires
+function generatePriceData(base, count, volatility) {
+    const data = [base];
+    for (let i = 1; i < count; i++) {
+        const change = (Math.random() - 0.5) * volatility;
+        data.push(data[i-1] + change);
+    }
+    return data;
+}
+
+function changePeriod(period) {
+    // Mettre à jour le graphique de prix selon la période
+    console.log('Changement période:', period);
+    // À implémenter: recharger les données pour la nouvelle période
+}
+
+function showError(message) {
+    const container = document.querySelector('.viz-container');
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'error-message';
+    errorDiv.textContent = message;
+    container.insertBefore(errorDiv, container.firstChild);
+}
+</script>
+{% endblock %}

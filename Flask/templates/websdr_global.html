@@ -1,0 +1,544 @@
+{% extends "base_emma.html" %}
+{% block title %}SDR Global — EMMA Intelligence{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+/* ── Layout ──────────────────────────────────────────────── */
+.sdr-layout {
+  display: flex;
+  height: calc(100vh - 44px - 24px);
+  overflow: hidden;
+}
+.sdr-sidebar {
+  width: 360px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sdr-sidebar.collapsed { display: none; }
+.sdr-map { flex: 1; position: relative; }
+#map { width: 100%; height: 100%; }
+
+/* ── Section title ───────────────────────────────────────── */
+.sdr-section {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 1px;
+  padding: 4px 0 6px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Info banner ─────────────────────────────────────────── */
+.sdr-info {
+  background: rgba(68,204,255,0.06);
+  border: 1px solid rgba(68,204,255,0.15);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+
+/* ── Form ────────────────────────────────────────────────── */
+.sdr-form { display: flex; flex-direction: column; gap: 6px; }
+.sdr-form label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 2px;
+}
+.sdr-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 11px;
+  font-family: var(--mono);
+  outline: none;
+}
+.sdr-input:focus { border-color: var(--accent2); }
+.sdr-input option { background: #0a0e1a; color: var(--text); }
+.form-actions { display: flex; gap: 6px; }
+.form-actions .btn-emma { flex: 1; text-align: center; font-size: 10px; padding: 6px 4px; }
+
+/* ── Geocoding status ────────────────────────────────────── */
+.geo-status {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  display: none;
+}
+.geo-status.ok  { display:block; background:rgba(105,240,174,0.07); color:var(--safe);   border:1px solid rgba(105,240,174,0.2); }
+.geo-status.err { display:block; background:rgba(255,95,99,0.07);   color:var(--danger); border:1px solid rgba(255,95,99,0.2); }
+
+/* ── Server list ─────────────────────────────────────────── */
+.server-list { display:flex; flex-direction:column; gap:5px; }
+.server-item {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent2);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.server-item:hover { background: rgba(255,255,255,0.05); }
+.server-item.active   { border-left-color: var(--safe); }
+.server-item.inactive { border-left-color: var(--danger); }
+.server-item.custom   { border-left-color: var(--warn); }
+.srv-name {
+  font-size: 11px; font-weight: 600; color: var(--text);
+  display: flex; align-items: center; gap: 5px; margin-bottom: 3px;
+}
+.srv-meta { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-bottom: 2px; }
+.srv-meta i { width: 12px; }
+.srv-actions { display: flex; gap: 4px; margin-top: 6px; }
+.srv-actions .btn-emma { font-size: 9px; padding: 3px 8px; }
+
+/* ── Stats overlay ───────────────────────────────────────── */
+.sdr-stats {
+  position: absolute; top: 14px; right: 14px; z-index: 1000;
+  background: rgba(8,11,24,0.92);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  min-width: 190px;
+  backdrop-filter: blur(8px);
+}
+.sdr-stats-title {
+  font-family: var(--mono); font-size: 10px; color: var(--accent);
+  letter-spacing: 1px; margin-bottom: 10px;
+}
+.stat-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-lbl { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.stat-val { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--text); }
+
+/* ── Toggle btn ──────────────────────────────────────────── */
+.toggle-btn {
+  position: absolute; left: 10px; top: 10px; z-index: 1001;
+  background: rgba(8,11,24,0.85); border: 1px solid var(--border2);
+  color: var(--accent); padding: 7px 10px; border-radius: var(--radius);
+  font-size: 12px; cursor: pointer; backdrop-filter: blur(6px);
+}
+.toggle-btn:hover { border-color: var(--accent); }
+
+/* ── Leaflet popup ───────────────────────────────────────── */
+.leaflet-popup-content-wrapper {
+  background: #111526; color: var(--text);
+  border: 1px solid var(--border2); border-radius: var(--radius);
+  padding: 0; box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+}
+.leaflet-popup-tip { background: #111526; }
+.leaflet-popup-content { margin: 0; padding: 12px 14px; }
+.pop-title {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--accent); margin-bottom: 8px; letter-spacing: 0.5px;
+}
+.pop-info { font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+.pop-actions { display: flex; gap: 4px; margin-top: 8px; }
+.pop-actions .btn-emma { font-size: 10px; padding: 4px 10px; }
+
+/* ── Toast ───────────────────────────────────────────────── */
+#sdr-toast {
+  position: fixed; bottom: 36px; left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: rgba(8,11,24,0.95); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 9px 18px;
+  font-family: var(--mono); font-size: 11px; color: var(--text);
+  z-index: 9999; opacity: 0; transition: opacity .2s, transform .2s;
+  pointer-events: none; white-space: nowrap;
+}
+#sdr-toast.show  { opacity: 1; transform: translateX(-50%) translateY(0); }
+#sdr-toast.tok   { border-color: rgba(105,240,174,0.4); color: var(--safe); }
+#sdr-toast.twarn { border-color: rgba(255,184,76,0.4);  color: var(--warn); }
+#sdr-toast.terr  { border-color: rgba(255,95,99,0.4);   color: var(--danger); }
+
+/* ── Loading overlay ─────────────────────────────────────── */
+#sdr-loading {
+  position: fixed; inset: 0;
+  background: rgba(6,9,20,0.7);
+  display: none; justify-content: center; align-items: center; z-index: 8000;
+}
+#sdr-loading.active { display: flex; }
+.sdr-spinner {
+  width: 34px; height: 34px;
+  border: 3px solid var(--border2); border-top-color: var(--accent);
+  border-radius: 50%; animation: sdr-spin .8s linear infinite;
+}
+@keyframes sdr-spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<a href="/sdr/dashboard" class="btn-emma" style="font-size:10px;padding:3px 10px;">DASHBOARD</a>
+<button class="btn-emma" onclick="scanAllServers()" style="font-size:10px;padding:3px 10px;">
+  <i class="fas fa-sync-alt"></i> SCANNER
+</button>
+{% endblock %}
+
+{% block body %}
+<div id="sdr-loading"><div class="sdr-spinner"></div></div>
+<div id="sdr-toast"></div>
+
+<div class="sdr-layout">
+
+  <!-- ── Sidebar ── -->
+  <div class="sdr-sidebar" id="sidebar">
+
+    <div class="sdr-section">
+      <i class="fas fa-radio"></i> LE BRUIT DES ONDES
+    </div>
+
+    <div class="sdr-info">
+      <i class="fas fa-info-circle"></i>
+      Ajoutez vos serveurs SDR préférés. Les coordonnées GPS sont déduites automatiquement depuis la localisation.
+    </div>
+
+    <div class="sdr-section" style="margin-top:2px;">
+      <i class="fas fa-plus-circle"></i> AJOUTER UN SERVEUR
+    </div>
+
+    <form id="serverConfigForm" class="sdr-form">
+      <div>
+        <label><i class="fas fa-tag"></i> NOM *</label>
+        <input type="text" class="sdr-input" id="serverName" placeholder="Ex: WebSDR Twente" required>
+      </div>
+      <div>
+        <label><i class="fas fa-link"></i> URL *</label>
+        <input type="url" class="sdr-input" id="serverUrl" placeholder="http://websdr.example.com" required>
+      </div>
+      <div>
+        <label><i class="fas fa-map-marker-alt"></i> LOCALISATION *</label>
+        <input type="text" class="sdr-input" id="serverLocation" placeholder="Ex: Twente, Netherlands" required>
+        <div class="geo-status" id="geocodingStatus"></div>
+      </div>
+      <div>
+        <label><i class="fas fa-wave-square"></i> PLAGE DE FRÉQUENCES</label>
+        <input type="text" class="sdr-input" id="serverFreqRange" placeholder="Ex: 0-30 MHz">
+      </div>
+      <div>
+        <label><i class="fas fa-broadcast-tower"></i> TYPE</label>
+        <select class="sdr-input" id="serverType">
+          <option value="websdr">WebSDR</option>
+          <option value="kiwisdr">KiwiSDR</option>
+          <option value="openwebrx">OpenWebRX</option>
+          <option value="other">Autre</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-emma"><i class="fas fa-plus"></i> AJOUTER</button>
+        <button type="button" class="btn-emma btn-warn" onclick="testServerConnection()">
+          <i class="fas fa-vial"></i> TESTER
+        </button>
+      </div>
+    </form>
+
+    <div class="sdr-section" style="margin-top:2px;">
+      <i class="fas fa-list"></i> SERVEURS (<span id="serverCount">0</span>)
+    </div>
+    <div class="server-list" id="serverList"></div>
+
+  </div>
+
+  <!-- ── Map ── -->
+  <div class="sdr-map">
+    <button class="toggle-btn" id="toggleSidebarBtn" onclick="toggleSidebar()">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <div class="sdr-stats">
+      <div class="sdr-stats-title"><i class="fas fa-chart-bar"></i> STATISTIQUES</div>
+      <div class="stat-row">
+        <span class="stat-lbl">TOTAL</span>
+        <span class="stat-val" id="totalServers">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl">ACTIFS</span>
+        <span class="stat-val" style="color:var(--safe)" id="activeServers">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl">INACTIFS</span>
+        <span class="stat-val" style="color:var(--danger)" id="inactiveServers">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl">PERSONNALISÉS</span>
+        <span class="stat-val" style="color:var(--warn)" id="customServers">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl">MAJ</span>
+        <span class="stat-val" id="lastUpdate" style="font-size:9px">--</span>
+      </div>
+    </div>
+
+    <div id="map"></div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/lib/protomaps-leaflet.js"></script>
+<script>
+let map, markers = [], servers = [];
+
+// ── Toast ──────────────────────────────────────────────────
+let _toastTimer;
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('sdr-toast');
+  el.textContent = msg;
+  el.className = `show t${type}`;
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.className = ''; }, 3500);
+}
+
+// ── Loading ────────────────────────────────────────────────
+function showLoading(v) {
+  document.getElementById('sdr-loading').classList.toggle('active', v);
+}
+
+// ── Escape HTML ────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Map init ───────────────────────────────────────────────
+function initMap() {
+  map = L.map('map', { zoomControl: false }).setView([30, 0], 2);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  var bp = map.createPane('basemapPane');
+  bp.style.zIndex = 100; bp.style.pointerEvents = 'none';
+  protomapsL.leafletLayer({
+      url: '/static/data/basemap.pmtiles',
+      flavor: 'dark',
+      attribution: '&copy; OpenStreetMap | Protomaps',
+      pane: 'basemapPane'
+  }).addTo(map);
+  loadServers();
+}
+
+// ── Load servers ───────────────────────────────────────────
+async function loadServers() {
+  showLoading(true);
+  try {
+    const data = await fetch('/api/sdr-global/servers/geojson').then(r => r.json());
+    servers = data.features || [];
+    displayServers();
+    updateStats();
+  } catch (e) {
+    console.error(e);
+    toast('Erreur chargement des serveurs', 'err');
+  } finally {
+    showLoading(false);
+  }
+}
+
+// ── Display servers ────────────────────────────────────────
+function displayServers() {
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  document.getElementById('serverList').innerHTML = '';
+
+  servers.forEach(feature => {
+    const p = feature.properties;
+    const [lng, lat] = feature.geometry.coordinates;
+    const isActive = p.status === 'active';
+    const color = isActive ? '#69f0ae' : '#ff5f63';
+
+    const marker = L.circleMarker([lat, lng], {
+      radius: 7, fillColor: color,
+      color: '#ffffff18', weight: 1, fillOpacity: 0.85
+    }).addTo(map);
+    marker.bindPopup(buildPopup(p));
+    markers.push(marker);
+
+    const div = document.createElement('div');
+    div.className = `server-item ${p.status || 'inactive'}${p.custom ? ' custom' : ''}`;
+    div.innerHTML = `
+      <div class="srv-name">
+        <span style="width:6px;height:6px;border-radius:50%;background:${color};flex-shrink:0;display:inline-block"></span>
+        ${esc(p.name || '—')}
+        ${p.custom ? '<span style="color:var(--warn);font-size:9px;font-family:var(--mono)"> ★ CUSTOM</span>' : ''}
+      </div>
+      <div class="srv-meta"><i class="fas fa-map-marker-alt"></i> ${esc(p.location || '—')}</div>
+      <div class="srv-meta"><i class="fas fa-wave-square"></i> ${esc(p.freq_range || 'N/A')}</div>
+      <div class="srv-actions">
+        <button class="btn-emma" data-url="${esc(p.url || '')}"><i class="fas fa-external-link-alt"></i> VISITER</button>
+        ${p.custom ? `<button class="btn-emma" style="color:var(--danger);border-color:rgba(255,95,99,0.3)" data-del="${esc(p.id || '')}"><i class="fas fa-trash"></i></button>` : ''}
+      </div>`;
+
+    div.querySelector('[data-url]')?.addEventListener('click', e => {
+      e.stopPropagation();
+      visitServer(e.currentTarget.dataset.url);
+    });
+    div.querySelector('[data-del]')?.addEventListener('click', e => {
+      e.stopPropagation();
+      deleteServer(e.currentTarget.dataset.del);
+    });
+    div.addEventListener('click', () => { map.setView([lat, lng], 8); marker.openPopup(); });
+
+    document.getElementById('serverList').appendChild(div);
+  });
+}
+
+function buildPopup(p) {
+  const color = p.status === 'active' ? 'var(--safe)' : 'var(--danger)';
+  return `<div class="pop-title">${esc(p.name || '—')}</div>
+    <div class="pop-info"><b>Localisation :</b> ${esc(p.location || 'N/A')}</div>
+    <div class="pop-info"><b>Type :</b> ${esc(p.type || 'N/A')}</div>
+    <div class="pop-info"><b>Fréquences :</b> ${esc(p.freq_range || 'N/A')}</div>
+    <div class="pop-info"><b>Statut :</b> <span style="color:${color}">${esc(p.status || '?')}</span></div>
+    <div class="pop-actions">
+      <button class="btn-emma" style="font-size:10px" onclick="visitServer('${esc(p.url || '')}')">
+        <i class="fas fa-external-link-alt"></i> VISITER
+      </button>
+    </div>`;
+}
+
+// ── Stats ──────────────────────────────────────────────────
+function updateStats() {
+  const total  = servers.length;
+  const active = servers.filter(s => s.properties.status === 'active').length;
+  const custom = servers.filter(s => s.properties.custom).length;
+  document.getElementById('totalServers').textContent    = total;
+  document.getElementById('activeServers').textContent   = active;
+  document.getElementById('inactiveServers').textContent = total - active;
+  document.getElementById('customServers').textContent   = custom;
+  document.getElementById('serverCount').textContent     = total;
+  document.getElementById('lastUpdate').textContent      = new Date().toLocaleTimeString('fr-FR');
+}
+
+// ── Toggle sidebar ─────────────────────────────────────────
+function toggleSidebar() {
+  const sb  = document.getElementById('sidebar');
+  const btn = document.getElementById('toggleSidebarBtn');
+  sb.classList.toggle('collapsed');
+  btn.innerHTML = sb.classList.contains('collapsed')
+    ? '<i class="fas fa-chevron-right"></i>'
+    : '<i class="fas fa-bars"></i>';
+}
+
+// ── Geocode ────────────────────────────────────────────────
+async function geocodeLocation(location) {
+  const el = document.getElementById('geocodingStatus');
+  el.className = 'geo-status ok';
+  el.textContent = '⟳ Géocodage…';
+  try {
+    const r = await fetch(`/api/geocode?q=${encodeURIComponent(location)}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    if (data?.error) throw new Error(data.error);
+    if (!data?.length) throw new Error('Localisation introuvable');
+    const { lat, lon } = data[0];
+    el.className = 'geo-status ok';
+    el.textContent = `✓ ${parseFloat(lat).toFixed(4)}, ${parseFloat(lon).toFixed(4)}`;
+    return { lat: parseFloat(lat), lon: parseFloat(lon) };
+  } catch (e) {
+    el.className = 'geo-status err';
+    el.textContent = `✗ ${e.message}`;
+    return null;
+  }
+}
+
+// ── Add server ─────────────────────────────────────────────
+document.getElementById('serverConfigForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const geo = await geocodeLocation(document.getElementById('serverLocation').value);
+  if (!geo) { toast('Géocodage impossible', 'err'); return; }
+  showLoading(true);
+  try {
+    const r = await fetch('/api/sdr-global/servers/custom', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name:        document.getElementById('serverName').value,
+        url:         document.getElementById('serverUrl').value,
+        location:    document.getElementById('serverLocation').value,
+        coordinates: [geo.lon, geo.lat],
+        freq_range:  document.getElementById('serverFreqRange').value,
+        type:        document.getElementById('serverType').value
+      })
+    });
+    const res = await r.json();
+    if (res.success) {
+      toast('Serveur ajouté', 'ok');
+      e.target.reset();
+      document.getElementById('geocodingStatus').className = 'geo-status';
+      loadServers();
+    } else {
+      toast(res.error || 'Erreur ajout', 'err');
+    }
+  } catch { toast('Erreur réseau', 'err'); } finally { showLoading(false); }
+});
+
+// ── Test connection ────────────────────────────────────────
+async function testServerConnection() {
+  const url = document.getElementById('serverUrl').value;
+  if (!url) { toast('Entrez une URL', 'warn'); return; }
+  showLoading(true);
+  try {
+    const r = await fetch('/api/sdr-global/test/connection', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const res = await r.json();
+    if (res.success && res.result) {
+      toast(`${res.result.status} — ${res.result.response_time ?? '?'}ms`, 'ok');
+    } else {
+      toast(res.error || 'Serveur inaccessible', 'err');
+    }
+  } catch { toast('Erreur test connexion', 'err'); } finally { showLoading(false); }
+}
+
+// ── Scan all ───────────────────────────────────────────────
+async function scanAllServers() {
+  if (!confirm('Scanner tous les serveurs ? Cela peut prendre quelques minutes.')) return;
+  showLoading(true);
+  try {
+    const r   = await fetch('/api/sdr-global/servers/check', { method: 'POST' });
+    const res = await r.json();
+    if (res.success) { toast('Scan terminé', 'ok'); loadServers(); }
+    else toast(res.error || 'Erreur scan', 'err');
+  } catch { toast('Erreur réseau', 'err'); } finally { showLoading(false); }
+}
+
+// ── Delete server ──────────────────────────────────────────
+async function deleteServer(id) {
+  if (!confirm('Supprimer ce serveur ?')) return;
+  showLoading(true);
+  try {
+    const r   = await fetch(`/api/sdr-global/servers/custom/${id}`, { method: 'DELETE' });
+    const res = await r.json();
+    if (res.success) { toast('Serveur supprimé', 'ok'); loadServers(); }
+    else toast(res.error || 'Erreur suppression', 'err');
+  } catch { toast('Erreur réseau', 'err'); } finally { showLoading(false); }
+}
+
+function visitServer(url) { if (url) window.open(url, '_blank'); }
+
+document.addEventListener('DOMContentLoaded', initMap);
+setInterval(loadServers, 300000);
+</script>
+{% endblock %}

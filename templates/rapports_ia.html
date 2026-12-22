@@ -1,0 +1,112 @@
+{% extends 'base_emma.html' %}
+{% block title %}Archives des rapports — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+  .rpt-wrap { max-width: 1040px; margin: 0 auto; padding: 18px 16px 40px; }
+  .rpt-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 16px; }
+  .rpt-filters select, .rpt-filters input { background: rgba(255,255,255,.06); color: var(--text, #d8e6e0); border: 1px solid var(--border, rgba(255,255,255,.18));
+      border-radius: 4px; padding: 6px 10px; font: inherit; font-size: 12px; }
+  .rpt-filters input { min-width: 220px; }
+  .rpt-item { display: grid; grid-template-columns: 150px 1fr auto; gap: 12px; padding: 12px 14px; margin-bottom: 8px;
+      border: 1px solid var(--border, rgba(255,255,255,.14)); border-radius: 6px; background: rgba(255,255,255,.03); }
+  .rpt-date { font-size: 12px; color: var(--dim, #8aa); line-height: 1.5; }
+  .rpt-date b { display: block; font-size: 13px; color: var(--text, #d8e6e0); }
+  .rpt-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .rpt-badge { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 10px; margin-left: 6px; border: 1px solid rgba(100,240,200,.35); color: var(--accent, #64f0c8); }
+  .rpt-take { font-size: 12px; color: var(--dim, #9ab); line-height: 1.5; }
+  .rpt-meta { font-size: 11px; color: var(--dim, #8aa); margin-top: 4px; }
+  .rpt-actions { display: flex; flex-direction: column; gap: 6px; }
+  .rpt-actions a { text-align: center; font-size: 11px; padding: 5px 12px; border-radius: 4px; text-decoration: none;
+      border: 1px solid rgba(100,240,200,.35); color: var(--accent, #64f0c8); }
+  .rpt-actions a:hover { background: rgba(100,240,200,.12); }
+  .rpt-empty { padding: 30px; text-align: center; color: var(--dim, #8aa); }
+  @media (max-width: 720px) { .rpt-item { grid-template-columns: 1fr; } .rpt-actions { flex-direction: row; } }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="rpt-wrap">
+  <h2 data-i18n="reports_archive.title">ARCHIVES DES RAPPORTS</h2>
+  <p style="font-size:12px;color:var(--dim)" data-i18n="reports_archive.intro">Tous les rapports générés par le système, conservés sans limite de durée. Chaque rapport a une adresse permanente et s'imprime en PDF depuis le navigateur.</p>
+  <div class="rpt-filters">
+    <select id="rpt-domain" aria-label="Domaine">
+      <option value="" data-i18n="reports_archive.all_domains">Tous les domaines</option>
+      <option value="economique-strategique" data-i18n="reports_archive.dom_eco">Économie &amp; stratégie</option>
+      <option value="geopolitique-securite" data-i18n="reports_archive.dom_geo">Géopolitique &amp; sécurité</option>
+    </select>
+    <select id="rpt-lang" aria-label="Langue">
+      <option value="" data-i18n="reports_archive.all_langs">Toutes les langues</option>
+      <option value="fr">Français</option>
+      <option value="en">English</option>
+    </select>
+    <input id="rpt-q" type="search" data-i18n-placeholder="reports_archive.search" placeholder="Rechercher dans le texte…">
+  </div>
+  <div id="rpt-list"></div>
+  <div style="text-align:center;margin-top:12px"><button id="rpt-more" class="btn-emma" style="display:none;font-size:11px;padding:6px 16px" data-i18n="reports_archive.more">Afficher plus</button></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var PAGE = 30, offset = 0, total = 0;
+  var listEl = document.getElementById('rpt-list'), moreEl = document.getElementById('rpt-more');
+  var t = function (k, d) { try { var v = window.i18n && window.i18n.t ? window.i18n.t(k) : k; return v && v !== k ? v : d; } catch (e) { return d; } };
+  var all = [];
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function domLabel(d) {
+    return d === 'economique-strategique' ? t('reports_archive.dom_eco', 'Économie & stratégie')
+         : d === 'geopolitique-securite' ? t('reports_archive.dom_geo', 'Géopolitique & sécurité') : d;
+  }
+  function when(iso) {
+    var d = new Date(iso + (/Z|[+-]\d\d:?\d\d$/.test(iso) ? '' : 'Z'));
+    var loc = (window.i18n && window.i18n.currentLang && window.i18n.currentLang()) || 'fr';
+    return { day: d.toLocaleDateString(loc, { day: '2-digit', month: 'short', year: 'numeric' }),
+             time: d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }) };
+  }
+  function bullets(md) {
+    return (md || '').split('\n').filter(function (l) { return /^\s*[-*•]/.test(l); }).slice(0, 2)
+      .map(function (l) { return l.replace(/^\s*[-*•]\s*/, '').replace(/\[[\d, R]+\]/g, '').replace(/\*\*/g, ''); });
+  }
+  function render(items, append) {
+    if (!append) listEl.innerHTML = '';
+    if (!items.length && !append) { listEl.innerHTML = '<div class="rpt-empty">' + esc(t('reports_archive.empty', 'Aucun rapport trouvé.')) + '</div>'; return; }
+    items.forEach(function (r) {
+      var w = when(r.generated_at), q = r.quality || {}, c = r.corpus || {};
+      var meta = [];
+      if (c.selected) meta.push(c.selected + ' ' + t('reports_archive.articles', 'articles lus'));
+      if (q.cited) meta.push(q.cited + ' ' + t('reports_archive.cited', 'sources citées'));
+      if (r.model) meta.push(r.model);
+      var take = bullets(r.takeaways).map(function (b) { return '• ' + esc(b); }).join('<br>');
+      var el = document.createElement('div');
+      el.className = 'rpt-item';
+      el.innerHTML = '<div class="rpt-date"><b>' + esc(w.day) + '</b>' + esc(w.time) + '</div>' +
+        '<div><div class="rpt-title">' + esc(r.title || domLabel(r.domain)) + '<span class="rpt-badge">' + esc((r.lang || '').toUpperCase()) + '</span></div>' +
+        '<div class="rpt-take">' + take + '</div><div class="rpt-meta">' + esc(meta.join(' · ')) + '</div></div>' +
+        '<div class="rpt-actions"><a href="/rapport/' + r.id + '">' + esc(t('reports_archive.read', 'Lire')) + '</a>' +
+        '<a href="/rapport/' + r.id + '?print=1" target="_blank" rel="noopener">PDF</a></div>';
+      listEl.appendChild(el);
+    });
+  }
+  function load(append) {
+    var qs = new URLSearchParams({ limit: PAGE, offset: append ? offset : 0 });
+    var d = document.getElementById('rpt-domain').value, l = document.getElementById('rpt-lang').value, q = document.getElementById('rpt-q').value.trim();
+    if (d) qs.set('domain', d); if (l) qs.set('lang', l); if (q) qs.set('q', q);
+    fetch('/api/ia/reports?' + qs.toString()).then(function (r) { return r.json(); }).then(function (data) {
+      if (!append) offset = 0;
+      total = data.total || 0;
+      all = append ? all.concat(data.items || []) : (data.items || []);
+      render(data.items || [], append);
+      offset += (data.items || []).length;
+      moreEl.style.display = offset < total ? '' : 'none';
+    }).catch(function () { listEl.innerHTML = '<div class="rpt-empty">' + esc(t('reports_archive.error', 'Archive indisponible.')) + '</div>'; });
+  }
+  ['rpt-domain', 'rpt-lang'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { load(false); }); });
+  var timer; document.getElementById('rpt-q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { load(false); }, 350); });
+  moreEl.addEventListener('click', function () { load(true); });
+  document.addEventListener('i18n:ready', function () { render(all, false); });      // libellés traduits après coup
+  load(false);
+})();
+</script>
+{% endblock %}

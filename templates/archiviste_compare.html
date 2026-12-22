@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archiviste V4 - Comparaison de périodes</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/archiviste_v4.css') }}">
+    <script src="{{ url_for('static', filename='js/access_notice.js') }}?v=20261010a"></script>
+    <script src="{{ url_for('static', filename='js/archiviste_v4.js') }}" defer></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Comparaison de périodes historiques</h1>
+            <p class="subtitle">Analyse comparative de l'évolution des thèmes géopolitiques</p>
+            <a href="{{ url_for('archiviste_v4.archiviste_v4_frontend.index') }}" class="btn-back">← Retour à la recherche</a>
+        </header>
+
+        <main>
+            <section class="compare-form-section">
+                <h2>Configuration de la comparaison</h2>
+                <form id="compareForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="themeCompare">Thème</label>
+                            <select id="themeCompare" name="theme" required>
+                                <option value="">Sélectionnez un thème...</option>
+                                <!-- Chargé dynamiquement -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="period1">Période 1</label>
+                            <select id="period1" name="period1" required>
+                                <option value="">Sélectionnez une période...</option>
+                                <!-- Chargé dynamiquement -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="period2">Période 2</label>
+                            <select id="period2" name="period2" required>
+                                <option value="">Sélectionnez une période...</option>
+                                <!-- Chargé dynamiquement -->
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="keywordsCompare">Mots-clés (optionnels)</label>
+                        <input type="text" id="keywordsCompare" name="keywords" placeholder="ex: conflit, accord, négociation">
+                    </div>
+                    <button type="submit" class="btn-primary">Comparer</button>
+                </form>
+            </section>
+
+            <section class="comparison-results" style="display:none;">
+                <h2>Résultats de la comparaison</h2>
+                <div class="comparison-container">
+                    <div class="period-result" id="period1Result">
+                        <h3>Période 1</h3>
+                        <div class="result-content">Aucune donnée</div>
+                    </div>
+                    <div class="period-result" id="period2Result">
+                        <h3>Période 2</h3>
+                        <div class="result-content">Aucune donnée</div>
+                    </div>
+                </div>
+                <div class="comparison-metrics">
+                    <h3>Métriques comparatives</h3>
+                    <div id="metricsContainer">Les métriques apparaîtront ici après comparaison.</div>
+                </div>
+            </section>
+
+            <section class="api-info">
+                <h2>API Endpoints</h2>
+                <p>Vous pouvez également utiliser directement les API endpoints :</p>
+                <ul>
+                    <li><code>POST /archiviste-v4/api/resilient-analysis</code> - Analyse résiliente d'une période</li>
+                    <li><code>GET /archiviste-v4/api/compare</code> - Comparaison de deux périodes (API)</li>
+                    <li><code>GET /archiviste-v4/api/periods</code> - Liste des périodes disponibles</li>
+                    <li><code>GET /archiviste-v4/api/themes</code> - Liste des thèmes disponibles</li>
+                </ul>
+            </section>
+        </main>
+
+        <footer>
+            <p>Archiviste V4 &copy; 2025 - Module de comparaison historique</p>
+        </footer>
+    </div>
+
+    <script>
+        // Helper pour échapper le HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Charger les thèmes et périodes disponibles
+            Promise.all([
+                fetch('/archiviste-v4/api/themes').then(r => r.json()),
+                fetch('/archiviste-v4/api/periods').then(r => r.json())
+            ]).then(([themesData, periodsData]) => {
+                if (themesData.success) {
+                    const themeSelect = document.getElementById('themeCompare');
+                    themesData.themes.forEach(theme => {
+                        const option = document.createElement('option');
+                        option.value = theme.id;
+                        option.textContent = theme.name;
+                        option.dataset.keywords = JSON.stringify(theme.keywords || []);
+                        option.dataset.name = theme.name;
+                        themeSelect.appendChild(option);
+                    });
+                }
+                if (periodsData.success) {
+                    const period1Select = document.getElementById('period1');
+                    const period2Select = document.getElementById('period2');
+                    Object.entries(periodsData.periods).forEach(([periodKey, periodInfo]) => {
+                        const periodName = typeof periodInfo === 'object' ? periodInfo.name : periodInfo;
+                        [period1Select, period2Select].forEach(select => {
+                            const option = document.createElement('option');
+                            option.value = periodKey;
+                            option.textContent = periodName;
+                            select.appendChild(option);
+                        });
+                    });
+                }
+            }).catch(error => {
+                console.error('Erreur chargement données:', error);
+            });
+
+            // Handler de soumission du formulaire
+            document.getElementById('compareForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const themeSelect = document.getElementById('themeCompare');
+                const period1 = document.getElementById('period1').value;
+                const period2 = document.getElementById('period2').value;
+                const themeId = parseInt(themeSelect.value);
+                const themeName = themeSelect.options[themeSelect.selectedIndex]?.dataset.name || '';
+                const keywordsInput = document.getElementById('keywordsCompare').value;
+                const keywords = keywordsInput ? keywordsInput.split(',').map(k => k.trim()).filter(k => k) : [];
+
+                if (!period1 || !period2 || !themeId) {
+                    alert('Veuillez sélectionner un thème et deux périodes.');
+                    return;
+                }
+
+                // Afficher le loading
+                const btn = this.querySelector('button[type="submit"]');
+                const originalText = btn.textContent;
+                btn.textContent = 'Analyse en cours...';
+                btn.disabled = true;
+
+                // AbortController commun — timeout 40s
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 40000);
+
+                try {
+                    // Lancer deux analyses en parallèle (une par période)
+                    const fetchOpts = (period_key) => ({
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            period_key,
+                            theme_id: parseInt(themeId) || themeId,
+                            theme_name: themeName,
+                            keywords: keywords.slice(0, 15),
+                            max_results: 30
+                        }),
+                        signal: controller.signal
+                    });
+
+                    const [resp1, resp2] = await Promise.all([
+                        fetch('/archiviste-v4/api/resilient-analysis', fetchOpts(period1)),
+                        fetch('/archiviste-v4/api/resilient-analysis', fetchOpts(period2))
+                    ]);
+                    clearTimeout(timeoutId);
+
+                    if (!resp1.ok || !resp2.ok) {
+                        const failedStatus = !resp1.ok ? resp1.status : resp2.status;
+                        alert(`Erreur serveur (${failedStatus}) lors de la comparaison.`);
+                        return;
+                    }
+
+                    let result1, result2;
+                    try {
+                        [result1, result2] = await Promise.all([resp1.json(), resp2.json()]);
+                    } catch (_) {
+                        alert('Réponse JSON invalide du serveur.');
+                        return;
+                    }
+
+                    // Afficher les résultats
+                    displayComparison(result1, result2, period1, period2);
+
+                } catch (error) {
+                    clearTimeout(timeoutId);
+                    console.error('Erreur comparaison:', error);
+                    if (error.name === 'AbortError') {
+                        alert('Délai dépassé (40s). Les sources d\'archives sont lentes. Réessayez.');
+                    } else {
+                        alert('Erreur lors de la comparaison: ' + error.message);
+                    }
+                } finally {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                }
+            });
+
+            function displayComparison(result1, result2, period1Key, period2Key) {
+                const resultsSection = document.querySelector('.comparison-results');
+                resultsSection.style.display = 'block';
+
+                // Période 1
+                const period1Div = document.getElementById('period1Result');
+                period1Div.innerHTML = buildPeriodResult(result1, period1Key);
+
+                // Période 2
+                const period2Div = document.getElementById('period2Result');
+                period2Div.innerHTML = buildPeriodResult(result2, period2Key);
+
+                // Métriques comparatives
+                const metricsDiv = document.getElementById('metricsContainer');
+                metricsDiv.innerHTML = buildComparativeMetrics(result1, result2, period1Key, period2Key);
+            }
+
+            function buildPeriodResult(result, periodKey) {
+                if (!result || !result.success) {
+                    return `<h3>${escapeHtml(periodKey)}</h3>
+                            <div class="result-content error">
+                                <p>Erreur: ${escapeHtml(result?.error || 'Résultat vide')}</p>
+                            </div>`;
+                }
+
+                const articles = result.strategic_selection || [];
+                const sentiment = result.sentiment_analysis;
+                const confidence = result.confidence_score || 0;
+
+                let html = `<h3>${escapeHtml(result.period?.name || periodKey)}</h3>
+                    <div class="result-content">
+                        <div class="stats-row">
+                            <span class="stat">Articles: <strong>${articles.length}</strong></span>
+                            <span class="stat">Confiance: <strong>${(confidence * 100).toFixed(0)}%</strong></span>
+                            <span class="stat">Sources: <strong>${(result.sources_used || []).join(', ')}</strong></span>
+                        </div>`;
+
+                // Sentiment si disponible
+                if (sentiment && sentiment.total_analyzed > 0) {
+                    html += `<div class="sentiment-summary">
+                        <span>Positif: ${(sentiment.positive_ratio * 100).toFixed(0)}%</span>
+                        <span>Neutre: ${(sentiment.neutral_ratio * 100).toFixed(0)}%</span>
+                        <span>Négatif: ${(sentiment.negative_ratio * 100).toFixed(0)}%</span>
+                    </div>`;
+                }
+
+                // Articles
+                html += '<div class="articles-list">';
+                articles.slice(0, 10).forEach(article => {
+                    html += `<div class="article-card">
+                        <h4>${escapeHtml(article.title || 'Sans titre')}</h4>
+                        <p class="article-meta">
+                            ${escapeHtml(article.newspaper || article.source || '')} · ${article.year || ''}
+                            ${article.relevance_score ? ` · Pertinence: ${(article.relevance_score * 100).toFixed(0)}%` : ''}
+                        </p>
+                        ${article.description ? `<p class="article-desc">${escapeHtml(article.description.substring(0, 200))}...</p>` : ''}
+                        ${article.url ? `<a href="${escapeHtml(article.url)}" target="_blank" rel="noopener noreferrer">Lire →</a>` : ''}
+                    </div>`;
+                });
+                html += '</div></div>';
+
+                return html;
+            }
+
+            function buildComparativeMetrics(result1, result2, period1Key, period2Key) {
+                const articles1 = result1?.strategic_selection?.length || 0;
+                const articles2 = result2?.strategic_selection?.length || 0;
+                const confidence1 = result1?.confidence_score || 0;
+                const confidence2 = result2?.confidence_score || 0;
+                const sentiment1 = result1?.sentiment_analysis;
+                const sentiment2 = result2?.sentiment_analysis;
+
+                let html = '<div class="metrics-grid">';
+
+                // Comparaison nombre d'articles
+                html += `<div class="metric-card">
+                    <h4>Volume d'articles</h4>
+                    <div class="metric-comparison">
+                        <span>${period1Key}: <strong>${articles1}</strong></span>
+                        <span>${period2Key}: <strong>${articles2}</strong></span>
+                        <span>Différence: <strong>${articles1 - articles2 > 0 ? '+' : ''}${articles1 - articles2}</strong></span>
+                    </div>
+                </div>`;
+
+                // Comparaison confiance
+                html += `<div class="metric-card">
+                    <h4>Score de confiance</h4>
+                    <div class="metric-comparison">
+                        <span>${period1Key}: <strong>${(confidence1 * 100).toFixed(0)}%</strong></span>
+                        <span>${period2Key}: <strong>${(confidence2 * 100).toFixed(0)}%</strong></span>
+                    </div>
+                </div>`;
+
+                // Comparaison sentiment
+                if (sentiment1 && sentiment2) {
+                    const avgScore1 = sentiment1.average_score || 0;
+                    const avgScore2 = sentiment2.average_score || 0;
+                    html += `<div class="metric-card">
+                        <h4>Sentiment moyen</h4>
+                        <div class="metric-comparison">
+                            <span>${period1Key}: <strong>${avgScore1.toFixed(3)}</strong></span>
+                            <span>${period2Key}: <strong>${avgScore2.toFixed(3)}</strong></span>
+                            <span>Évolution: <strong>${avgScore1 > avgScore2 ? '+' : ''}${(avgScore1 - avgScore2).toFixed(3)}</strong></span>
+                        </div>
+                    </div>`;
+                }
+
+                html += '</div>';
+                return html;
+            }
+        });
+    </script>
+</body>
+</html>

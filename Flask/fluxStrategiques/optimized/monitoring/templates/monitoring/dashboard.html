@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring FluxStrategiques</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .card { border: 1px solid #ccc; padding: 20px; margin: 10px; border-radius: 5px; }
+        .healthy { color: green; }
+        .degraded { color: orange; }
+        .unhealthy { color: red; }
+    </style>
+</head>
+<body>
+    <h1>Monitoring FluxStrategiques</h1>
+    <p>Dashboard de monitoring des performances API.</p>
+    <div id="metrics"></div>
+    <script>
+        async function loadMetrics() {
+            const response = await fetch('/monitoring/api/metrics');
+            const data = await response.json();
+            document.getElementById('metrics').innerHTML = `
+                <div class="card">
+                    <h3>Santé globale: <span class="${data.health.global}">${data.health.global}</span></h3>
+                    <p>Total appels: ${data.global.total_calls}</p>
+                    <p>Taux de succès: ${(data.global.success_rate * 100).toFixed(1)}%</p>
+                    <p>Temps de réponse moyen: ${data.global.avg_response_time_ms} ms</p>
+                </div>
+                <h3>APIs</h3>
+                ${Object.entries(data.by_api).map(([name, api]) => `
+                    <div class="card">
+                        <h4>${name}</h4>
+                        <p>Statut: <span class="${data.health[name]}">${data.health[name]}</span></p>
+                        <p>Temps moyen: ${api.avg_response_time_ms} ms</p>
+                        <p>Succès: ${(api.success_rate * 100).toFixed(1)}%</p>
+                    </div>
+                `).join('')}
+            `;
+        }
+        loadMetrics();
+        setInterval(loadMetrics, 30000);
+    </script>
+</body>
+</html>

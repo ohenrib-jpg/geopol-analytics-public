@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+{% extends "base_fullscreen.html" %}
+
+{% block title %}Carte Geopolitique - GEOPOL Analytics{% endblock %}
+{% block page_title %}CARTE STRATEGIQUE{% endblock %}
+
+{% block nav_links %}
+<a href="/dashboard" title="Dashboard"><i class="fas fa-chart-bar"></i> Dashboard</a>
+{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
+
+<style>
+/* ========================================
+   CSS CUSTOM PROPERTIES
+   ======================================== */
+:root {
+    --bg-primary: #0a0f1a;
+    --bg-secondary: #111827;
+    --bg-panel: rgba(17, 24, 39, 0.96);
+    --bg-section: rgba(30, 41, 59, 0.5);
+    --bg-hover: rgba(51, 65, 85, 0.4);
+    --border-primary: #1e293b;
+    --border-accent: #f59e0b;
+    --text-primary: #e2e8f0;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --accent: #f59e0b;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --info: #3b82f6;
+    --panel-width: 300px;
+    --timeline-height: 44px;
+    --header-height: 40px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    overflow: hidden;
+    font-size: 13px;
+}
+
+/* ========================================
+   MAP
+   ======================================== */
+#map {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    background: var(--bg-primary);
+}
+
+/* ========================================
+   SOURCE HEALTH BAR (top-right overlay)
+   ======================================== */
+.source-health {
+    position: fixed;
+    top: 48px;
+    right: 12px;
+    z-index: 1002;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-primary);
+    border-radius: 6px;
+    padding: 4px 10px;
+    backdrop-filter: blur(8px);
+}
+
+.source-pill {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: default;
+}
+
+.source-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transition: background 0.3s, box-shadow 0.3s;
+}
+.source-dot.ok { background: var(--success); box-shadow: 0 0 6px rgba(16, 185, 129, 0.4); }
+.source-dot.warn { background: var(--warning); }
+.source-dot.err { background: var(--danger); }
+
+/* ========================================
+   LEFT PANEL — LAYER CONTROL
+   ======================================== */
+.layer-panel {
+    position: fixed;
+    top: var(--header-height);
+    left: 0;
+    width: var(--panel-width);
+    height: calc(100vh - var(--header-height) - var(--timeline-height));
+    z-index: 1000;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border-primary);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease;
+    backdrop-filter: blur(12px);
+}
+.layer-panel.collapsed { transform: translateX(calc(-1 * var(--panel-width))); }
+
+.layer-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-primary);
+    flex-shrink: 0;
+}
+.layer-panel-header h4 {
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 0;
+}
+
+.panel-btn {
+    background: none;
+    border: 1px solid var(--border-primary);
+    color: var(--text-muted);
+    padding: 2px 8px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 10px;
+    transition: all 0.2s;
+}
+.panel-btn:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+
+/* ========================================
+   HORIZONTAL TABS
+   ======================================== */
+.panel-tabs {
+    display: flex;
+    background: rgba(15, 23, 42, 0.95);
+    border-bottom: 1px solid var(--border-primary);
+    flex-shrink: 0;
+}
+.panel-tab {
+    flex: 1;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+.panel-tab:hover { color: var(--text-secondary); background: var(--bg-hover); }
+.panel-tab.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--accent);
+}
+.panel-tab-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--text-muted); flex-shrink: 0;
+    transition: background 0.3s;
+}
+.panel-tab-dot.active { background: var(--success); }
+.tab-content { display: none; padding: 8px 0; }
+.tab-content.active { display: block; }
+
+.layer-panel-body {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+.layer-panel-body::-webkit-scrollbar { width: 4px; }
+.layer-panel-body::-webkit-scrollbar-track { background: transparent; }
+.layer-panel-body::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 2px; }
+
+/* ========================================
+   LAYER TOGGLE ITEMS
+   ======================================== */
+.ltoggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 4px;
+    border-radius: 4px;
+    transition: background 0.15s;
+    margin-bottom: 2px;
+}
+.ltoggle:hover { background: var(--bg-hover); }
+
+.ltoggle input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    cursor: pointer;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+}
+
+.ltoggle-label {
+    flex: 1;
+    font-size: 11px;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+.ltoggle-label:hover { color: var(--text-primary); }
+
+.ltoggle-status {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    flex-shrink: 0;
+    transition: all 0.3s;
+}
+.ltoggle-status.on { background: var(--success); box-shadow: 0 0 4px rgba(16, 185, 129, 0.3); }
+.ltoggle-status.err { background: var(--danger); }
+
+/* Sub-controls (selectors, sliders) */
+.lsub {
+    padding: 4px 6px;
+    margin: 2px 0 4px 22px;
+    font-size: 10px;
+    border-left: 2px solid var(--border-primary);
+}
+
+.lsub label {
+    display: block;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+    font-weight: 600;
+}
+
+.lsub select, .lsub input[type="range"] {
+    width: 100%;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-primary);
+    border-radius: 3px;
+    padding: 3px 6px;
+    font-size: 10px;
+}
+
+.lsub input[type="range"] {
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--border-primary);
+    border: none;
+    padding: 0;
+    margin: 4px 0;
+}
+.lsub input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+}
+
+.lsub .range-labels {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-muted);
+    font-size: 9px;
+}
+
+/* Mini legend */
+.llegend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 4px 0 2px 22px;
+}
+
+.llegend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 9px;
+    color: var(--text-muted);
+}
+
+.llegend-color {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* Metric checkboxes row */
+.metric-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin: 2px 0 2px 22px;
+}
+.metric-checks label {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 1px 3px;
+    border-radius: 3px;
+    transition: background 0.15s;
+}
+.metric-checks label:hover { background: var(--bg-hover); }
+.metric-checks input { width: 11px; height: 11px; accent-color: var(--accent); }
+
+/* Source info tag */
+.lsource {
+    margin: 2px 0 0 22px;
+    font-size: 9px;
+    color: var(--text-muted);
+    opacity: 0.7;
+}
+
+/* Stats block */
+.lstats {
+    display: none;
+    margin: 4px 0 0 22px;
+    padding: 4px 8px;
+    background: rgba(16, 185, 129, 0.06);
+    border-left: 2px solid var(--success);
+    border-radius: 0 3px 3px 0;
+    font-size: 10px;
+    color: var(--text-secondary);
+}
+.lstats.visible { display: block; }
+.lstats strong { color: var(--text-primary); }
+
+/* ========================================
+   RIGHT SIDEBAR — COUNTRY DATA
+   ======================================== */
+.sidebar {
+    position: fixed;
+    top: var(--header-height);
+    right: 0;
+    width: 360px;
+    height: calc(100vh - var(--header-height));
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border-primary);
+    overflow-y: auto;
+    overflow-x: hidden;
+    z-index: 1001;
+    transition: transform 0.25s ease;
+    backdrop-filter: blur(12px);
+}
+.sidebar.hidden { transform: translateX(100%); }
+
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 2px; }
+
+.sidebar-toggle {
+    position: fixed;
+    top: calc(var(--header-height) + 10px);
+    right: 362px;
+    z-index: 1002;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-primary);
+    border-right: none;
+    border-radius: 4px 0 0 4px;
+    padding: 8px 5px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 11px;
+    transition: right 0.25s ease;
+    backdrop-filter: blur(8px);
+}
+.sidebar.hidden ~ .sidebar-toggle { right: 0; }
+
+#sidebar-content { padding: 16px; }
+
+.placeholder-msg {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+}
+.placeholder-msg .ph-icon { font-size: 2rem; margin-bottom: 12px; display: block; }
+.placeholder-msg p { font-size: 12px; line-height: 1.5; }
+
+/* Country data sections */
+.country-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.country-flag { font-size: 2.5rem; }
+.country-info h2 { font-size: 1.2rem; color: var(--accent); margin-bottom: 2px; }
+.country-info .code { color: var(--text-muted); font-size: 11px; }
+
+.data-section {
+    background: var(--bg-section);
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border-primary);
+}
+.data-section h3 {
+    color: var(--info);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 8px;
+}
+
+.data-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.3);
+    font-size: 12px;
+}
+.data-row:last-child { border-bottom: none; }
+.data-label { color: var(--text-secondary); }
+.data-value { font-weight: 600; }
+.data-value.positive { color: var(--success); }
+.data-value.negative { color: var(--danger); }
+
+.score-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.score-low { background: var(--success); color: #fff; }
+.score-medium { background: var(--warning); color: #fff; }
+.score-high { background: #f97316; color: #fff; }
+.score-critical { background: var(--danger); color: #fff; }
+.score-unknown { background: var(--text-muted); color: #fff; }
+
+.metadata {
+    padding: 8px 0;
+    font-size: 10px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border-primary);
+    margin-top: 8px;
+}
+
+.loading { text-align: center; padding: 30px; color: var(--text-secondary); }
+.spinner {
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--border-primary);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 10px auto;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ========================================
+   BOTTOM TIMELINE BAR
+   ======================================== */
+.timeline-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--timeline-height);
+    z-index: 1000;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border-primary);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    backdrop-filter: blur(12px);
+}
+
+.timeline-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.timeline-presets {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.timeline-preset {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-muted);
+    padding: 3px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 600;
+    transition: all 0.15s;
+}
+.timeline-preset:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+.timeline-preset.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg-primary);
+}
+
+.timeline-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--border-primary);
+    border-radius: 2px;
+    outline: none;
+}
+.timeline-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.3);
+}
+
+.timeline-value {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    min-width: 50px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.timeline-events {
+    font-size: 10px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+.timeline-events strong { color: var(--text-primary); }
+
+/* ========================================
+   LEAFLET OVERRIDES
+   ======================================== */
+.leaflet-container img { max-width: none !important; display: inherit !important; }
+.leaflet-container { font-size: initial !important; }
+.leaflet-container *, .leaflet-container *::before, .leaflet-container *::after { box-sizing: border-box !important; }
+.leaflet-pane { background: transparent !important; }
+
+.leaflet-tile-pane { z-index: 200 !important; }
+.leaflet-overlay-pane { z-index: 400 !important; }
+.leaflet-shadow-pane { z-index: 450 !important; }
+.leaflet-marker-pane { z-index: 450 !important; }
+.leaflet-tooltip-pane { z-index: 600 !important; }
+.leaflet-popup-pane { z-index: 700 !important; }
+.leaflet-control-container { z-index: 800 !important; }
+
+.leaflet-pane.geopoliticalPane { z-index: 450 !important; }
+.leaflet-pane.sdrNetworkPane { z-index: 455 !important; }
+.leaflet-pane.osomePane { z-index: 460 !important; }
+.leaflet-pane.weatherPane { z-index: 500 !important; }
+.leaflet-pane.earthquakesPane { z-index: 550 !important; }
+.leaflet-pane.narrativesPane { z-index: 650 !important; pointer-events: none !important; }
+.leaflet-pane.airTrafficPane { z-index: 912 !important; }
+.leaflet-pane.maritimeTrafficPane { z-index: 910 !important; }
+.leaflet-pane.conflictsPane { z-index: 560 !important; }
+.leaflet-pane.rssGeoPane { z-index: 440 !important; }
+.leaflet-pane.marketAnomaliesPane { z-index: 445 !important; }
+
+/* Weather station cards */
+.weather-station-card { background: transparent !important; border: none !important; }
+.weather-station-card > div { transition: transform 0.15s ease; }
+.weather-station-card:hover > div { transform: scale(1.05); }
+
+/* Earthquake pulse */
+@keyframes eq-pulse {
+    0%, 100% { opacity: 0.9; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+}
+.earthquake-pulse { animation: eq-pulse 2s ease-in-out infinite; }
+
+/* Conflict pulse (high fatality) */
+@keyframes conflict-pulse {
+    0%, 100% { opacity: 0.9; box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+    50% { opacity: 0.6; box-shadow: 0 0 8px 4px rgba(239,68,68,0.2); }
+}
+.conflict-critical { animation: conflict-pulse 2.5s ease-in-out infinite; }
+
+/* Market anomaly glow */
+@keyframes anomaly-glow {
+    0%, 100% { opacity: 0.85; }
+    50% { opacity: 0.5; }
+}
+.anomaly-blink { animation: anomaly-glow 3s ease-in-out infinite; }
+
+/* Narrative links */
+.narrative-link {
+    stroke: var(--success) !important;
+    stroke-width: 2px !important;
+    stroke-opacity: 0.6 !important;
+    fill: none !important;
+}
+
+/* Leaflet popup dark theme */
+.leaflet-popup-content-wrapper {
+    background: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-primary) !important;
+    border-radius: 6px !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5) !important;
+}
+.leaflet-popup-tip { background: var(--bg-secondary) !important; }
+.leaflet-popup-content { font-size: 12px !important; }
+
+/* Leaflet control zoom dark */
+.leaflet-control-zoom a {
+    background: var(--bg-panel) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--border-primary) !important;
+}
+.leaflet-control-zoom a:hover { background: var(--bg-hover) !important; }
+
+/* Leaflet tooltip dark */
+.leaflet-tooltip {
+    background: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-primary) !important;
+    border-radius: 4px !important;
+    font-size: 11px !important;
+    padding: 4px 8px !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4) !important;
+}
+.leaflet-tooltip-top::before { border-top-color: var(--border-primary) !important; }
+
+/* ========================================
+   ALERTS MODAL (simplified)
+   ======================================== */
+.modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.6); z-index: 2000; display: none;
+    align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+    background: var(--bg-secondary); border: 1px solid var(--border-primary);
+    border-radius: 8px; padding: 20px; width: 90%; max-width: 420px;
+    max-height: 80vh; overflow-y: auto;
+}
+.modal-box h3 { color: var(--accent); margin: 0 0 16px; font-size: 14px; }
+.modal-box label { display: block; margin-bottom: 10px; font-size: 12px; color: var(--text-secondary); }
+.modal-box input, .modal-box select {
+    width: 100%; padding: 6px 8px; margin-top: 4px;
+    background: var(--bg-primary); color: var(--text-primary);
+    border: 1px solid var(--border-primary); border-radius: 4px; font-size: 12px;
+}
+.modal-box button[type="submit"] {
+    width: 100%; padding: 8px; background: var(--success); color: #fff;
+    border: none; border-radius: 4px; cursor: pointer; font-weight: 600; margin-top: 8px;
+}
+.modal-close {
+    position: absolute; top: 10px; right: 14px; background: none; border: none;
+    color: var(--text-muted); font-size: 20px; cursor: pointer;
+}
+
+/* ========================================
+   FLOATING BUTTONS
+   ======================================== */
+.fab {
+    position: fixed; z-index: 1003;
+    background: var(--bg-panel); border: 1px solid var(--border-primary);
+    color: var(--text-secondary); border-radius: 6px;
+    padding: 6px 12px; cursor: pointer; font-size: 11px;
+    transition: all 0.2s; backdrop-filter: blur(8px);
+}
+.fab:hover { border-color: var(--accent); color: var(--accent); }
+.fab-alerts { bottom: calc(var(--timeline-height) + 8px); right: 12px; }
+.fab-profiles { bottom: calc(var(--timeline-height) + 8px); left: 12px; }
+
+/* ========================================
+   RESPONSIVE
+   ======================================== */
+@media (max-width: 768px) {
+    .sidebar { width: 100%; }
+    .layer-panel { width: 280px; }
+    .source-health { display: none; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Container -->
+<div class="container" style="position:absolute;top:0;left:0;width:100%;height:100%;">
+    <!-- Map Leaflet -->
+    <div id="map"></div>
+
+    <!-- Globe 3D (overlay — affiché via toggle) -->
+    <div id="globe-3d-container" style="
+        position:absolute;top:0;left:0;width:100%;height:100%;z-index:2;
+        display:none;background:#020408;
+    "></div>
+
+    <!-- Toggle 2D/3D — bouton flottant coin bas-gauche de la source-health -->
+    <button id="btn-globe-toggle" onclick="toggleGlobe3D()" title="Basculer Globe 3D / Carte 2D" style="
+        position:fixed;top:48px;right:auto;left:auto;
+        z-index:1003;margin-left:8px;
+        background:rgba(2,4,8,0.88);border:1px solid #64f0c8;
+        color:#64f0c8;font:bold 11px 'IBM Plex Mono',monospace;
+        padding:3px 10px;border-radius:3px;cursor:pointer;
+        letter-spacing:.08em;transition:background .2s;
+    ">⬡ 3D</button>
+
+    <!-- Source Health Bar -->
+    <div class="source-health" id="sourceHealth">
+        <span class="source-pill"><span class="source-dot" id="src-worldbank"></span>WB</span>
+        <span class="source-pill"><span class="source-dot" id="src-opensky"></span>SKY</span>
+        <span class="source-pill"><span class="source-dot" id="src-meteo"></span>METEO</span>
+        <span class="source-pill"><span class="source-dot" id="src-usgs"></span>USGS</span>
+        <span class="source-pill"><span class="source-dot" id="src-blitzortung"></span>BLITZ</span>
+        <span class="source-pill"><span class="source-dot" id="src-sdr"></span>SDR</span>
+        <span class="source-pill"><span class="source-dot" id="src-osome"></span>OSOME</span>
+        <span class="source-pill"><span class="source-dot" id="src-narrative"></span>NER</span>
+        <span class="source-pill"><span class="source-dot" id="src-gdelt"></span>GDELT</span>
+        <span class="source-pill"><span class="source-dot" id="src-acled"></span>ACLED</span>
+        <span class="source-pill"><span class="source-dot" id="src-rss"></span>RSS</span>
+    </div>
+
+    <!-- Left Layer Panel -->
+    <div class="layer-panel" id="layerPanel">
+        <div class="layer-panel-header">
+            <h4>Couches</h4>
+        </div>
+
+        <!-- Horizontal Tabs -->
+        <div class="panel-tabs">
+            <div class="panel-tab active" data-tab="tab-geo" onclick="switchTab('tab-geo')">
+                Géo<span class="panel-tab-dot active" id="tab-dot-geo"></span>
+            </div>
+            <div class="panel-tab" data-tab="tab-signals" onclick="switchTab('tab-signals')">
+                Signaux<span class="panel-tab-dot" id="tab-dot-signals"></span>
+            </div>
+            <div class="panel-tab" data-tab="tab-env" onclick="switchTab('tab-env')">
+                Env.<span class="panel-tab-dot" id="tab-dot-env"></span>
+            </div>
+            <div class="panel-tab" data-tab="tab-mobility" onclick="switchTab('tab-mobility')">
+                Mob.<span class="panel-tab-dot" id="tab-dot-mobility"></span>
+            </div>
+            <div class="panel-tab" data-tab="tab-satellite" onclick="switchTab('tab-satellite')">
+                Sat.<span class="panel-tab-dot" id="tab-dot-satellite"></span>
+            </div>
+        </div>
+
+        <div class="layer-panel-body">
+
+            <!-- TAB: GEOPOLITIQUE -->
+            <div class="tab-content active" id="tab-geo">
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-geopol-entities" checked onchange="toggleGeopoliticalEntities(this.checked)">
+                    <label class="ltoggle-label" for="toggle-geopol-entities">Alliances</label>
+                    <span class="ltoggle-status on" id="status-geopol-entities"></span>
+                </div>
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-narratives" onchange="toggleNarrativesLayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-narratives">Patterns transnationaux</label>
+                    <span class="ltoggle-status" id="status-narratives"></span>
+                </div>
+                <div class="lsub" id="sub-narratives" style="display:none;">
+                    <label>Periode: <span id="narratives-days-value">7</span>j</label>
+                    <input type="range" min="1" max="30" value="7" onchange="updateNarrativesPeriod(this.value)">
+                    <div class="range-labels"><span>1j</span><span>15j</span><span>30j</span></div>
+                </div>
+                <div class="lstats" id="narratives-stats">
+                    Patterns: <strong id="narratives-count">0</strong> &middot;
+                    Pays: <strong id="narratives-countries">0</strong>
+                </div>
+                <div class="llegend">
+                    <span class="llegend-item"><span class="llegend-color" style="background:#10b981"></span>Lien narratif</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#3b82f6;border-radius:50%"></span>Pays source</span>
+                </div>
+            </div>
+
+            <!-- TAB: SIGNAUX -->
+            <div class="tab-content" id="tab-signals">
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-conflicts" onchange="toggleConflictsLayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-conflicts">Conflits armes</label>
+                    <span class="ltoggle-status" id="status-conflicts"></span>
+                </div>
+                <div class="lsub" id="sub-conflicts" style="display:none;">
+                    <label>Sources</label>
+                    <div class="metric-checks" style="margin:0;">
+                        <label><input type="checkbox" class="conflict-source-cb" value="gdelt" checked onchange="updateConflictsSources()">GDELT</label>
+                        <label><input type="checkbox" class="conflict-source-cb" value="acled" checked onchange="updateConflictsSources()">ACLED</label>
+                    </div>
+                    <label style="margin-top:4px;">Periode: <span id="conflicts-days-value">7</span>j</label>
+                    <input type="range" min="1" max="30" value="7" onchange="updateConflictsDays(this.value)">
+                    <div class="range-labels"><span>1j</span><span>15j</span><span>30j</span></div>
+                </div>
+                <div class="lstats" id="conflicts-stats">
+                    Evenements: <strong id="conflicts-count">0</strong> &middot;
+                    Victimes: <strong id="conflicts-fatalities">0</strong>
+                </div>
+                <div class="llegend">
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ef4444"></span>Combats</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#f97316"></span>Explosions</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#eab308"></span>Manifestations</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#6366f1"></span>Strategique</span>
+                </div>
+
+                <div class="ltoggle" style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
+                    <input type="checkbox" id="toggle-rss-geo" onchange="toggleRSSGeoLayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-rss-geo">Couverture RSS</label>
+                    <span class="ltoggle-status" id="status-rss-geo"></span>
+                </div>
+                <div class="lstats" id="rss-geo-stats">
+                    Pays: <strong id="rss-geo-countries">0</strong> &middot;
+                    Articles: <strong id="rss-geo-total">0</strong>
+                </div>
+
+                <div class="ltoggle" style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
+                    <input type="checkbox" id="toggle-market-anomalies" onchange="toggleMarketAnomaliesLayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-market-anomalies">Anomalies marche</label>
+                    <span class="ltoggle-status" id="status-market-anomalies"></span>
+                </div>
+                <div class="lstats" id="market-anomalies-stats">
+                    Anomalies: <strong id="market-anomalies-count">0</strong> &middot;
+                    Pays: <strong id="market-anomalies-countries">0</strong>
+                </div>
+                <div class="llegend">
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ef4444"></span>Hausse anormale</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#3b82f6"></span>Baisse anormale</span>
+                </div>
+
+                <div class="ltoggle" style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
+                    <input type="checkbox" id="toggle-local-conflicts" onchange="toggleLocalConflictsLayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-local-conflicts">Conflits locaux (RSS)</label>
+                    <span class="ltoggle-status" id="status-local-conflicts"></span>
+                </div>
+                <div class="lsub" id="sub-local-conflicts" style="display:none;">
+                    <label>Periode: <span id="local-conflicts-days-value">7</span>j</label>
+                    <input type="range" min="1" max="30" value="7" onchange="updateLocalConflictsDays(this.value)">
+                    <div class="range-labels"><span>1j</span><span>15j</span><span>30j</span></div>
+                </div>
+                <div class="lstats" id="local-conflicts-stats">
+                    Zones: <strong id="local-conflicts-count">0</strong> &middot;
+                    Articles: <strong id="local-conflicts-articles">0</strong>
+                </div>
+                <div class="llegend">
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ff0000"></span>Critique</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ff4500"></span>Haute</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ffa500"></span>Moyenne</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ffd700"></span>Faible</span>
+                </div>
+                <div class="lsource">GDELT + ACLED + RSS + yFinance</div>
+            </div>
+
+            <!-- TAB: ENVIRONNEMENT -->
+            <div class="tab-content" id="tab-env">
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-meteo" onchange="toggleWeatherLayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-meteo">Stations meteo</label>
+                    <span class="ltoggle-status" id="status-meteo"></span>
+                </div>
+                <div class="metric-checks">
+                    <label><input type="checkbox" class="weather-metric-cb" value="temperature" checked onchange="updateWeatherDisplay()">T</label>
+                    <label><input type="checkbox" class="weather-metric-cb" value="wind" checked onchange="updateWeatherDisplay()">Vent</label>
+                    <label><input type="checkbox" class="weather-metric-cb" value="humidity" onchange="updateWeatherDisplay()">Hum</label>
+                    <label><input type="checkbox" class="weather-metric-cb" value="pressure" onchange="updateWeatherDisplay()">hPa</label>
+                    <label><input type="checkbox" class="weather-metric-cb" value="precipitation" onchange="updateWeatherDisplay()">Pluie</label>
+                    <label><input type="checkbox" class="weather-metric-cb" value="air_quality" onchange="updateWeatherDisplay()">AQI</label>
+                </div>
+                <div class="ltoggle" style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
+                    <input type="checkbox" id="toggle-earthquakes" onchange="toggleEarthquakesLayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-earthquakes">Seismes (USGS)</label>
+                    <span class="ltoggle-status" id="status-earthquakes"></span>
+                </div>
+                <div class="lsub" id="sub-earthquakes" style="display:none;">
+                    <label>Magnitude min: <span id="magnitude-value">4.5</span></label>
+                    <input type="range" min="1" max="9" step="0.5" value="4.5" onchange="updateEarthquakeMagnitude(this.value)">
+                    <div class="range-labels"><span>1.0</span><span>5.0</span><span>9.0</span></div>
+                </div>
+                <div class="ltoggle" style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
+                    <input type="checkbox" id="toggle-lightning" onchange="toggleLightningLayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-lightning">Foudre (EM)</label>
+                    <span class="ltoggle-status" id="status-lightning"></span>
+                </div>
+                <div class="lsub" id="sub-lightning" style="display:none;">
+                    <label>Age max: <span id="lightning-age-value">180</span>min</label>
+                    <input type="range" min="30" max="360" step="30" value="180" onchange="updateLightningAge(this.value)">
+                    <div class="range-labels"><span>30m</span><span>3h</span><span>6h</span></div>
+                </div>
+                <div class="lstats" id="lightning-stats">
+                    Frappes: <strong id="lightning-count">0</strong> &middot;
+                    Temps reel
+                </div>
+                <div class="llegend">
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ff2020"></span>&lt;30min</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ff8c00"></span>30-120min</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#808080"></span>&gt;120min</span>
+                </div>
+                <div class="ltoggle" style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
+                    <input type="checkbox" id="toggle-sdr" onchange="toggleSDRNetwork(this.checked)">
+                    <label class="ltoggle-label" for="toggle-sdr">Reseau SDR mondial</label>
+                    <span class="ltoggle-status" id="status-sdr"></span>
+                </div>
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-osome" onchange="toggleOSoMELayer(this.checked)">
+                    <label class="ltoggle-label" for="toggle-osome">Reseaux OSoME</label>
+                    <span class="ltoggle-status" id="status-osome"></span>
+                </div>
+                <div class="lsub" id="sub-osome" style="display:none;">
+                    <label>Periode: <span id="osome-days-value">7</span>j</label>
+                    <input type="range" min="1" max="30" value="7" onchange="updateOSoMEPeriod(this.value)">
+                    <label style="margin-top:4px">Degre min: <span id="osome-degree-value">3</span></label>
+                    <input type="range" min="0" max="20" value="3" onchange="updateOSoMEDegreeFilter(this.value)">
+                    <label style="margin-top:2px"><input type="checkbox" id="osome-show-edges" checked onchange="toggleOSoMEEdges(this.checked)" style="width:auto;margin-right:4px">Liens</label>
+                </div>
+                <div class="lstats" id="osome-stats">
+                    Noeuds: <strong id="osome-nodes-count">0</strong> &middot;
+                    Liens: <strong id="osome-edges-count">0</strong>
+                    <span id="osome-filtered-info" style="color:#64748b;font-size:9px"></span>
+                </div>
+                <div class="lsource">OpenMeteo + USGS + Blitzortung + SDR</div>
+            </div>
+
+            <!-- TAB: MOBILITE -->
+            <div class="tab-content" id="tab-mobility">
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-airtraffic" onchange="toggleAirTraffic(this.checked)">
+                    <label class="ltoggle-label" for="toggle-airtraffic">Trafic aerien</label>
+                    <span class="ltoggle-status" id="status-airtraffic"></span>
+                </div>
+                <div class="lsub" id="sub-airtraffic" style="display:none;">
+                    <label>Zone</label>
+                    <select id="air-traffic-bbox-select" onchange="updateAirTrafficBbox(this.value)">
+                        <option value="world">Mondial</option>
+                        <option value="europe" selected>Europe</option>
+                        <option value="north_america">Amerique du Nord</option>
+                        <option value="middle_east">Moyen-Orient</option>
+                        <option value="asia">Asie-Pacifique</option>
+                    </select>
+                </div>
+                <div class="ltoggle" style="margin-top:8px; border-top:1px solid #333; padding-top:8px;">
+                    <input type="checkbox" id="toggle-maritime" onchange="toggleMaritimeTraffic(this.checked)">
+                    <label class="ltoggle-label" for="toggle-maritime">Trafic maritime</label>
+                    <span class="ltoggle-status" id="status-maritime"></span>
+                </div>
+                <div class="lsub" id="sub-maritime" style="display:none;">
+                    <label>Region</label>
+                    <select id="maritime-bbox-select" onchange="updateMaritimeBbox(this.value)">
+                        <option value="mediterranean" selected>Mediterranee</option>
+                        <option value="english_channel">Manche</option>
+                        <option value="north_atlantic">Atlantique Nord</option>
+                        <option value="indian_ocean">Ocean Indien</option>
+                        <option value="south_china_sea">Mer de Chine</option>
+                    </select>
+                </div>
+                <div class="llegend" style="margin-top:8px;">
+                    <span class="llegend-item"><span class="llegend-color" style="background:#FFA500"></span>Avion</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#1E90FF"></span>Cargo</span>
+                    <span class="llegend-item"><span class="llegend-color" style="background:#ff6b6b"></span>Militaire</span>
+                </div>
+                <div class="lsource">OpenSky 30s / AIS 60s</div>
+            </div>
+
+            <!-- TAB: SATELLITE -->
+            <div class="tab-content" id="tab-satellite">
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-fires" onchange="if(window.satIntel) window.satIntel.toggleFires(this.checked)">
+                    <label class="ltoggle-label" for="toggle-fires">Feux actifs (FIRMS)</label>
+                    <span class="ltoggle-status" id="status-fires"></span>
+                </div>
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-nightlights" onchange="if(window.satIntel) window.satIntel.toggleNightlights(this.checked)">
+                    <label class="ltoggle-label" for="toggle-nightlights">Lumieres nocturnes</label>
+                    <span class="ltoggle-status" id="status-nightlights"></span>
+                </div>
+                <div class="ltoggle">
+                    <input type="checkbox" id="toggle-modis" onchange="if(window.satIntel) window.satIntel.toggleDailyImagery(this.checked)">
+                    <label class="ltoggle-label" for="toggle-modis">Imagerie MODIS</label>
+                    <span class="ltoggle-status" id="status-modis"></span>
+                </div>
+                <div id="fires-count-display" style="display:none;margin-left:22px;font-size:10px;color:var(--text-muted);">
+                    Feux: <strong id="fires-count" style="color:var(--accent)">0</strong>
+                </div>
+                <div class="lsource">NASA GIBS/FIRMS — quotidien</div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Right Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div id="sidebar-content">
+            <div class="placeholder-msg">
+                <span class="ph-icon">&#127758;</span>
+                <p>Cliquez sur un pays pour afficher ses donnees geopolitiques</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Toggle -->
+    <div class="sidebar-toggle" onclick="toggleSidebar()">
+        <span id="toggle-sidebar-icon">&#9654;</span>
+    </div>
+
+    <!-- Timeline Bar -->
+    <div class="timeline-bar" id="timelineBar">
+        <span class="timeline-label">Fenetre</span>
+        <div class="timeline-presets">
+            <button class="timeline-preset" data-hours="6" onclick="setTimelinePreset(6)">6h</button>
+            <button class="timeline-preset" data-hours="24" onclick="setTimelinePreset(24)">24h</button>
+            <button class="timeline-preset active" data-hours="168" onclick="setTimelinePreset(168)">7j</button>
+            <button class="timeline-preset" data-hours="720" onclick="setTimelinePreset(720)">30j</button>
+        </div>
+        <input type="range" class="timeline-slider" id="timelineSlider" min="1" max="720" value="168" oninput="onTimelineSlide(this.value)">
+        <span class="timeline-value" id="timelineValue">7 jours</span>
+        <span class="timeline-events" id="timelineEvents"></span>
+    </div>
+
+    <!-- Floating buttons -->
+    <button class="fab fab-alerts" onclick="openAlertsModal()">Alertes</button>
+    <button class="fab fab-profiles" onclick="openProfileManager()">Profils</button>
+
+    <!-- Alerts Modal -->
+    <div class="modal-overlay" id="alertsModal">
+        <div class="modal-box" style="position:relative;">
+            <button class="modal-close" onclick="closeAlertsModal()">&times;</button>
+            <h3>Configuration des alertes</h3>
+            <form id="alertForm" onsubmit="submitAlert(event)">
+                <label>Nom<input type="text" name="name" required></label>
+                <label>Pays
+                    <select name="country_code">
+                        <option value="FR">France</option><option value="US">USA</option>
+                        <option value="CN">Chine</option><option value="RU">Russie</option>
+                        <option value="DE">Allemagne</option><option value="GB">UK</option>
+                    </select>
+                </label>
+                <label>Indicateur
+                    <select name="indicator">
+                        <option value="inflation">Inflation</option>
+                        <option value="military_spending_pct">Depenses militaires</option>
+                        <option value="unemployment">Chomage</option>
+                        <option value="gdp_growth">Croissance PIB</option>
+                    </select>
+                </label>
+                <label>Condition
+                    <select name="condition">
+                        <option value=">">Superieur a</option>
+                        <option value="<">Inferieur a</option>
+                    </select>
+                    <input type="number" name="threshold" step="0.01" placeholder="Seuil" style="margin-top:4px;">
+                </label>
+                <button type="submit">Creer</button>
+            </form>
+            <div id="activeAlertsList" style="margin-top:12px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+
+<!-- Three.js + Globe.gl (vue 3D) -->
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/globe.gl@2.33.0" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/globe3d.js') }}"></script>
+
+<!-- Leaflet Heat -->
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha384-mFKkGiGvT5vo1fEyGCD3hshDdKmW3wzXW/x+fWriYJArD0R3gawT6lMvLboM22c0" crossorigin="anonymous"></script>
+
+<!-- Config Manager -->
+<script src="{{ url_for('static', filename='js/config_manager.js') }}"></script>
+
+<!-- Satellite Intelligence -->
+<script src="{{ url_for('static', filename='js/satellite_intelligence.js') }}"></script>
+
+<!-- Main Map Script -->
+<script src="{{ url_for('static', filename='js/geopol_map.js') }}?v=20260314"></script>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Globe 3D toggle ──────────────────────────────────────────────────────────
+(function() {
+    const MAP_MODE_KEY = 'mapMode';
+    let _globeReady = false;
+    const btn = document.getElementById('btn-globe-toggle');
+    const container = document.getElementById('globe-3d-container');
+    const mapEl = document.getElementById('map');
+
+    function _show3D() {
+        if (!_globeReady) {
+            const ok = window.globe3d?.init('globe-3d-container');
+            if (!ok) { console.warn('[Map] Globe3D indisponible'); return; }
+            _globeReady = true;
+            window.globe3d.loadAll();
+            window.addEventListener('resize', () => window.globe3d?.resize());
+        }
+        container.style.display = 'block';
+        mapEl.style.visibility  = 'hidden';
+        if (btn) { btn.textContent = '🌍 2D'; btn.style.borderColor = '#ffb84c'; btn.style.color = '#ffb84c'; }
+        localStorage.setItem(MAP_MODE_KEY, '3d');
+    }
+
+    function _show2D() {
+        container.style.display = 'none';
+        mapEl.style.visibility  = '';
+        if (btn) { btn.textContent = '⬡ 3D'; btn.style.borderColor = '#64f0c8'; btn.style.color = '#64f0c8'; }
+        localStorage.setItem(MAP_MODE_KEY, '2d');
+    }
+
+    window.toggleGlobe3D = function() {
+        if (container.style.display === 'none' || !container.style.display) _show3D();
+        else _show2D();
+    };
+
+    // Restaurer état précédent
+    if (localStorage.getItem(MAP_MODE_KEY) === '3d') {
+        setTimeout(_show3D, 200); // laisser Leaflet s'init d'abord
+    }
+})();
+
+// ── Alerts modal ─────────────────────────────────────────────────────────────
+// Alerts modal
+function openAlertsModal() {
+    document.getElementById('alertsModal').classList.add('open');
+    loadActiveAlerts();
+}
+function closeAlertsModal() {
+    document.getElementById('alertsModal').classList.remove('open');
+}
+async function submitAlert(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const data = Object.fromEntries(fd);
+    const res = await fetch('/api/geopol/alerts', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+    });
+    if (res.ok) { loadActiveAlerts(); e.target.reset(); }
+}
+async function loadActiveAlerts() {
+    try {
+        const res = await fetch('/api/geopol/alerts');
+        const data = await res.json();
+        const list = document.getElementById('activeAlertsList');
+        if (!list) return;
+        list.innerHTML = (data.alerts || []).map(a => `
+            <div style="padding:6px;margin:4px 0;border:1px solid var(--border-primary);border-radius:4px;font-size:11px;display:flex;justify-content:space-between;align-items:center;">
+                <span><strong>${a.name}</strong> ${a.country_code} ${a.indicator} ${a.condition} ${a.threshold}</span>
+                <button onclick="deleteAlert(${a.id})" style="background:none;border:none;color:var(--danger);cursor:pointer;">&#10005;</button>
+            </div>
+        `).join('');
+    } catch(e) {}
+}
+async function deleteAlert(id) {
+    await fetch('/api/geopol/alerts/' + id, {method: 'DELETE'});
+    loadActiveAlerts();
+}
+
+// Profile manager (simplified stubs - uses config_manager.js)
+function openProfileManager() {
+    if (window.configManager && typeof window.configManager.openPanel === 'function') {
+        window.configManager.openPanel();
+    }
+}
+</script>
+{% endblock %}

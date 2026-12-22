@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Erreur - FluxStrategiques{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center">
+
+    <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <!-- Error Card -->
+        <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-8 text-center">
+
+            <!-- Error Icon -->
+            <div class="mb-6">
+                <div class="w-20 h-20 mx-auto rounded-full bg-red-900/30 border-2 border-red-600/50 flex items-center justify-center">
+                    <i class="fas fa-exclamation-triangle text-red-400 text-4xl"></i>
+                </div>
+            </div>
+
+            <!-- Error Code -->
+            {% if error_code %}
+            <div class="mb-4">
+                <span class="inline-block px-4 py-2 rounded-lg bg-red-900/30 text-red-400 border border-red-600/50 font-mono text-sm">
+                    ERREUR {{ error_code }}
+                </span>
+            </div>
+            {% endif %}
+
+            <!-- Error Title -->
+            <h1 class="text-2xl font-bold text-white mb-3">
+                {% if error_title %}
+                    {{ error_title }}
+                {% else %}
+                    Une erreur s'est produite
+                {% endif %}
+            </h1>
+
+            <!-- Error Message -->
+            <p class="text-slate-300 mb-6">
+                {% if error_message %}
+                    {{ error_message }}
+                {% else %}
+                    Nous n'avons pas pu traiter votre requête. Veuillez réessayer ultérieurement.
+                {% endif %}
+            </p>
+
+            <!-- Technical Details (if available) -->
+            {% if error_details %}
+            <div class="bg-slate-900/50 rounded-lg p-4 mb-6 text-left">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-sm font-semibold text-slate-400">Détails Techniques</h3>
+                    <i class="fas fa-code text-slate-600"></i>
+                </div>
+                <pre class="text-xs text-slate-400 overflow-x-auto">{{ error_details }}</pre>
+            </div>
+            {% endif %}
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row items-center justify-center space-y-3 sm:space-y-0 sm:space-x-4">
+
+                <!-- Go Back Button -->
+                <button onclick="window.history.back()"
+                        class="w-full sm:w-auto bg-slate-700 hover:bg-slate-600 text-white px-6 py-3 rounded-lg transition flex items-center justify-center">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    Retour
+                </button>
+
+                <!-- Home Button -->
+                <a href="/flux-strategiques/"
+                   class="w-full sm:w-auto bg-orange-600 hover:bg-orange-700 text-white px-6 py-3 rounded-lg transition flex items-center justify-center">
+                    <i class="fas fa-home mr-2"></i>
+                    Accueil FluxStrategiques
+                </a>
+
+            </div>
+
+            <!-- Help Links -->
+            <div class="mt-8 pt-6 border-t border-slate-700">
+                <p class="text-sm text-slate-400 mb-3">Besoin d'aide ?</p>
+                <div class="flex flex-wrap items-center justify-center gap-4 text-xs">
+                    <a href="/flux-strategiques/api/health" class="text-blue-400 hover:text-blue-300 transition flex items-center">
+                        <i class="fas fa-heartbeat mr-1"></i>
+                        État du Service
+                    </a>
+                    <span class="text-slate-600">•</span>
+                    <a href="/" class="text-blue-400 hover:text-blue-300 transition flex items-center">
+                        <i class="fas fa-globe mr-1"></i>
+                        GEOPOL Analytics
+                    </a>
+                    <span class="text-slate-600">•</span>
+                    <a href="mailto:support@geopol.com" class="text-blue-400 hover:text-blue-300 transition flex items-center">
+                        <i class="fas fa-envelope mr-1"></i>
+                        Support
+                    </a>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Common Error Codes Reference -->
+        {% if show_reference %}
+        <div class="bg-slate-800/30 backdrop-blur-sm rounded-lg border border-slate-700 p-6 mt-6">
+            <h3 class="text-sm font-bold text-white mb-4 flex items-center">
+                <i class="fas fa-info-circle text-blue-400 mr-2"></i>
+                Codes d'Erreur Courants
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="bg-slate-900/50 rounded p-3">
+                    <p class="text-slate-400 font-mono mb-1">404 - Non Trouvé</p>
+                    <p class="text-slate-500">La ressource demandée n'existe pas</p>
+                </div>
+                <div class="bg-slate-900/50 rounded p-3">
+                    <p class="text-slate-400 font-mono mb-1">500 - Erreur Serveur</p>
+                    <p class="text-slate-500">Erreur interne du serveur</p>
+                </div>
+                <div class="bg-slate-900/50 rounded p-3">
+                    <p class="text-slate-400 font-mono mb-1">400 - Requête Invalide</p>
+                    <p class="text-slate-500">Les paramètres fournis sont incorrects</p>
+                </div>
+                <div class="bg-slate-900/50 rounded p-3">
+                    <p class="text-slate-400 font-mono mb-1">503 - Service Indisponible</p>
+                    <p class="text-slate-500">Le service est temporairement indisponible</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+
+<style>
+/* Error page animations */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+}
+
+.fa-exclamation-triangle {
+    animation: shake 0.5s ease-in-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.bg-slate-800\/50 {
+    animation: fadeIn 0.6s ease-out;
+}
+</style>
+
+{% endblock %}

@@ -1,0 +1,235 @@
+{
+ "events": [
+  {
+   "day": "2026-10-25",
+   "direction": "down",
+   "hits": 3,
+   "info": {
+    "derived": true,
+    "family": "derived",
+    "floor_abs": 1.0,
+    "floor_rel": 0.01,
+    "i18n_key": "mkt_bond_equity_divergence",
+    "id": "mkt.bond_equity_divergence",
+    "label": "Divergence obligations / actions",
+    "limits": [
+     "derived",
+     "fixed_thresholds"
+    ],
+    "limits_fr": {
+     "derived": "Indice dérivé : il recombine d'autres mesures et ne confirme aucun autre signal.",
+     "fixed_thresholds": "Seuils fixes dans le calcul d'origine de l'indice."
+    },
+    "lineage": [],
+    "method": "Valeur quotidienne d'un indice composite du Quant-Lab, écart robuste à sa propre médiane sur 28 jours.",
+    "min_level": null,
+    "min_n": 14,
+    "panel": "markets",
+    "transform": null,
+    "unit": "points (0 à 100)",
+    "unit_key": "points_100",
+    "window_days": 28
+   },
+   "level": "extreme",
+   "metric": "mkt.bond_equity_divergence",
+   "percentile": 1.7857142857142858,
+   "quality": {
+    "derived": true,
+    "family": "derived",
+    "partial": true
+   },
+   "raw": 20.0,
+   "reads": 3,
+   "reference": {
+    "end": "2026-10-24",
+    "floored": false,
+    "mad": 1.8500000000000014,
+    "mad_effective": 1.8500000000000014,
+    "median": 42.0,
+    "method": "median_mad",
+    "n": 28,
+    "start": "2026-09-27"
+   },
+   "subject": "system:bond-equity",
+   "value": 20.0,
+   "z": -8.020959191520966
+  },
+  {
+   "day": "2026-10-25",
+   "direction": "down",
+   "hits": 3,
+   "info": {
+    "derived": true,
+    "family": "derived",
+    "floor_abs": 1.0,
+    "floor_rel": 0.01,
+    "i18n_key": "log_lsi_component",
+    "id": "log.lsi_component",
+    "label": "Composante de l'indice de stress logistique",
+    "limits": [
+     "derived",
+     "dead_component"
+    ],
+    "limits_fr": {
+     "dead_component": "Une composante morte reste constante : aucun écart n'est alors calculé.",
+     "derived": "Indice dérivé : il recombine d'autres mesures et ne confirme aucun autre signal."
+    },
+    "lineage": [],
+    "method": "Score quotidien d'une composante de l'indice, écart robuste sur 28 jours.",
+    "min_level": null,
+    "min_n": 14,
+    "panel": "flows",
+    "transform": null,
+    "unit": "points (0 à 100)",
+    "unit_key": "points_100",
+    "window_days": 28
+   },
+   "level": "extreme",
+   "metric": "log.lsi_component",
+   "percentile": 28.571428571428573,
+   "quality": {
+    "derived": true,
+    "family": "derived",
+    "partial": true
+   },
+   "raw": 88.6,
+   "reads": 3,
+   "reference": {
+    "end": "2026-10-24",
+    "floored": true,
+    "mad": 0.4000000000000057,
+    "mad_effective": 1.0,
+    "median": 99.6,
+    "method": "median_mad",
+    "n": 28,
+    "start": "2026-09-27"
+   },
+   "subject": "system:lsi-tanker_spread",
+   "value": 88.6,
+   "z": -7.419387252156898
+  },
+  {
+   "day": "2026-10-25",
+   "direction": "down",
+   "hits": 0,
+   "info": {
+    "derived": false,
+    "family": "rss",
+    "floor_abs": 0.005,
+    "floor_rel": 0.01,
+    "i18n_key": "med_theme_share",
+    "id": "med.theme_share",
+    "label": "Part d'un thème dans la presse analysée",
+    "limits": [
+     "press_corpus",
+     "keyword_themes",
+     "themes_since_august",
+     "overlapping_windows"
+    ],
+    "limits_fr": {
+     "keyword_themes": "Les thèmes sont posés par mots-clés pondérés (confiance d'au moins 0,5) : un article peut porter plusieurs thèmes, et un thème n'est pas un sujet.",
+     "overlapping_windows": "Fenêtre glissante de 3 jours : deux relevés consécutifs partagent deux jours sur trois, donc la persistance « actif » compte des relevés qui ne sont pas indépendants.",
+     "press_corpus": "Le corpus est celui des flux RSS configurés (40 % des flux activés n'ont rien produit en sept jours, le volume a baissé de 28 % depuis le 10 septembre) : la mesure décrit ce corpus, pas la presse mondiale.",
+     "themes_since_august": "L'étiquetage par thèmes date du 19 août 2026 : la série commence à cette date, et un jour où il n'a pas tourné n'est jamais comblé."
+    },
+    "lineage": [
+     "rss"
+    ],
+    "method": "Part des articles analysés par RoBERTa qui portent le thème, sur le jour ou sur 3 jours glissants selon le volume du thème, écart robuste sur 28 jours ; une part et non un compte, donc insensible au volume global de presse.",
+    "min_level": null,
+    "min_n": 14,
+    "panel": "media",
+    "transform": null,
+    "unit": "% des articles analysés",
+    "unit_key": "share_pct",
+    "window_days": 28
+   },
+   "level": "watch",
+   "metric": "med.theme_share",
+   "percentile": 0.0,
+   "quality": {
+    "derived": false,
+    "family": "rss",
+    "partial": true
+   },
+   "raw": 0.02827254735651682,
+   "reads": 3,
+   "reference": {
+    "end": "2026-10-24",
+    "floored": false,
+    "mad": 0.021351961442806898,
+    "mad_effective": 0.021351961442806898,
+    "median": 0.13618226134787798,
+    "method": "median_mad",
+    "n": 28,
+    "start": "2026-09-27"
+   },
+   "subject": "theme:nuclear",
+   "value": 0.02827254735651682,
+   "z": -3.40877329835585
+  },
+  {
+   "day": "2026-10-25",
+   "direction": "down",
+   "hits": 0,
+   "info": {
+    "derived": false,
+    "family": "rss",
+    "floor_abs": 0.005,
+    "floor_rel": 0.01,
+    "i18n_key": "med_theme_share",
+    "id": "med.theme_share",
+    "label": "Part d'un thème dans la presse analysée",
+    "limits": [
+     "press_corpus",
+     "keyword_themes",
+     "themes_since_august",
+     "overlapping_windows"
+    ],
+    "limits_fr": {
+     "keyword_themes": "Les thèmes sont posés par mots-clés pondérés (confiance d'au moins 0,5) : un article peut porter plusieurs thèmes, et un thème n'est pas un sujet.",
+     "overlapping_windows": "Fenêtre glissante de 3 jours : deux relevés consécutifs partagent deux jours sur trois, donc la persistance « actif » compte des relevés qui ne sont pas indépendants.",
+     "press_corpus": "Le corpus est celui des flux RSS configurés (40 % des flux activés n'ont rien produit en sept jours, le volume a baissé de 28 % depuis le 10 septembre) : la mesure décrit ce corpus, pas la presse mondiale.",
+     "themes_since_august": "L'étiquetage par thèmes date du 19 août 2026 : la série commence à cette date, et un jour où il n'a pas tourné n'est jamais comblé."
+    },
+    "lineage": [
+     "rss"
+    ],
+    "method": "Part des articles analysés par RoBERTa qui portent le thème, sur le jour ou sur 3 jours glissants selon le volume du thème, écart robuste sur 28 jours ; une part et non un compte, donc insensible au volume global de presse.",
+    "min_level": null,
+    "min_n": 14,
+    "panel": "media",
+    "transform": null,
+    "unit": "% des articles analysés",
+    "unit_key": "share_pct",
+    "window_days": 28
+   },
+   "level": "watch",
+   "metric": "med.theme_share",
+   "percentile": 0.0,
+   "quality": {
+    "derived": false,
+    "family": "rss",
+    "partial": true
+   },
+   "raw": 0.22618037885213457,
+   "reads": 3,
+   "reference": {
+    "end": "2026-10-24",
+    "floored": false,
+    "mad": 0.11912401730440209,
+    "mad_effective": 0.11912401730440209,
+    "median": 0.8212998619585299,
+    "method": "median_mad",
+    "n": 28,
+    "start": "2026-09-27"
+   },
+   "subject": "theme:china",
+   "value": 0.22618037885213457,
+   "z": -3.3696142942487928
+  }
+ ],
+ "generated_at": "2026-10-25T23:49:06.902971+00:00",
+ "success": true,
+ "warming": false
+}

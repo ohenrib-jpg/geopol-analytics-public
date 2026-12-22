@@ -1,0 +1,419 @@
+/**
+ * Indicators Override CSS
+ * Correction des problèmes d'affichage Tailwind
+ */
+
+/* ============================================
+   WRAPPER PRINCIPAL
+   ============================================ */
+
+#indicators-page,
+#indicators-page * {
+    box-sizing: border-box !important;
+}
+
+/* Fond principal NOIR */
+#indicators-page {
+    background: #000000 !important;
+    min-height: 100vh !important;
+    color: #e2e8f0 !important;
+}
+
+/* ============================================
+   TEXTES - CONTRASTE MAXIMUM
+   ============================================ */
+
+/* Tous les titres en BLANC */
+#indicators-page h1,
+#indicators-page h2,
+#indicators-page h3,
+#indicators-page h4,
+#indicators-page h5,
+#indicators-page h6,
+#indicators-page .card-title,
+#indicators-page .widget-title {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+
+/* Texte principal en gris clair */
+#indicators-page p,
+#indicators-page span:not(.badge):not([class*="bg-"]),
+#indicators-page div:not([class*="bg-"]):not(.widget) {
+    color: #cbd5e1 !important;
+}
+
+/* Labels */
+#indicators-page label,
+#indicators-page .label,
+#indicators-page .text-sm {
+    color: #cbd5e1 !important;
+}
+
+/* Valeurs numériques */
+#indicators-page .value,
+#indicators-page .metric-value,
+#indicators-page [class*="text-"] strong,
+#indicators-page .font-bold {
+    color: #ffffff !important;
+}
+
+/* ============================================
+   WIDGETS ET CARTES
+   ============================================ */
+
+/* Widgets de base */
+#indicators-page .widget,
+#indicators-page .card,
+#indicators-page .indicator-card,
+#indicators-page [class*="widget-"],
+#indicators-page [class*="card-"] {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+    border: 2px solid #475569 !important;
+    border-radius: 12px !important;
+    padding: 1.5rem !important;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Widget au survol */
+#indicators-page .widget:hover,
+#indicators-page .card:hover {
+    border-color: #f59e0b !important;
+    box-shadow: 0 8px 16px rgba(245, 158, 11, 0.3) !important;
+    transform: translateY(-2px) !important;
+}
+
+/* Widgets colorés - AVEC TEXTE BLANC */
+#indicators-page .widget-blue,
+#indicators-page [class*="bg-blue"] {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+    color: #ffffff !important;
+}
+
+#indicators-page .widget-green,
+#indicators-page [class*="bg-green"] {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+    color: #ffffff !important;
+}
+
+#indicators-page .widget-red,
+#indicators-page [class*="bg-red"] {
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+    color: #ffffff !important;
+}
+
+#indicators-page .widget-orange,
+#indicators-page [class*="bg-orange"] {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+    color: #ffffff !important;
+}
+
+#indicators-page .widget-purple,
+#indicators-page [class*="bg-purple"] {
+    background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important;
+    color: #ffffff !important;
+}
+
+#indicators-page .widget-cyan,
+#indicators-page [class*="bg-cyan"] {
+    background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%) !important;
+    color: #ffffff !important;
+}
+
+/* TEXTE NOIR sur widgets colorés */
+#indicators-page .widget-blue *,
+#indicators-page .widget-green *,
+#indicators-page .widget-red *,
+#indicators-page .widget-orange *,
+#indicators-page .widget-purple *,
+#indicators-page .widget-cyan *,
+#indicators-page [class*="bg-blue"] *:not(.icon),
+#indicators-page [class*="bg-green"] *:not(.icon),
+#indicators-page [class*="bg-red"] *:not(.icon),
+#indicators-page [class*="bg-orange"] *:not(.icon),
+#indicators-page [class*="bg-purple"] *:not(.icon),
+#indicators-page [class*="bg-cyan"] *:not(.icon) {
+    color: #000000 !important;
+}
+
+/* ============================================
+   SELECT ET DROPDOWNS
+   ============================================ */
+
+/* Tous les selects */
+#indicators-page select,
+#indicators-page .select,
+#indicators-page [class*="select-"] {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+    border: 2px solid #475569 !important;
+    padding: 0.75rem 1rem !important;
+    border-radius: 0.5rem !important;
+    font-weight: 600 !important;
+    font-size: 1rem !important;
+}
+
+/* Options dans les selects */
+#indicators-page select option {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+    padding: 0.75rem !important;
+    font-weight: 500 !important;
+}
+
+/* Select au focus */
+#indicators-page select:focus {
+    outline: 3px solid #f59e0b !important;
+    outline-offset: 2px !important;
+    border-color: #f59e0b !important;
+}
+
+/* Dropdown ouvert */
+#indicators-page select:active,
+#indicators-page select[aria-expanded="true"] {
+    background-color: #0f172a !important;
+}
+
+/* ============================================
+   BOUTONS
+   ============================================ */
+
+/* Boutons de base */
+#indicators-page button,
+#indicators-page .btn,
+#indicators-page [class*="btn-"] {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+    padding: 0.75rem 1.5rem !important;
+    border-radius: 0.5rem !important;
+    border: 2px solid transparent !important;
+    cursor: pointer !important;
+    transition: all 0.2s !important;
+}
+
+/* Bouton primaire */
+#indicators-page .btn-primary,
+#indicators-page button.bg-blue-600 {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+    border-color: #3b82f6 !important;
+}
+
+#indicators-page .btn-primary:hover {
+    background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%) !important;
+    transform: translateY(-2px) !important;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4) !important;
+}
+
+/* Bouton de collecte */
+#indicators-page .btn-collect,
+#indicators-page button.bg-green-600 {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+}
+
+/* ============================================
+   TABLEAUX
+   ============================================ */
+
+/* Conteneur de tableau */
+#indicators-page .table-container {
+    background: #0f172a !important;
+    border: 1px solid #334155 !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+}
+
+/* En-têtes */
+#indicators-page table thead th {
+    background: #1e293b !important;
+    color: #94a3b8 !important;
+    font-weight: 700 !important;
+    padding: 1rem !important;
+    border-bottom: 2px solid #475569 !important;
+    text-transform: uppercase !important;
+    font-size: 0.875rem !important;
+}
+
+/* Cellules */
+#indicators-page table tbody td {
+    background: transparent !important;
+    color: #cbd5e1 !important;
+    padding: 0.75rem 1rem !important;
+    border-bottom: 1px solid #1e293b !important;
+}
+
+/* Lignes alternées */
+#indicators-page table tbody tr:nth-child(even) {
+    background: rgba(30, 41, 59, 0.3) !important;
+}
+
+/* Lignes au survol */
+#indicators-page table tbody tr:hover {
+    background: rgba(51, 65, 85, 0.5) !important;
+}
+
+/* ============================================
+   GRAPHIQUES
+   ============================================ */
+
+/* Conteneur de graphique */
+#indicators-page .chart-container,
+#indicators-page [class*="chart-"] {
+    background: #0f172a !important;
+    border: 1px solid #334155 !important;
+    border-radius: 8px !important;
+    padding: 1rem !important;
+}
+
+#indicators-page canvas {
+    background: transparent !important;
+}
+
+/* ============================================
+   HEADER ET NAVIGATION
+   ============================================ */
+
+/* Header */
+#indicators-page .header,
+#indicators-page header,
+#indicators-page [class*="header-"] {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+    border-bottom: 2px solid #475569 !important;
+    padding: 1rem !important;
+}
+
+/* Titre de page */
+#indicators-page .page-title {
+    color: #ffffff !important;
+    font-size: 2rem !important;
+    font-weight: 800 !important;
+}
+
+/* Navigation */
+#indicators-page nav a,
+#indicators-page .nav-link {
+    color: #cbd5e1 !important;
+}
+
+#indicators-page nav a:hover {
+    color: #f59e0b !important;
+}
+
+/* ============================================
+   BADGES ET TAGS
+   ============================================ */
+
+#indicators-page .badge,
+#indicators-page .tag {
+    display: inline-block !important;
+    padding: 0.25rem 0.75rem !important;
+    border-radius: 9999px !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    border: 1px solid transparent !important;
+}
+
+#indicators-page .badge-success {
+    background: #10b981 !important;
+    color: #ffffff !important;
+}
+
+#indicators-page .badge-warning {
+    background: #f59e0b !important;
+    color: #000000 !important;
+}
+
+#indicators-page .badge-danger {
+    background: #ef4444 !important;
+    color: #ffffff !important;
+}
+
+#indicators-page .badge-info {
+    background: #3b82f6 !important;
+    color: #ffffff !important;
+}
+
+/* ============================================
+   LOADING ET ÉTATS
+   ============================================ */
+
+#indicators-page .loading,
+#indicators-page .spinner {
+    color: #f59e0b !important;
+}
+
+#indicators-page .skeleton {
+    background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%) !important;
+    background-size: 200% 100% !important;
+    animation: loading 1.5s ease-in-out infinite !important;
+}
+
+@keyframes loading {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+/* ============================================
+   SCROLLBAR
+   ============================================ */
+
+#indicators-page ::-webkit-scrollbar {
+    width: 10px !important;
+    height: 10px !important;
+}
+
+#indicators-page ::-webkit-scrollbar-track {
+    background: #0f172a !important;
+}
+
+#indicators-page ::-webkit-scrollbar-thumb {
+    background: #475569 !important;
+    border-radius: 5px !important;
+}
+
+#indicators-page ::-webkit-scrollbar-thumb:hover {
+    background: #64748b !important;
+}
+
+/* ============================================
+   UTILITAIRES FORCÉS
+   ============================================ */
+
+/* Texte blanc forcé */
+#indicators-page .text-white,
+#indicators-page [class*="text-white"] {
+    color: #ffffff !important;
+}
+
+/* Texte noir forcé (sur widgets colorés) */
+#indicators-page .text-black,
+#indicators-page .text-dark {
+    color: #000000 !important;
+}
+
+/* Fond transparent forcé */
+#indicators-page .bg-transparent {
+    background: transparent !important;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 768px) {
+    #indicators-page .widget,
+    #indicators-page .card {
+        padding: 1rem !important;
+    }
+
+    #indicators-page select {
+        font-size: 0.875rem !important;
+    }
+
+    #indicators-page .page-title {
+        font-size: 1.5rem !important;
+    }
+}

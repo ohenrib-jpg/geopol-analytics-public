@@ -1,0 +1,955 @@
+{
+ "_doc": "Traductions des noms et descriptions des couches du panneau satellite (audit satellite 3.9, S25). fr_sha1 : empreinte (SHA-1, 12 caractères) du nom et de la description en français que la traduction rend ; si le français change, la traduction n'est plus servie (le français l'est) jusqu'à sa mise à jour. Mêmes faits et mêmes réserves que le français, rien d'ajouté.",
+ "layers": {
+  "google_satellite": {
+   "fr_sha1": "931d9e8b5f33",
+   "en": {
+    "name": "Google Satellite",
+    "description": "Google satellite imagery only"
+   },
+   "es": {
+    "name": "Google Satellite",
+    "description": "Imágenes satelitales de Google solas"
+   },
+   "zh": {
+    "name": "Google 卫星",
+    "description": "仅 Google 卫星影像"
+   },
+   "ru": {
+    "name": "Google Спутник",
+    "description": "Только спутниковые снимки Google"
+   }
+  },
+  "google_hybrid": {
+   "fr_sha1": "a1367578b58a",
+   "en": {
+    "name": "Google Hybrid",
+    "description": "Google satellite imagery with roads and labels"
+   },
+   "es": {
+    "name": "Google Hybrid",
+    "description": "Satélite de Google con carreteras y etiquetas"
+   },
+   "zh": {
+    "name": "Google 混合",
+    "description": "Google 卫星影像，叠加道路和标注"
+   },
+   "ru": {
+    "name": "Google Гибрид",
+    "description": "Спутниковые снимки Google с дорогами и подписями"
+   }
+  },
+  "esri_world_imagery": {
+   "fr_sha1": "a709cb319be7",
+   "en": {
+    "name": "ESRI World Imagery",
+    "description": "ESRI worldwide satellite imagery"
+   },
+   "es": {
+    "name": "ESRI World Imagery",
+    "description": "Imágenes satelitales mundiales de ESRI"
+   },
+   "zh": {
+    "name": "ESRI 全球影像",
+    "description": "ESRI 全球卫星影像"
+   },
+   "ru": {
+    "name": "ESRI World Imagery",
+    "description": "Мировые спутниковые снимки ESRI"
+   }
+  },
+  "esri_world_topomap": {
+   "fr_sha1": "acc0264ea7d4",
+   "en": {
+    "name": "ESRI World Topo Map",
+    "description": "ESRI worldwide topographic map"
+   },
+   "es": {
+    "name": "ESRI World Topo Map",
+    "description": "Mapa topográfico mundial de ESRI"
+   },
+   "zh": {
+    "name": "ESRI 全球地形图",
+    "description": "ESRI 全球地形图"
+   },
+   "ru": {
+    "name": "ESRI World Topo Map",
+    "description": "Мировая топографическая карта ESRI"
+   }
+  },
+  "s2cloudless": {
+   "fr_sha1": "e2c335e506d1",
+   "en": {
+    "name": "Sentinel-2 cloudless (EOX), annual mosaic",
+    "description": "Worldwide cloud-free Sentinel-2 mosaic at 10 m, one per year from 2016 to 2025: the image of a year, not the present state"
+   },
+   "es": {
+    "name": "Sentinel-2 cloudless (EOX), mosaico anual",
+    "description": "Mosaico mundial de Sentinel-2 sin nubes a 10 m, uno por año de 2016 a 2025: la imagen de un año, no el estado actual"
+   },
+   "zh": {
+    "name": "Sentinel-2 无云镶嵌（EOX），年度镶嵌",
+    "description": "全球 Sentinel-2 无云镶嵌，10 米，2016 年至 2025 年每年一幅：是某一年的图像，而非当前状态"
+   },
+   "ru": {
+    "name": "Sentinel-2 cloudless (EOX), годовая мозаика",
+    "description": "Мировая безоблачная мозаика Sentinel-2 с разрешением 10 м, по одной на каждый год с 2016 по 2025: снимок одного года, а не текущее состояние"
+   }
+  },
+  "geopol_local": {
+   "fr_sha1": "d61bc3dcb4d7",
+   "en": {
+    "name": "GEOPOL — local dark basemap",
+    "description": "Vector map hosted on the server (OpenStreetMap / Protomaps), default basemap"
+   },
+   "es": {
+    "name": "GEOPOL — fondo local oscuro",
+    "description": "Mapa vectorial alojado en el servidor (OpenStreetMap / Protomaps), fondo por defecto"
+   },
+   "zh": {
+    "name": "GEOPOL — 本地深色底图",
+    "description": "托管在服务器上的矢量地图（OpenStreetMap / Protomaps），默认底图"
+   },
+   "ru": {
+    "name": "GEOPOL — локальная тёмная подложка",
+    "description": "Векторная карта, размещённая на сервере (OpenStreetMap / Protomaps), подложка по умолчанию"
+   }
+  },
+  "geopol_local_light": {
+   "fr_sha1": "1789a524528e",
+   "en": {
+    "name": "GEOPOL — local light basemap",
+    "description": "The same map hosted on the server, in light colours (daytime reading, printing)"
+   },
+   "es": {
+    "name": "GEOPOL — fondo local claro",
+    "description": "El mismo mapa alojado en el servidor, en claro (lectura de día, impresión)"
+   },
+   "zh": {
+    "name": "GEOPOL — 本地浅色底图",
+    "description": "托管在服务器上的同一地图，浅色版（白天阅读、打印）"
+   },
+   "ru": {
+    "name": "GEOPOL — локальная светлая подложка",
+    "description": "Та же карта, размещённая на сервере, в светлом варианте (чтение днём, печать)"
+   }
+  },
+  "opentopomap": {
+   "fr_sha1": "2be3427f42dd",
+   "en": {
+    "name": "OpenTopoMap",
+    "description": "Open-source topographic map (contours, relief, elevations)"
+   },
+   "es": {
+    "name": "OpenTopoMap",
+    "description": "Mapa topográfico de código abierto (curvas de nivel, relieve, altitudes)"
+   },
+   "zh": {
+    "name": "OpenTopoMap",
+    "description": "开源地形图（等高线、地貌、海拔）"
+   },
+   "ru": {
+    "name": "OpenTopoMap",
+    "description": "Топографическая карта с открытым исходным кодом (горизонтали, рельеф, высоты)"
+   }
+  },
+  "nasa_firms": {
+   "fr_sha1": "af68ddd15570",
+   "en": {
+    "name": "NASA FIRMS Active Fires",
+    "description": "MODIS (Aqua) active fires of the last 24 hours (sliding window), via the FIRMS API"
+   },
+   "es": {
+    "name": "NASA FIRMS Active Fires",
+    "description": "Incendios activos MODIS (Aqua) de las últimas 24 horas (ventana deslizante), mediante la API FIRMS"
+   },
+   "zh": {
+    "name": "NASA FIRMS 活跃火点",
+    "description": "过去 24 小时（滑动窗口）的 MODIS（Aqua）活跃火点，通过 FIRMS API 获取"
+   },
+   "ru": {
+    "name": "NASA FIRMS Active Fires",
+    "description": "Активные пожары MODIS (Aqua) за последние 24 часа (скользящее окно), через API FIRMS"
+   }
+  },
+  "gebco_bathymetry": {
+   "fr_sha1": "1b46757474ab",
+   "en": {
+    "name": "GEBCO Bathymetry",
+    "description": "Worldwide ocean bathymetry (sea floor)"
+   },
+   "es": {
+    "name": "GEBCO Bathymetry",
+    "description": "Batimetría oceánica mundial (fondo marino)"
+   },
+   "zh": {
+    "name": "GEBCO 水深",
+    "description": "全球海洋水深（海底地形）"
+   },
+   "ru": {
+    "name": "GEBCO Bathymetry",
+    "description": "Мировая батиметрия океана (морское дно)"
+   }
+  },
+  "esa_worldcover": {
+   "fr_sha1": "fb64fe192b6c",
+   "en": {
+    "name": "ESA WorldCover 2021",
+    "description": "Land cover in 2021 (10 m, ESA): tree cover (dark green), shrubland (orange), grassland (yellow), cropland (pink), built-up (red), bare ground (grey), snow and ice (white), permanent water (blue), wetlands (blue-green), mangroves (green), moss and lichen (beige). A 2021 map, not the present state"
+   },
+   "es": {
+    "name": "ESA WorldCover 2021",
+    "description": "Cobertura del suelo en 2021 (10 m, ESA): cubierta arbórea (verde oscuro), matorrales (naranja), pastizales (amarillo), cultivos (rosa), zonas construidas (rojo), suelo desnudo (gris), nieve y hielo (blanco), aguas permanentes (azul), humedales (azul verdoso), manglares (verde), musgos y líquenes (beige). Un mapa de 2021, no el estado actual"
+   },
+   "zh": {
+    "name": "ESA WorldCover 2021",
+    "description": "2021 年土地覆盖（10 米，ESA）：林木覆盖（深绿）、灌木（橙）、草地（黄）、耕地（粉）、建成区（红）、裸地（灰）、冰雪（白）、永久水体（蓝）、湿地（蓝绿）、红树林（绿）、苔藓和地衣（米色）。这是 2021 年的地图，而非当前状态"
+   },
+   "ru": {
+    "name": "ESA WorldCover 2021",
+    "description": "Земной покров 2021 года (10 м, ESA): древесный покров (тёмно-зелёный), кустарники (оранжевый), луга (жёлтый), пашни (розовый), застройка (красный), голая почва (серый), снег и лёд (белый), постоянные водоёмы (синий), водно-болотные угодья (сине-зелёный), мангровые заросли (зелёный), мхи и лишайники (бежевый). Карта 2021 года, а не текущее состояние"
+   }
+  },
+  "nasa_firms_viirs": {
+   "fr_sha1": "77c46dc17986",
+   "en": {
+    "name": "NASA FIRMS VIIRS Active Fires",
+    "description": "VIIRS active fires of the last 24 hours (sliding window), NOAA-20 and NOAA-21, via the FIRMS API"
+   },
+   "es": {
+    "name": "NASA FIRMS VIIRS Active Fires",
+    "description": "Incendios activos VIIRS de las últimas 24 horas (ventana deslizante), NOAA-20 y NOAA-21, mediante la API FIRMS"
+   },
+   "zh": {
+    "name": "NASA FIRMS VIIRS 活跃火点",
+    "description": "过去 24 小时（滑动窗口）的 VIIRS 活跃火点，NOAA-20 和 NOAA-21，通过 FIRMS API 获取"
+   },
+   "ru": {
+    "name": "NASA FIRMS VIIRS Active Fires",
+    "description": "Активные пожары VIIRS за последние 24 часа (скользящее окно), NOAA-20 и NOAA-21, через API FIRMS"
+   }
+  },
+  "nasa_firms_viirs_5d": {
+   "fr_sha1": "ca578125c886",
+   "en": {
+    "name": "NASA FIRMS VIIRS Active Fires (5 days)",
+    "description": "VIIRS active fires of the last 5 days (sliding 120 h), NOAA-20 and NOAA-21 — better coverage of cloudy areas"
+   },
+   "es": {
+    "name": "NASA FIRMS VIIRS Active Fires (5 días)",
+    "description": "Incendios activos VIIRS de los últimos 5 días (120 h deslizantes), NOAA-20 y NOAA-21 — mejor cobertura de las zonas nubosas"
+   },
+   "zh": {
+    "name": "NASA FIRMS VIIRS 活跃火点（5 天）",
+    "description": "过去 5 天（滑动 120 小时）的 VIIRS 活跃火点，NOAA-20 和 NOAA-21 — 对多云地区覆盖更好"
+   },
+   "ru": {
+    "name": "NASA FIRMS VIIRS Active Fires (5 дней)",
+    "description": "Активные пожары VIIRS за последние 5 дней (скользящие 120 ч), NOAA-20 и NOAA-21 — лучшее покрытие облачных районов"
+   }
+  },
+  "eumetview_slstr_frp": {
+   "fr_sha1": "99176b7ef6e8",
+   "en": {
+    "name": "Sentinel-3 SLSTR — hotspots (24 h)",
+    "description": "Hotspots (fires, gas flares, volcanoes) detected by Sentinel-3A and 3B over a sliding 24 h: radiative power (MW) and its published uncertainty, time of observation. European source (Copernicus, EUMETSAT), independent of FIRMS; clouds and overpasses limit what is seen."
+   },
+   "es": {
+    "name": "Sentinel-3 SLSTR — puntos calientes (24 h)",
+    "description": "Puntos calientes (incendios, antorchas de gas, volcanes) detectados por Sentinel-3A y 3B en 24 h deslizantes: potencia radiativa (MW) y su incertidumbre publicada, hora de observación. Fuente europea (Copernicus, EUMETSAT), independiente de FIRMS; las nubes y los pasos limitan lo que se ve."
+   },
+   "zh": {
+    "name": "Sentinel-3 SLSTR — 热点（24 小时）",
+    "description": "Sentinel-3A 和 3B 在滑动 24 小时内探测到的热点（火灾、天然气火炬、火山）：辐射功率（MW）及其公布的不确定度、观测时间。欧洲来源（Copernicus、EUMETSAT），独立于 FIRMS；云层和过境限制了可见范围。"
+   },
+   "ru": {
+    "name": "Sentinel-3 SLSTR — горячие точки (24 ч)",
+    "description": "Горячие точки (пожары, газовые факелы, вулканы), обнаруженные Sentinel-3A и 3B за скользящие 24 ч: радиационная мощность (МВт) и её опубликованная погрешность, время наблюдения. Европейский источник (Copernicus, EUMETSAT), независимый от FIRMS; облака и пролёты ограничивают видимое."
+   }
+  },
+  "eumetview_mtg_frp": {
+   "fr_sha1": "854196b99969",
+   "en": {
+    "name": "MTG FCI — hotspots, last hour (demonstration)",
+    "description": "Hotspots detected every 10 minutes by MTG, a geostationary satellite at 0° longitude (Europe, Africa, Middle East, Atlantic), over the last hour. Product with \"demonstration\" status: a monitoring aid, not a series. Nothing is observed outside the satellite's disc."
+   },
+   "es": {
+    "name": "MTG FCI — puntos calientes, última hora (demostración)",
+    "description": "Puntos calientes detectados cada 10 minutos por MTG, satélite geoestacionario a 0° de longitud (Europa, África, Oriente Medio, Atlántico), durante la última hora. Producto con estatus de «demostración»: un seguimiento, no una serie. Nada se observa fuera del disco del satélite."
+   },
+   "zh": {
+    "name": "MTG FCI — 热点，最近一小时（演示）",
+    "description": "MTG 每 10 分钟探测一次的热点，MTG 为位于经度 0° 的地球静止卫星（欧洲、非洲、中东、大西洋），覆盖最近一小时。该产品为“演示”状态：用于跟踪，而非时间序列。卫星圆盘之外不作任何观测。"
+   },
+   "ru": {
+    "name": "MTG FCI — горячие точки, последний час (демонстрация)",
+    "description": "Горячие точки, обнаруживаемые каждые 10 минут спутником MTG — геостационарным спутником на 0° долготы (Европа, Африка, Ближний Восток, Атлантика), за последний час. Продукт в статусе «демонстрация»: средство наблюдения, а не ряд. За пределами диска спутника ничего не наблюдается."
+   }
+  },
+  "gibs_viirs_n21_truecolor": {
+   "fr_sha1": "fd83bef7ee9f",
+   "en": {
+    "name": "VIIRS NOAA-21 True Color",
+    "description": "VIIRS NOAA-21 natural colour (375 m), early-afternoon overpass"
+   },
+   "es": {
+    "name": "VIIRS NOAA-21 True Color",
+    "description": "Color natural VIIRS NOAA-21 (375 m), paso a primera hora de la tarde"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-21 真彩色",
+    "description": "VIIRS NOAA-21 自然色（375 米），午后早些时候过境"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-21 True Color",
+    "description": "Естественные цвета VIIRS NOAA-21 (375 м), пролёт в начале дня после полудня"
+   }
+  },
+  "gibs_viirs_truecolor": {
+   "fr_sha1": "7d2a3326ba04",
+   "en": {
+    "name": "VIIRS NOAA-20 True Color",
+    "description": "VIIRS NOAA-20 natural colour (375 m), same orbit as NOAA-21, another overpass"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 True Color",
+    "description": "Color natural VIIRS NOAA-20 (375 m), misma órbita que NOAA-21, otro paso"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 真彩色",
+    "description": "VIIRS NOAA-20 自然色（375 米），与 NOAA-21 同一轨道，另一次过境"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 True Color",
+    "description": "Естественные цвета VIIRS NOAA-20 (375 м), та же орбита, что у NOAA-21, другой пролёт"
+   }
+  },
+  "gibs_aqua_truecolor": {
+   "fr_sha1": "b93307c9a715",
+   "en": {
+    "name": "MODIS Aqua True Color",
+    "description": "MODIS Aqua natural colour (250 m); satellite at the end of its mission"
+   },
+   "es": {
+    "name": "MODIS Aqua True Color",
+    "description": "Color natural MODIS Aqua (250 m); satélite al final de su misión"
+   },
+   "zh": {
+    "name": "MODIS Aqua 真彩色",
+    "description": "MODIS Aqua 自然色（250 米）；卫星处于任务末期"
+   },
+   "ru": {
+    "name": "MODIS Aqua True Color",
+    "description": "Естественные цвета MODIS Aqua (250 м); спутник в конце миссии"
+   }
+  },
+  "gibs_viirs_n21_m11i2i1": {
+   "fr_sha1": "19faffe2d091",
+   "en": {
+    "name": "VIIRS NOAA-21 False Color (M11-I2-I1)",
+    "description": "VIIRS equivalent of the MODIS 7-2-1 composite: burn scars and bare soil in red-brown, vegetation in green, water dark"
+   },
+   "es": {
+    "name": "VIIRS NOAA-21 Falso color (M11-I2-I1)",
+    "description": "Equivalente VIIRS del compuesto MODIS 7-2-1: zonas quemadas y suelos desnudos en pardo rojizo, vegetación en verde, agua oscura"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-21 假彩色（M11-I2-I1）",
+    "description": "MODIS 7-2-1 合成图的 VIIRS 对应产品：火烧迹地和裸土呈红褐色，植被呈绿色，水体呈暗色"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-21 Ложные цвета (M11-I2-I1)",
+    "description": "Аналог VIIRS композита MODIS 7-2-1: гари и голая почва красно-коричневые, растительность зелёная, вода тёмная"
+   }
+  },
+  "gibs_viirs_falsecolor": {
+   "fr_sha1": "251113597826",
+   "en": {
+    "name": "VIIRS NOAA-20 False Color (M3-I3-M11)",
+    "description": "Reflected infrared (1.6 and 2.25 µm): sunlight, not heat; only very intense fires appear in it"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 Falso color (M3-I3-M11)",
+    "description": "Infrarrojo reflejado (1,6 y 2,25 µm): luz del sol, no calor; solo aparecen los incendios muy intensos"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 假彩色（M3-I3-M11）",
+    "description": "反射红外（1.6 和 2.25 µm）：是太阳光，而非热量；只有非常强烈的火灾才会显现"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 Ложные цвета (M3-I3-M11)",
+    "description": "Отражённый инфракрасный диапазон (1,6 и 2,25 мкм): солнечный свет, а не тепло; видны только очень интенсивные пожары"
+   }
+  },
+  "gibs_viirs_n21_i5_night": {
+   "fr_sha1": "3b136cb64102",
+   "en": {
+    "name": "VIIRS NOAA-21 Thermal I5 (Night)",
+    "description": "VIIRS NOAA-21 thermal infrared, band I5 (11.45 µm, 375 m), night overpass: brightness temperature of surfaces and cloud tops; without sunlight, differences come from the surfaces themselves"
+   },
+   "es": {
+    "name": "VIIRS NOAA-21 Térmico I5 (Noche)",
+    "description": "Infrarrojo térmico VIIRS NOAA-21, banda I5 (11,45 µm, 375 m), paso nocturno: temperatura de brillo de las superficies y de las cimas de las nubes; sin sol, las diferencias se deben a las propias superficies"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-21 热红外 I5（夜间）",
+    "description": "VIIRS NOAA-21 热红外，I5 波段（11.45 µm，375 米），夜间过境：地表和云顶的亮温；没有阳光时，差异来自地表本身"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-21 Тепловой I5 (ночь)",
+    "description": "Тепловой инфракрасный VIIRS NOAA-21, канал I5 (11,45 мкм, 375 м), ночной пролёт: яркостная температура поверхностей и верхней границы облаков; без солнца различия обусловлены самими поверхностями"
+   }
+  },
+  "gibs_viirs_n21_i5_day": {
+   "fr_sha1": "916fa03cce00",
+   "en": {
+    "name": "VIIRS NOAA-21 Thermal I5 (Day)",
+    "description": "VIIRS NOAA-21 thermal infrared, band I5 (11.45 µm, 375 m), day overpass: brightness temperature of surfaces and cloud tops"
+   },
+   "es": {
+    "name": "VIIRS NOAA-21 Térmico I5 (Día)",
+    "description": "Infrarrojo térmico VIIRS NOAA-21, banda I5 (11,45 µm, 375 m), paso diurno: temperatura de brillo de las superficies y de las cimas de las nubes"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-21 热红外 I5（白天）",
+    "description": "VIIRS NOAA-21 热红外，I5 波段（11.45 µm，375 米），白天过境：地表和云顶的亮温"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-21 Тепловой I5 (день)",
+    "description": "Тепловой инфракрасный VIIRS NOAA-21, канал I5 (11,45 мкм, 375 м), дневной пролёт: яркостная температура поверхностей и верхней границы облаков"
+   }
+  },
+  "gibs_viirs_n20_i5_night": {
+   "fr_sha1": "0f58fbb648f0",
+   "en": {
+    "name": "VIIRS NOAA-20 Thermal I5 (Night)",
+    "description": "VIIRS NOAA-20 thermal infrared, band I5 (11.45 µm, 375 m), night overpass: brightness temperature of surfaces and cloud tops; without sunlight, differences come from the surfaces themselves"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 Térmico I5 (Noche)",
+    "description": "Infrarrojo térmico VIIRS NOAA-20, banda I5 (11,45 µm, 375 m), paso nocturno: temperatura de brillo de las superficies y de las cimas de las nubes; sin sol, las diferencias se deben a las propias superficies"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 热红外 I5（夜间）",
+    "description": "VIIRS NOAA-20 热红外，I5 波段（11.45 µm，375 米），夜间过境：地表和云顶的亮温；没有阳光时，差异来自地表本身"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 Тепловой I5 (ночь)",
+    "description": "Тепловой инфракрасный VIIRS NOAA-20, канал I5 (11,45 мкм, 375 м), ночной пролёт: яркостная температура поверхностей и верхней границы облаков; без солнца различия обусловлены самими поверхностями"
+   }
+  },
+  "gibs_viirs_n20_i5_day": {
+   "fr_sha1": "58df4f1d9fd6",
+   "en": {
+    "name": "VIIRS NOAA-20 Thermal I5 (Day)",
+    "description": "VIIRS NOAA-20 thermal infrared, band I5 (11.45 µm, 375 m), day overpass: brightness temperature of surfaces and cloud tops"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 Térmico I5 (Día)",
+    "description": "Infrarrojo térmico VIIRS NOAA-20, banda I5 (11,45 µm, 375 m), paso diurno: temperatura de brillo de las superficies y de las cimas de las nubes"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 热红外 I5（白天）",
+    "description": "VIIRS NOAA-20 热红外，I5 波段（11.45 µm，375 米），白天过境：地表和云顶的亮温"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 Тепловой I5 (день)",
+    "description": "Тепловой инфракрасный VIIRS NOAA-20, канал I5 (11,45 мкм, 375 м), дневной пролёт: яркостная температура поверхностей и верхней границы облаков"
+   }
+  },
+  "gibs_goes_east_firetemp": {
+   "fr_sha1": "0505294bb984",
+   "en": {
+    "name": "GOES-East Fire Temperature (latest image)",
+    "description": "\"Fire Temperature\" composite of the ABI imager of GOES-East (3.9, 2.2 and 1.6 µm; 2 km): fires from red (less hot) to yellow then white (hottest). Americas and Atlantic"
+   },
+   "es": {
+    "name": "GOES-Este Fire Temperature (última imagen)",
+    "description": "Compuesto «Fire Temperature» del generador de imágenes ABI de GOES-Este (3,9, 2,2 y 1,6 µm; 2 km): los incendios del rojo (menos calientes) al amarillo y luego al blanco (los más calientes). Américas y Atlántico"
+   },
+   "zh": {
+    "name": "GOES-东 Fire Temperature（最新图像）",
+    "description": "GOES-东 ABI 成像仪的“Fire Temperature”合成图（3.9、2.2 和 1.6 µm；2 公里）：火点从红色（温度较低）到黄色再到白色（温度最高）。美洲和大西洋"
+   },
+   "ru": {
+    "name": "GOES-Восток Fire Temperature (последний снимок)",
+    "description": "Композит «Fire Temperature» радиометра ABI спутника GOES-Восток (3,9, 2,2 и 1,6 мкм; 2 км): пожары от красного (менее горячие) к жёлтому, затем к белому (самые горячие). Америка и Атлантика"
+   }
+  },
+  "gibs_goes_west_firetemp": {
+   "fr_sha1": "283f517a5fd8",
+   "en": {
+    "name": "GOES-West Fire Temperature (latest image)",
+    "description": "\"Fire Temperature\" composite of the ABI imager of GOES-West (3.9, 2.2 and 1.6 µm; 2 km). Western Americas and Pacific"
+   },
+   "es": {
+    "name": "GOES-Oeste Fire Temperature (última imagen)",
+    "description": "Compuesto «Fire Temperature» del generador de imágenes ABI de GOES-Oeste (3,9, 2,2 y 1,6 µm; 2 km). Oeste de las Américas y Pacífico"
+   },
+   "zh": {
+    "name": "GOES-西 Fire Temperature（最新图像）",
+    "description": "GOES-西 ABI 成像仪的“Fire Temperature”合成图（3.9、2.2 和 1.6 µm；2 公里）。美洲西部和太平洋"
+   },
+   "ru": {
+    "name": "GOES-Запад Fire Temperature (последний снимок)",
+    "description": "Композит «Fire Temperature» радиометра ABI спутника GOES-Запад (3,9, 2,2 и 1,6 мкм; 2 км). Запад Америки и Тихий океан"
+   }
+  },
+  "gibs_himawari_ir": {
+   "fr_sha1": "25757c65473f",
+   "en": {
+    "name": "Himawari Infrared 10.4 µm (latest image)",
+    "description": "Band 13 of the AHI imager of Himawari (thermal infrared, 2 km): temperature of clouds and surfaces. East Asia, Oceania, western Pacific"
+   },
+   "es": {
+    "name": "Himawari Infrarrojo 10,4 µm (última imagen)",
+    "description": "Banda 13 del generador de imágenes AHI de Himawari (infrarrojo térmico, 2 km): temperatura de las nubes y de las superficies. Asia oriental, Oceanía, Pacífico occidental"
+   },
+   "zh": {
+    "name": "Himawari 红外 10.4 µm（最新图像）",
+    "description": "Himawari AHI 成像仪第 13 波段（热红外，2 公里）：云和地表的温度。东亚、大洋洲、西太平洋"
+   },
+   "ru": {
+    "name": "Himawari Инфракрасный 10,4 мкм (последний снимок)",
+    "description": "Канал 13 радиометра AHI спутника Himawari (тепловой инфракрасный, 2 км): температура облаков и поверхностей. Восточная Азия, Океания, западная часть Тихого океана"
+   }
+  },
+  "gibs_viirs_n20_dnb": {
+   "fr_sha1": "04476bc12fc7",
+   "en": {
+    "name": "VIIRS NOAA-20 Day/Night Band (daily)",
+    "description": "VIIRS NOAA-20 day/night band (750 m), night overpass: lights, and clouds depending on moonlight. A dark area is not by itself a power cut"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 Day/Night Band (diario)",
+    "description": "Banda día/noche VIIRS NOAA-20 (750 m), paso nocturno: luces, y nubes según la iluminación de la Luna. Una zona oscura no es por sí sola un corte de electricidad"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 昼夜波段（每日）",
+    "description": "VIIRS NOAA-20 昼夜波段（750 米），夜间过境：灯光，以及随月光照明而显现的云。暗区本身并不表示停电"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 Day/Night Band (ежедневно)",
+    "description": "Канал день/ночь VIIRS NOAA-20 (750 м), ночной пролёт: огни, а также облака в зависимости от лунного освещения. Тёмная зона сама по себе не означает отключения электричества"
+   }
+  },
+  "gibs_viirs_nightlights": {
+   "fr_sha1": "722525a5ad3a",
+   "en": {
+    "name": "VIIRS Black Marble (annual mosaic)",
+    "description": "VIIRS night lights, cloud-free annual mosaic: a past year, stated on selection, not the present state"
+   },
+   "es": {
+    "name": "VIIRS Black Marble (mosaico anual)",
+    "description": "Luces nocturnas VIIRS, mosaico anual sin nubes: un año pasado, indicado al seleccionarlo, y no el estado actual"
+   },
+   "zh": {
+    "name": "VIIRS Black Marble（年度镶嵌）",
+    "description": "VIIRS 夜间灯光，无云年度镶嵌：某一过去年份，选择时注明，而非当前状态"
+   },
+   "ru": {
+    "name": "VIIRS Black Marble (годовая мозаика)",
+    "description": "Ночные огни VIIRS, безоблачная годовая мозаика: прошедший год, указываемый при выборе, а не текущее состояние"
+   }
+  },
+  "gibs_viirs_n20_ndvi": {
+   "fr_sha1": "3e8b51ab8c34",
+   "en": {
+    "name": "VIIRS NOAA-20 NDVI (8-day rolling)",
+    "description": "VIIRS NOAA-20 NDVI vegetation index, 8-day rolling composite"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 NDVI (8 días móviles)",
+    "description": "Índice de vegetación NDVI VIIRS NOAA-20, compuesto móvil de 8 días"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 NDVI（8 天滑动）",
+    "description": "VIIRS NOAA-20 NDVI 植被指数，8 天滑动合成"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 NDVI (скользящие 8 дней)",
+    "description": "Вегетационный индекс NDVI VIIRS NOAA-20, скользящий 8-дневный композит"
+   }
+  },
+  "gibs_aqua_ndvi": {
+   "fr_sha1": "e17533393021",
+   "en": {
+    "name": "MODIS Aqua NDVI (16 days)",
+    "description": "MODIS Aqua NDVI vegetation index, 16-day composite (the image bears the date of the start of its period)"
+   },
+   "es": {
+    "name": "MODIS Aqua NDVI (16 días)",
+    "description": "Índice de vegetación NDVI MODIS Aqua, compuesto de 16 días (la imagen lleva la fecha del inicio de su periodo)"
+   },
+   "zh": {
+    "name": "MODIS Aqua NDVI（16 天）",
+    "description": "MODIS Aqua NDVI 植被指数，16 天合成（图像标注其时段的开始日期）"
+   },
+   "ru": {
+    "name": "MODIS Aqua NDVI (16 дней)",
+    "description": "Вегетационный индекс NDVI MODIS Aqua, 16-дневный композит (снимок датирован началом своего периода)"
+   }
+  },
+  "gibs_viirs_n20_snow": {
+   "fr_sha1": "295b6ea066e1",
+   "en": {
+    "name": "VIIRS NOAA-20 Snow Cover",
+    "description": "VIIRS NOAA-20 snow cover (NDSI)"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 Snow Cover",
+    "description": "Cobertura de nieve VIIRS NOAA-20 (NDSI)"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 积雪覆盖",
+    "description": "VIIRS NOAA-20 积雪覆盖（NDSI）"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 Snow Cover",
+    "description": "Снежный покров VIIRS NOAA-20 (NDSI)"
+   }
+  },
+  "gibs_viirs_n20_lst_day": {
+   "fr_sha1": "8d9ed39e5d3e",
+   "en": {
+    "name": "VIIRS NOAA-20 Land Surface Temperature (day)",
+    "description": "VIIRS NOAA-20 land surface temperature, day overpass"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 Land Surface Temperature (día)",
+    "description": "Temperatura de la superficie terrestre VIIRS NOAA-20, paso diurno"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 地表温度（白天）",
+    "description": "VIIRS NOAA-20 地表温度，白天过境"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 Land Surface Temperature (день)",
+    "description": "Температура поверхности суши VIIRS NOAA-20, дневной пролёт"
+   }
+  },
+  "gibs_viirs_n20_aod": {
+   "fr_sha1": "5e08de7e9c31",
+   "en": {
+    "name": "VIIRS NOAA-20 Aerosol Optical Depth",
+    "description": "Aerosol optical depth (Deep Blue algorithm, land and ocean): dust, smoke, pollution"
+   },
+   "es": {
+    "name": "VIIRS NOAA-20 Aerosol Optical Depth",
+    "description": "Espesor óptico de los aerosoles (algoritmo Deep Blue, tierras y océanos): polvo, humo, contaminación"
+   },
+   "zh": {
+    "name": "VIIRS NOAA-20 气溶胶光学厚度",
+    "description": "气溶胶光学厚度（Deep Blue 算法，陆地和海洋）：沙尘、烟雾、污染"
+   },
+   "ru": {
+    "name": "VIIRS NOAA-20 Aerosol Optical Depth",
+    "description": "Оптическая толщина аэрозолей (алгоритм Deep Blue, суша и океаны): пыль, дым, загрязнение"
+   }
+  },
+  "gibs_aqua_water_vapor": {
+   "fr_sha1": "e7a0429ac08f",
+   "en": {
+    "name": "MODIS Aqua Water Vapor",
+    "description": "Atmospheric water vapour (near infrared, daytime); satellite at the end of its mission"
+   },
+   "es": {
+    "name": "MODIS Aqua Water Vapor",
+    "description": "Vapor de agua atmosférico (infrarrojo cercano, de día); satélite al final de su misión"
+   },
+   "zh": {
+    "name": "MODIS Aqua 水汽",
+    "description": "大气水汽（近红外，白天）；卫星处于任务末期"
+   },
+   "ru": {
+    "name": "MODIS Aqua Water Vapor",
+    "description": "Атмосферный водяной пар (ближний инфракрасный, днём); спутник в конце миссии"
+   }
+  },
+  "gibs_ghrsst_sst": {
+   "fr_sha1": "5b67aa0f3393",
+   "en": {
+    "name": "Sea Surface Temperature (MUR L4)",
+    "description": "Multi-source sea surface temperature (GHRSST MUR L4, 1 km resolution)"
+   },
+   "es": {
+    "name": "Sea Surface Temperature (MUR L4)",
+    "description": "Temperatura de la superficie del mar multifuente (GHRSST MUR L4, resolución 1 km)"
+   },
+   "zh": {
+    "name": "海表温度（MUR L4）",
+    "description": "多源海表温度（GHRSST MUR L4，分辨率 1 公里）"
+   },
+   "ru": {
+    "name": "Sea Surface Temperature (MUR L4)",
+    "description": "Температура поверхности моря по многим источникам (GHRSST MUR L4, разрешение 1 км)"
+   }
+  },
+  "gibs_ghrsst_sea_ice": {
+   "fr_sha1": "0ea7b3e1b3e5",
+   "en": {
+    "name": "Sea Ice Concentration (MUR L4)",
+    "description": "Sea ice concentration (GHRSST MUR L4), Arctic and Antarctic"
+   },
+   "es": {
+    "name": "Sea Ice Concentration (MUR L4)",
+    "description": "Concentración de hielo marino (GHRSST MUR L4), Ártico y Antártico"
+   },
+   "zh": {
+    "name": "海冰密集度（MUR L4）",
+    "description": "海冰密集度（GHRSST MUR L4），北极和南极"
+   },
+   "ru": {
+    "name": "Sea Ice Concentration (MUR L4)",
+    "description": "Сплочённость морского льда (GHRSST MUR L4), Арктика и Антарктика"
+   }
+  },
+  "gibs_viirs_flood_3day": {
+   "fr_sha1": "8237d2a0bc2f",
+   "en": {
+    "name": "VIIRS Floods (3-day window)",
+    "description": "VIIRS water detections of NOAA-20 and NOAA-21 accumulated over three days: red, flood (water outside the references); yellow, recurring flood; cyan, usual surface water; grey, insufficient data. Cloud shadows can pass for water: NASA advises comparing with the M11-I2-I1 false colour of the same period"
+   },
+   "es": {
+    "name": "VIIRS Inundaciones (ventana de 3 días)",
+    "description": "Detecciones de agua VIIRS de NOAA-20 y NOAA-21 acumuladas durante tres días: rojo, inundación (agua fuera de las referencias); amarillo, inundación recurrente; cian, agua superficial habitual; gris, datos insuficientes. Las sombras de las nubes pueden pasar por agua: la NASA aconseja comparar con el falso color M11-I2-I1 del mismo periodo"
+   },
+   "zh": {
+    "name": "VIIRS 洪水（3 天窗口）",
+    "description": "NOAA-20 和 NOAA-21 的 VIIRS 水体探测在三天内累计：红色，洪水（参考水体之外的水）；黄色，周期性洪水；青色，常年地表水；灰色，数据不足。云影可能被误判为水：NASA 建议与同一时段的 M11-I2-I1 假彩色进行比较"
+   },
+   "ru": {
+    "name": "VIIRS Наводнения (окно 3 дня)",
+    "description": "Обнаружения воды VIIRS спутников NOAA-20 и NOAA-21, накопленные за три дня: красный — наводнение (вода вне эталонных водоёмов); жёлтый — повторяющееся наводнение; голубой — обычная поверхностная вода; серый — недостаточно данных. Тени облаков могут приниматься за воду: NASA советует сравнивать с ложными цветами M11-I2-I1 за тот же период"
+   }
+  },
+  "gibs_opera_dist_alert": {
+   "fr_sha1": "8f28c4f0b165",
+   "en": {
+    "name": "OPERA Vegetation Disturbance (DIST-ALERT, 30 m)",
+    "description": "Loss of vegetation cover per 30 m pixel (harmonised Landsat and Sentinel-2), with no cause attributed: first detection, provisional (second detection), confirmed, for a loss of less or more than 50 % (red: confirmed, 50 % or more); \"finished\" when the cover has returned. Black: observed, no disturbance. A date shows only the areas acquired that day: an empty area was not observed, which says nothing of its state"
+   },
+   "es": {
+    "name": "OPERA Perturbaciones de la vegetación (DIST-ALERT, 30 m)",
+    "description": "Pérdida de cubierta vegetal por píxel de 30 m (Landsat y Sentinel-2 armonizados), sin causa atribuida: primera detección, provisional (segunda detección), confirmada, para una pérdida de menos o de más del 50 % (rojo: confirmada, 50 % o más); «terminada» cuando la cubierta ha vuelto. Negro: observado, sin perturbación. Una fecha solo muestra las zonas adquiridas ese día: una zona vacía no fue observada, lo que no dice nada de su estado"
+   },
+   "zh": {
+    "name": "OPERA 植被扰动（DIST-ALERT，30 米）",
+    "description": "每个 30 米像元的植被覆盖下降（协调后的 Landsat 和 Sentinel-2），不归因于任何原因：首次探测、暂定（第二次探测）、确认，分别对应损失低于或高于 50%（红色：确认，50% 及以上）；覆盖恢复后标为“结束”。黑色：已观测，无扰动。某一日期只显示当天获取的区域：空白区域未被观测，并不说明其状态"
+   },
+   "ru": {
+    "name": "OPERA Нарушения растительности (DIST-ALERT, 30 м)",
+    "description": "Снижение растительного покрова в пикселе 30 м (согласованные Landsat и Sentinel-2) без указания причины: первое обнаружение, предварительное (второе обнаружение), подтверждённое — для потери менее или более 50 % (красный: подтверждено, 50 % и более); «завершено», когда покров восстановился. Чёрный: наблюдалось, нарушений нет. Дата показывает только районы, снятые в этот день: пустая зона не наблюдалась, что ничего не говорит о её состоянии"
+   }
+  },
+  "gibs_hls_s30": {
+   "fr_sha1": "9ecc6f5bcde9",
+   "en": {
+    "name": "HLS Sentinel-2 natural colour (30 m)",
+    "description": "Sentinel-2 natural colour harmonised by NASA (HLS), at 30 m, served 2 to 4 days after the overpass. A date shows only the swaths acquired that day: an empty area was not acquired; try the neighbouring days. No key or quota, unlike Copernicus (10 m)"
+   },
+   "es": {
+    "name": "HLS Sentinel-2 color natural (30 m)",
+    "description": "Color natural Sentinel-2 armonizado por la NASA (HLS), a 30 m, servido 2 a 4 días después del paso. Una fecha solo muestra las franjas adquiridas ese día: una zona vacía no fue adquirida; probar los días vecinos. Sin clave ni cuota, a diferencia de Copernicus (10 m)"
+   },
+   "zh": {
+    "name": "HLS Sentinel-2 自然色（30 米）",
+    "description": "经 NASA 协调（HLS）的 Sentinel-2 自然色，30 米，过境后 2 至 4 天提供。某一日期只显示当天获取的条带：空白区域未被获取；请尝试相邻日期。无需密钥或配额，不同于 Copernicus（10 米）"
+   },
+   "ru": {
+    "name": "HLS Sentinel-2 естественные цвета (30 м)",
+    "description": "Естественные цвета Sentinel-2, согласованные NASA (HLS), 30 м, публикуются через 2–4 дня после пролёта. Дата показывает только полосы съёмки этого дня: пустая зона не снималась; попробуйте соседние дни. Без ключа и квоты, в отличие от Copernicus (10 м)"
+   }
+  },
+  "gibs_hls_l30": {
+   "fr_sha1": "2d6693338d6a",
+   "en": {
+    "name": "HLS Landsat 8 and 9 natural colour (30 m)",
+    "description": "Landsat 8 and 9 natural colour harmonised by NASA (HLS), at 30 m, served 2 to 4 days after the overpass. A date shows only the swaths acquired that day: an empty area was not acquired; try the neighbouring days. No key or quota, unlike Copernicus (10 m)"
+   },
+   "es": {
+    "name": "HLS Landsat 8 y 9 color natural (30 m)",
+    "description": "Color natural Landsat 8 y 9 armonizado por la NASA (HLS), a 30 m, servido 2 a 4 días después del paso. Una fecha solo muestra las franjas adquiridas ese día: una zona vacía no fue adquirida; probar los días vecinos. Sin clave ni cuota, a diferencia de Copernicus (10 m)"
+   },
+   "zh": {
+    "name": "HLS Landsat 8 和 9 自然色（30 米）",
+    "description": "经 NASA 协调（HLS）的 Landsat 8 和 9 自然色，30 米，过境后 2 至 4 天提供。某一日期只显示当天获取的条带：空白区域未被获取；请尝试相邻日期。无需密钥或配额，不同于 Copernicus（10 米）"
+   },
+   "ru": {
+    "name": "HLS Landsat 8 и 9 естественные цвета (30 м)",
+    "description": "Естественные цвета Landsat 8 и 9, согласованные NASA (HLS), 30 м, публикуются через 2–4 дня после пролёта. Дата показывает только полосы съёмки этого дня: пустая зона не снималась; попробуйте соседние дни. Без ключа и квоты, в отличие от Copernicus (10 м)"
+   }
+  },
+  "gibs_imerg_precipitation": {
+   "fr_sha1": "1631d7a32248",
+   "en": {
+    "name": "IMERG Precipitation (daily)",
+    "description": "Rain and snow rate (mm/h) estimated by the IMERG algorithm: microwaves from the satellites of the GPM constellation, infrared from geostationary satellites, rain gauges; 0.1° grid (11 km at the equator). Daily NASA image, made from the rapid estimates (\"Early\") then the final ones (\"Final\", about 4 months later)"
+   },
+   "es": {
+    "name": "IMERG Precipitaciones (diario)",
+    "description": "Tasa de lluvia y de nieve (mm/h) estimada por el algoritmo IMERG: microondas de los satélites de la constelación GPM, infrarrojo de los geoestacionarios, pluviómetros; malla de 0,1° (11 km en el ecuador). Imagen diaria de la NASA, hecha con las estimaciones rápidas («Early») y luego las definitivas («Final», unos 4 meses después)"
+   },
+   "zh": {
+    "name": "IMERG 降水（每日）",
+    "description": "IMERG 算法估算的降雨和降雪速率（mm/h）：GPM 星座卫星的微波、地球静止卫星的红外、雨量计；0.1° 网格（赤道处 11 公里）。NASA 每日图像，先由快速估算（“Early”）制作，后由最终估算（“Final”，约 4 个月后）制作"
+   },
+   "ru": {
+    "name": "IMERG Осадки (ежедневно)",
+    "description": "Интенсивность дождя и снега (мм/ч), оцениваемая алгоритмом IMERG: микроволновые данные спутников группировки GPM, инфракрасные данные геостационарных спутников, дождемеры; сетка 0,1° (11 км на экваторе). Ежедневный снимок NASA, составленный по быстрым оценкам («Early»), затем по окончательным («Final», примерно через 4 месяца)"
+   }
+  },
+  "gibs_omps_n20_so2_pbl": {
+   "fr_sha1": "eeba22c4bd35",
+   "en": {
+    "name": "OMPS NOAA-20 Sulphur Dioxide (boundary layer)",
+    "description": "SO₂ column of the boundary layer (about 0.9 km altitude), in Dobson units, scale from under 1.5 to 4.5 DU and above: pollution near the surface, plumes. 25 km sensor, one image a day"
+   },
+   "es": {
+    "name": "OMPS NOAA-20 Dióxido de azufre (capa límite)",
+    "description": "Columna de SO₂ de la capa límite (hacia 0,9 km de altitud), en unidades Dobson, escala de menos de 1,5 a 4,5 DU y más: contaminación cerca de la superficie, penachos. Sensor de 25 km, una imagen al día"
+   },
+   "zh": {
+    "name": "OMPS NOAA-20 二氧化硫（边界层）",
+    "description": "边界层（约 0.9 公里高度）的 SO₂ 柱浓度，单位为多布森单位，刻度从低于 1.5 至 4.5 DU 及以上：近地表污染、烟羽。传感器分辨率 25 公里，每天一幅图像"
+   },
+   "ru": {
+    "name": "OMPS NOAA-20 Диоксид серы (пограничный слой)",
+    "description": "Содержание SO₂ в столбе пограничного слоя (около 0,9 км высоты), в единицах Добсона, шкала от менее 1,5 до 4,5 DU и выше: загрязнение у поверхности, шлейфы. Датчик 25 км, один снимок в сутки"
+   }
+  },
+  "gibs_gpw_population_2020": {
+   "fr_sha1": "a32dd1bf0bca",
+   "en": {
+    "name": "Population density 2020 (GPWv4)",
+    "description": "Inhabitants per km², grid of about 1 km (CIESIN, SEDAC): national censuses and registers distributed over some 12.5 million administrative units, adjusted to the country totals of the UN World Population Prospects (2015 revision). An estimate for 2020, not a count of that year"
+   },
+   "es": {
+    "name": "Densidad de población 2020 (GPWv4)",
+    "description": "Habitantes por km², malla de aproximadamente 1 km (CIESIN, SEDAC): censos y registros nacionales repartidos en unos 12,5 millones de unidades administrativas, ajustados a los totales por país de las World Population Prospects de la ONU (revisión de 2015). Una estimación para 2020, no un recuento de ese año"
+   },
+   "zh": {
+    "name": "2020 年人口密度（GPWv4）",
+    "description": "每平方公里居民数，约 1 公里网格（CIESIN，SEDAC）：各国人口普查和登记数据分配到约 1250 万个行政单元，并按联合国《世界人口展望》（2015 年修订版）的国家总数进行调整。这是对 2020 年的估算，而非当年的统计"
+   },
+   "ru": {
+    "name": "Плотность населения 2020 (GPWv4)",
+    "description": "Жителей на км², сетка около 1 км (CIESIN, SEDAC): национальные переписи и регистры, распределённые примерно по 12,5 млн административных единиц и скорректированные по страновым итогам World Population Prospects ООН (редакция 2015 года). Оценка на 2020 год, а не подсчёт за этот год"
+   }
+  },
+  "copernicus_s2_truecolor": {
+   "fr_sha1": "0b785c4b65e0",
+   "en": {
+    "name": "Sentinel-2 L2A True Color",
+    "description": "Sentinel-2 imagery in natural colour (RGB) via Copernicus Dataspace"
+   },
+   "es": {
+    "name": "Sentinel-2 L2A True Color",
+    "description": "Imágenes Sentinel-2 en color natural (RGB) mediante Copernicus Dataspace"
+   },
+   "zh": {
+    "name": "Sentinel-2 L2A 真彩色",
+    "description": "通过 Copernicus Dataspace 获取的 Sentinel-2 自然色（RGB）影像"
+   },
+   "ru": {
+    "name": "Sentinel-2 L2A True Color",
+    "description": "Снимки Sentinel-2 в естественных цветах (RGB) через Copernicus Dataspace"
+   }
+  },
+  "copernicus_s2_ndvi": {
+   "fr_sha1": "f31b7e7b8cc6",
+   "en": {
+    "name": "Sentinel-2 NDVI",
+    "description": "NDVI vegetation index (Normalized Difference Vegetation Index)"
+   },
+   "es": {
+    "name": "Sentinel-2 NDVI",
+    "description": "Índice de vegetación NDVI (Normalized Difference Vegetation Index)"
+   },
+   "zh": {
+    "name": "Sentinel-2 NDVI",
+    "description": "NDVI 植被指数（归一化植被指数）"
+   },
+   "ru": {
+    "name": "Sentinel-2 NDVI",
+    "description": "Вегетационный индекс NDVI (Normalized Difference Vegetation Index)"
+   }
+  },
+  "copernicus_s2_falsecolor": {
+   "fr_sha1": "39bd80d14558",
+   "en": {
+    "name": "Sentinel-2 False Color Infrared",
+    "description": "Infrared false colour (NIR-R-G) for vegetation and structures"
+   },
+   "es": {
+    "name": "Sentinel-2 False Color Infrared",
+    "description": "Falso color infrarrojo (NIR-R-G) para la vegetación y las estructuras"
+   },
+   "zh": {
+    "name": "Sentinel-2 红外假彩色",
+    "description": "红外假彩色（NIR-R-G），用于植被和建筑结构"
+   },
+   "ru": {
+    "name": "Sentinel-2 False Color Infrared",
+    "description": "Инфракрасные ложные цвета (NIR-R-G) для растительности и сооружений"
+   }
+  },
+  "copernicus_s2_moisture": {
+   "fr_sha1": "2434d4b09c5b",
+   "en": {
+    "name": "Sentinel-2 Soil Moisture Index",
+    "description": "Soil moisture index (Moisture Index)"
+   },
+   "es": {
+    "name": "Sentinel-2 Soil Moisture Index",
+    "description": "Índice de humedad del suelo (Moisture Index)"
+   },
+   "zh": {
+    "name": "Sentinel-2 土壤湿度指数",
+    "description": "土壤湿度指数（Moisture Index）"
+   },
+   "ru": {
+    "name": "Sentinel-2 Soil Moisture Index",
+    "description": "Индекс влажности почвы (Moisture Index)"
+   }
+  },
+  "copernicus_s2_swir": {
+   "fr_sha1": "02636441a3ef",
+   "en": {
+    "name": "Sentinel-2 SWIR (Shortwave Infrared)",
+    "description": "Shortwave infrared band - detection of fires, minerals, vegetation stress"
+   },
+   "es": {
+    "name": "Sentinel-2 SWIR (Shortwave Infrared)",
+    "description": "Banda infrarroja de onda corta - detección de incendios, minerales, estrés de la vegetación"
+   },
+   "zh": {
+    "name": "Sentinel-2 SWIR（短波红外）",
+    "description": "短波红外波段 - 探测火灾、矿物、植被胁迫"
+   },
+   "ru": {
+    "name": "Sentinel-2 SWIR (Shortwave Infrared)",
+    "description": "Коротковолновый инфракрасный канал - обнаружение пожаров, минералов, стресса растительности"
+   }
+  },
+  "gibs_nisar_gcov": {
+   "fr_sha1": "8feca2c1702d",
+   "en": {
+    "name": "NISAR L-band radar (false colour, 15 m)",
+    "description": "NISAR radar backscatter (NASA-ISRO), terrain-corrected, by day and by night, through clouds and smoke; the same track is revisited every 12 days, and the image is served a few days after the overpass. False colours: co-polarisation (HH or VV) in red and blue, cross-polarisation (HV or VH) in green; vegetation green, cities and sparsely vegetated ground orange or yellow, calm water, dry sand and frozen ground blue, rough water sometimes red. Different surfaces can take the same colour. A date shows only the tracks acquired that day: an empty area was not acquired. An image, not a measurement: no value is read from it"
+   },
+   "es": {
+    "name": "NISAR Radar banda L (falso color, 15 m)",
+    "description": "Retrodispersión radar de NISAR (NASA-ISRO), corregida del relieve, de día y de noche, a través de nubes y humo; una misma traza se vuelve a observar cada 12 días, y la imagen se sirve unos días después del paso. Falso color: polarización directa (HH o VV) en rojo y azul, cruzada (HV o VH) en verde; vegetación verde, ciudades y suelos poco vegetados naranja o amarillo, agua en calma, arena seca y suelo helado azules, agua agitada a veces roja. Superficies distintas pueden tomar el mismo color. Una fecha solo muestra las trazas adquiridas ese día: una zona vacía no fue adquirida. Imagen, no medida: no se lee de ella ningún valor"
+   },
+   "zh": {
+    "name": "NISAR L 波段雷达（假彩色，15 米）",
+    "description": "NISAR（NASA-ISRO）雷达后向散射，经地形校正，昼夜可用，可穿透云层和烟雾；同一轨道每 12 天重访一次，图像在过境后数天提供。假彩色：同极化（HH 或 VV）显示为红色和蓝色，交叉极化（HV 或 VH）显示为绿色；植被呈绿色，城市和植被稀疏的地面呈橙色或黄色，平静水面、干燥沙地和冻土呈蓝色，波浪水面有时呈红色。不同地表可能呈现相同颜色。某一日期只显示当天获取的轨道：空白区域未被获取。这是图像而非测量：不从中读取任何数值"
+   },
+   "ru": {
+    "name": "NISAR, радар L-диапазона (псевдоцвета, 15 м)",
+    "description": "Радарное обратное рассеяние NISAR (NASA-ISRO) с поправкой на рельеф, днём и ночью, сквозь облака и дым; один и тот же трек повторяется каждые 12 дней, изображение публикуется через несколько дней после пролёта. Псевдоцвета: согласованная поляризация (HH или VV) — красным и синим, кросс-поляризация (HV или VH) — зелёным; растительность зелёная, города и слабо заросшие почвы — оранжевые или жёлтые, спокойная вода, сухой песок и мёрзлая почва — синие, волнующаяся вода иногда красная. Разные поверхности могут иметь одинаковый цвет. Дата показывает только треки, снятые в этот день: пустая зона не снималась. Изображение, а не измерение: никакие значения из него не считываются"
+   }
+  }
+ }
+}

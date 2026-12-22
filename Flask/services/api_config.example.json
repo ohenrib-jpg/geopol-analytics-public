@@ -1,0 +1,62 @@
+{
+  "provider": "openai",
+  "api_key": "votre-clé-openrouteur-ici",
+  "endpoint": "https://openrouter.ai/api/v1",
+  "model": "anthropic/claude-3-opus",
+  "temperature": 0.7,
+  "max_tokens": 4096
+}
+
+/*
+Configuration de l'IA distante
+==============================
+
+Fournisseurs supportés:
+- "openai" : OpenAI ou OpenRouter (utilise l'API OpenAI)
+  Exemple: OpenRouter, OpenAI, Azure OpenAI
+- "claude" : Anthropic Claude (nécessite pip install anthropic)
+- "gemini" : Google Gemini (nécessite pip install google-generativeai)
+
+Pour utiliser OpenRouter (recommandé):
+{
+  "provider": "openai",
+  "api_key": "votre-clé-openrouteur",
+  "endpoint": "https://openrouter.ai/api/v1",
+  "model": "anthropic/claude-3-opus",  // ou "openai/gpt-4o", "meta-llama/llama-3-70b", etc.
+  "temperature": 0.7,
+  "max_tokens": 4096
+}
+
+Pour utiliser OpenAI directement:
+{
+  "provider": "openai",
+  "api_key": "sk-...",
+  "model": "gpt-4",
+  "temperature": 0.7,
+  "max_tokens": 4096
+}
+
+Pour utiliser Anthropic Claude:
+{
+  "provider": "claude",
+  "api_key": "votre-clé-claude",
+  "model": "claude-3-opus-20240229",
+  "temperature": 0.7,
+  "max_tokens": 4096
+}
+
+Pour utiliser Google Gemini:
+{
+  "provider": "gemini",
+  "api_key": "votre-clé-gemini",
+  "model": "gemini-1.5-pro",
+  "temperature": 0.7,
+  "max_tokens": 4096
+}
+
+La configuration peut aussi être définie via des variables d'environnement:
+- AI_PROVIDER (ex: "openai")
+- AI_API_KEY (votre clé API)
+- AI_ENDPOINT (optionnel, pour OpenRouter ou Azure)
+- AI_MODEL (modèle à utiliser)
+*/

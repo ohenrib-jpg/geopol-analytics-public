@@ -1,0 +1,348 @@
+/**
+ * GEOPOL Analytics - Design System Unifié
+ * Variables CSS globales et utilitaires communs
+ * Basé sur le thème "Mission Control"
+ */
+
+/* ==========================================================================
+   VARIABLES CSS GLOBALES
+   ========================================================================== */
+
+:root {
+  /* Palette Mission Control (base.html) */
+  --mc-primary: #f59e0b;
+  --mc-primary-light: #fbbf24;
+  --mc-primary-dark: #d97706;
+  --mc-dark: #0f172a;
+  --mc-slate: #1e293b;
+  --mc-light: #f8fafc;
+
+  /* Système SDR (sdr-unified.css) */
+  --sdr-primary: #3d5afe;
+  --sdr-primary-light: #6a7dff;
+  --sdr-primary-dark: #2a46e0;
+  --sdr-secondary: #1e2749;
+  --sdr-secondary-light: #2a3464;
+  --sdr-secondary-dark: #0a0e27;
+  --sdr-success: #00ff00;
+  --sdr-warning: #ffd700;
+  --sdr-danger: #ff0000;
+  --sdr-info: #06b6d4;
+  --sdr-bg-primary: #0a0e27;
+  --sdr-bg-secondary: #1e293b;
+  --sdr-bg-card: #1e2749;
+
+  /* Indicateurs Économiques (indicators-unified.css) */
+  --economic-positive: #10b981;
+  --economic-negative: #ef4444;
+  --economic-neutral: #6b7280;
+  --economic-growth-high: #059669;
+  --economic-growth-medium: #3d5afe;
+  --economic-growth-low: #8b5cf6;
+  --economic-recession: #dc2626;
+
+  /* Sécurité/Gouvernance (security_governance.html) */
+  --security-high: #ef4444;
+  --security-medium: #f59e0b;
+  --security-low: #10b981;
+  --security-neutral: #6b7280;
+
+  /* Démographie/Social (demographic_dashboard.html) */
+  --demographic-primary: #3b82f6;
+  --demographic-secondary: #8b5cf6;
+  --demographic-tertiary: #10b981;
+
+  /* Typographie */
+  --font-family-sans: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  --font-family-mono: 'Courier New', monospace;
+
+  /* Espacement */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 3rem;
+
+  /* Bordures */
+  --border-radius-sm: 0.25rem;
+  --border-radius-md: 0.5rem;
+  --border-radius-lg: 0.75rem;
+  --border-radius-xl: 1rem;
+
+  /* Ombres */
+  --shadow-mission: 0 4px 20px rgba(0, 0, 0, 0.5);
+  --shadow-mission-lg: 0 10px 30px rgba(0, 0, 0, 0.7);
+  --shadow-mission-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.5);
+
+  /* Animations */
+  --animation-pulse-glow: pulse-glow 2s ease-in-out infinite;
+  --animation-fade-in: fadeIn 0.5s ease-in;
+}
+
+/* ==========================================================================
+   CLASSES UTILITAIRES PERSONNALISÉES
+   ========================================================================== */
+
+/* En-têtes Mission Control */
+.mission-header {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.8) 100%);
+  height: 140px;
+  position: relative;
+  overflow: hidden;
+  border-bottom: 3px solid var(--mc-primary);
+  box-shadow: var(--shadow-mission);
+}
+
+/* Cartes de données */
+.data-card {
+  background: white;
+  border-radius: var(--border-radius-lg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e2e8f0;
+  padding: var(--spacing-lg);
+}
+
+.data-card.dark {
+  background: var(--mc-slate);
+  border-color: #374151;
+  color: white;
+}
+
+/* Boutons Mission Control */
+.btn-mission-primary {
+  background: var(--mc-primary);
+  color: white;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: var(--border-radius-md);
+  border: none;
+  font-weight: 500;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.btn-mission-primary:hover {
+  background: var(--mc-primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+.btn-mission-secondary {
+  background: var(--mc-slate);
+  color: white;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  border-radius: var(--border-radius-md);
+  border: 1px solid #374151;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.btn-mission-secondary:hover {
+  background: var(--mc-dark);
+  border-color: var(--mc-primary);
+}
+
+/* Indicateurs de statut */
+.status-indicator {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: var(--spacing-xs);
+}
+
+.status-active {
+  background: var(--sdr-success);
+  box-shadow: 0 0 8px var(--sdr-success);
+}
+
+.status-warning {
+  background: var(--sdr-warning);
+  box-shadow: 0 0 8px var(--sdr-warning);
+}
+
+.status-error {
+  background: var(--sdr-danger);
+  box-shadow: 0 0 8px var(--sdr-danger);
+}
+
+/* Utilitaires de texte */
+.text-mission-primary {
+  color: var(--mc-primary);
+}
+
+.text-sdr-primary {
+  color: var(--sdr-primary);
+}
+
+.text-economic-positive {
+  color: var(--economic-positive);
+}
+
+.text-economic-negative {
+  color: var(--economic-negative);
+}
+
+/* Utilitaires de fond */
+.bg-mission-gradient {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.8) 100%);
+}
+
+.bg-sdr-gradient {
+  background: linear-gradient(135deg, var(--sdr-bg-primary) 0%, var(--sdr-bg-secondary) 100%);
+}
+
+/* ==========================================================================
+   ANIMATIONS
+   ========================================================================== */
+
+@keyframes radar-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes slideUp {
+  0% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .mission-header {
+    height: 100px;
+  }
+
+  .data-card {
+    padding: var(--spacing-md);
+  }
+}
+
+/* ==========================================================================
+   UTILITAIRES DE TEXTE FORCÉ
+   ========================================================================== */
+.text-black-force {
+  color: #000000 !important;
+}
+
+.text-white-force {
+  color: #ffffff !important;
+}
+
+.text-contrast-high {
+  color: var(--mc-light) !important;
+}
+
+.text-contrast-low {
+  color: var(--mc-dark) !important;
+}
+
+/* ==========================================================================
+   SURRÉCHARGE DES COULEURS DE TEXTE GRAY TAILWIND
+   ========================================================================== */
+.text-gray-400 {
+  color: #6b7280 !important;
+}
+
+.text-gray-500 {
+  color: #4b5563 !important;
+}
+
+.text-gray-600 {
+  color: #1f2937 !important; /* Plus foncé pour meilleure lisibilité */
+}
+
+.text-gray-700 {
+  color: #111827 !important; /* Plus foncé pour meilleure lisibilité */
+}
+
+.text-gray-800 {
+  color: #000000 !important; /* Noir pur pour meilleure lisibilité */
+}
+
+.text-gray-900 {
+  color: #000000 !important; /* Noir pur */
+}
+
+/* Surcharge pour text-black (noir pur) */
+.text-black {
+  color: #000000 !important;
+}
+
+/* Surcharge pour text-muted (utilisé dans plusieurs templates) */
+.text-muted {
+  color: #6b7280 !important;
+}
+
+/* Amélioration de la lisibilité du contenu principal */
+.mission-content,
+.data-card,
+body {
+  color: #111827 !important; /* gray-800 foncé par défaut */
+}
+
+/* Forcer les modales et containers à avoir un texte foncé */
+.modal-content,
+#themeManagerContent,
+#feeds-list,
+.bg-white {
+  color: #111827;
+}
+
+/* ============================================
+   FLUX RSS - Styles spécifiques
+   ============================================ */
+.feed-card,
+.feed-card * {
+  opacity: 1;
+  --tw-text-opacity: 1;
+  --tw-bg-opacity: 1;
+}
+
+.feed-card {
+  background-color: #ffffff;
+  color: #000000;
+}
+
+.feed-name {
+  color: #000000;
+  font-weight: 600;
+}
+
+.feed-url {
+  color: #1f2937;
+}
+
+.feed-badge {
+  background-color: #e5e7eb;
+  color: #111827;
+}
+
+/* Forcer opacity 1 sur tous les containers de paramètres */
+#themeManagerContent,
+#themeManagerContent *,
+#feeds-list,
+#feeds-list * {
+  opacity: 1;
+  --tw-text-opacity: 1;
+}
+
+/* Assurer la visibilité des textes gris dans le contenu principal */
+.mission-content .text-gray-400,
+.data-card .text-gray-400,
+.mission-content .text-gray-500,
+.data-card .text-gray-500 {
+  color: #4b5563; /* gray-600 */
+}

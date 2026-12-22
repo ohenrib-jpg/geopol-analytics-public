@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard SDR - Le Bruit des Ondes | GEOPOL</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #3d5afe;
+            --secondary-color: #2d3561;
+            --bg-dark: #0a0e27;
+            --bg-card: #1e2749;
+            --text-light: #e0e0e0;
+            --text-muted: #b0b0b0;
+            --success-color: #4caf50;
+            --warning-color: #ff9800;
+            --danger-color: #f44336;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a237e 0%, #0d47a1 100%);
+            padding: 20px 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header p {
+            margin: 5px 0 0 0;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.95rem;
+        }
+
+        .dashboard-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--secondary-color);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .dashboard-card h5 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, rgba(61, 90, 254, 0.1) 100%);
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .stat-card.success { border-left-color: var(--success-color); }
+        .stat-card.warning { border-left-color: var(--warning-color); }
+        .stat-card.danger { border-left-color: var(--danger-color); }
+
+        .stat-card .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .zone-widget {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 1px solid var(--secondary-color);
+            transition: all 0.3s ease;
+        }
+
+        .zone-widget:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .zone-widget.active { border-left: 4px solid var(--success-color); }
+        .zone-widget.inactive { border-left: 4px solid var(--danger-color); }
+
+        .zone-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .zone-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .zone-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .zone-status.online {
+            background: rgba(76, 175, 80, 0.2);
+            color: var(--success-color);
+        }
+
+        .zone-status.offline {
+            background: rgba(244, 67, 54, 0.2);
+            color: var(--danger-color);
+        }
+
+        .zone-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .zone-stat {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+        }
+
+        .zone-stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .zone-stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .frequency-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .frequency-item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid var(--primary-color);
+        }
+
+        .frequency-item.inactive {
+            border-left-color: var(--text-muted);
+            opacity: 0.6;
+        }
+
+        .frequency-khz {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .frequency-name {
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        .frequency-category {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            background: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid var(--secondary-color) !important;
+            color: var(--text-light) !important;
+            border-radius: 8px;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color) !important;
+            box-shadow: 0 0 0 2px rgba(61, 90, 254, 0.25);
+        }
+
+        .form-control option {
+            background: var(--bg-dark);
+            color: var(--text-light);
+        }
+
+        .btn {
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: #3347d4;
+            transform: translateY(-1px);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--secondary-color); border-radius: 3px; }
+
+        .nav-tabs {
+            border-bottom: 1px solid var(--secondary-color);
+        }
+
+        .nav-tabs .nav-link {
+            color: var(--text-muted);
+            border: none;
+            padding: 10px 20px;
+        }
+
+        .nav-tabs .nav-link:hover {
+            color: var(--text-light);
+            border: none;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            background: transparent;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .alert-custom {
+            background: rgba(33, 150, 243, 0.1);
+            border-left: 4px solid #2196f3;
+            color: #64b5f6;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .availability-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .availability-bar .fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .availability-bar .fill.high { background: var(--success-color); }
+        .availability-bar .fill.medium { background: var(--warning-color); }
+        .availability-bar .fill.low { background: var(--danger-color); }
+
+        .btn-sm-icon {
+            padding: 4px 8px;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="fas fa-chart-line"></i> Dashboard SDR</h1>
+                <p>Le Bruit des Ondes - Surveillance des récepteurs SDR mondiaux</p>
+                <small id="celery-scan-status" style="font-size:0.75rem;opacity:0.7">
+                    Chargement scan Celery…
+                </small>
+            </div>
+            <div>
+                <button class="btn btn-outline-light me-2" onclick="window.location.href='/sdr/global'">
+                    <i class="fas fa-globe"></i> Carte globale
+                </button>
+                <button class="btn btn-primary" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt"></i> Actualiser
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container-fluid">
+        <!-- Stats Row -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalStations">0</div>
+                    <div class="stat-label">Total stations</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card success">
+                    <div class="stat-value" id="activeStations">0</div>
+                    <div class="stat-label">Stations en ligne</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card danger">
+                    <div class="stat-value" id="inactiveStations">0</div>
+                    <div class="stat-label">Stations hors ligne</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card warning">
+                    <div class="stat-value" id="availabilityRate">0%</div>
+                    <div class="stat-label">Disponibilité</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="row">
+            <!-- Left Column - Zones -->
+            <div class="col-lg-8">
+                <div class="dashboard-card">
+                    <h5><i class="fas fa-globe-americas"></i> Zones géographiques</h5>
+                    <div class="row" id="zonesContainer">
+                        <div class="col-12 text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Chargement...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="dashboard-card">
+                            <h5><i class="fas fa-chart-pie"></i> Distribution par zone</h5>
+                            <div class="chart-container">
+                                <canvas id="zoneDistributionChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="dashboard-card">
+                            <h5><i class="fas fa-chart-pie"></i> Distribution des statuts</h5>
+                            <div class="chart-container">
+                                <canvas id="statusDistributionChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="col-lg-4">
+                <!-- Frequency Management -->
+                <div class="dashboard-card">
+                    <h5><i class="fas fa-broadcast-tower"></i> Fréquences surveillées</h5>
+                    
+                    <ul class="nav nav-tabs mb-3" id="frequencyTabs">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#listTab">
+                                <i class="fas fa-list"></i> Liste
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#addTab">
+                                <i class="fas fa-plus"></i> Ajouter
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <div class="tab-pane fade show active" id="listTab">
+                            <div class="frequency-list" id="frequencyList">
+                                <div class="text-center py-4">
+                                    <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="addTab">
+                            <form id="addFrequencyForm">
+                                <div class="mb-3">
+                                    <label class="form-label">Fréquence (kHz) *</label>
+                                    <input type="number" step="0.1" class="form-control" id="freqKhz" required placeholder="Ex: 7150">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Nom</label>
+                                    <input type="text" class="form-control" id="freqName" placeholder="Ex: Amateur 40m">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Catégorie</label>
+                                    <select class="form-control" id="freqCategory">
+                                        <option value="custom">Personnalisé</option>
+                                        <option value="amateur">Radio Amateur</option>
+                                        <option value="broadcast">Broadcast</option>
+                                        <option value="aviation">Aviation</option>
+                                        <option value="marine">Marine</option>
+                                        <option value="military">Militaire</option>
+                                        <option value="weather">Météo</option>
+                                        <option value="cb">CB Radio</option>
+                                    </select>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label">Fréq. Min (MHz)</label>
+                                        <input type="number" step="0.001" class="form-control" id="freqMin" placeholder="Ex: 7.0">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">Fréq. Max (MHz)</label>
+                                        <input type="number" step="0.001" class="form-control" id="freqMax" placeholder="Ex: 7.3">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Description</label>
+                                    <textarea class="form-control" id="freqDescription" rows="2" placeholder="Description optionnelle"></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-plus"></i> Ajouter la fréquence
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alerts -->
+                <div class="dashboard-card">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Alertes récentes</h5>
+                    <div id="alertsContainer">
+                        <div class="text-center py-3">
+                            <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let zoneDistributionChart = null;
+        let statusDistributionChart = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboardSummary();
+            loadFrequencies();
+        });
+
+        function refreshDashboard() {
+            loadDashboardSummary();
+            loadFrequencies();
+        }
+
+        async function loadDashboardSummary() {
+            try {
+                const response = await fetch('/api/v1/sdr/dashboard/summary');
+                const data = await response.json();
+
+                if (data.success) {
+                    const global = data.data.global;
+                    document.getElementById('totalStations').textContent = global.total_stations || 0;
+                    document.getElementById('activeStations').textContent = global.total_active || 0;
+                    document.getElementById('inactiveStations').textContent = global.total_inactive || 0;
+                    document.getElementById('availabilityRate').textContent =
+                        ((global.availability_rate || 0) * 100).toFixed(1) + '%';
+
+                    updateZones(data.data.zones);
+                    updateAlerts(data.data.alerts);
+                    loadCharts();
+
+                    // Afficher le statut du dernier scan Celery
+                    const cs = data.celery_scan;
+                    const statusEl = document.getElementById('celery-scan-status');
+                    if (cs && cs.timestamp) {
+                        const ageMin = cs.age_seconds != null ? Math.round(cs.age_seconds / 60) : '?';
+                        const freqs  = cs.real_count || 0;
+                        const cal    = cs.channel_calibration;
+                        const calStr = cal && cal.active
+                            ? ` · calibration HF active (${cs.channel_calibration.stations_calibrated || 0} stations)`
+                            : ' · calibration inactive';
+                        const color  = ageMin <= 15 ? '#64f0c8' : ageMin <= 30 ? '#f0c864' : '#ff5f63';
+                        statusEl.innerHTML = `<span style="color:${color}">⬤</span> Dernier scan Celery : il y a <b>${ageMin} min</b> — <b>${freqs}</b> fréquence(s) active(s)${calStr}`;
+                    } else {
+                        statusEl.innerHTML = '<span style="color:#ff5f63">⬤</span> Aucun scan Celery récent (Redis vide — vérifier geopol-worker)';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        function updateZones(zones) {
+            const container = document.getElementById('zonesContainer');
+            container.innerHTML = '';
+
+            for (const [zoneName, zoneData] of Object.entries(zones)) {
+                const availabilityRate = (zoneData.availability_rate * 100).toFixed(1);
+                const availabilityClass = availabilityRate >= 80 ? 'high' : (availabilityRate >= 50 ? 'medium' : 'low');
+                const statusClass = zoneData.status === 'active' ? 'online' : 'offline';
+                const statusText = zoneData.status === 'active' ? 'Actif' : 'Inactif';
+
+                const zoneHtml = `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="zone-widget ${zoneData.status}">
+                            <div class="zone-header">
+                                <span class="zone-name">${zoneData.name}</span>
+                                <span class="zone-status ${statusClass}">${statusText}</span>
+                            </div>
+                            <div class="zone-stats">
+                                <div class="zone-stat">
+                                    <div class="zone-stat-value">${zoneData.total}</div>
+                                    <div class="zone-stat-label">Total</div>
+                                </div>
+                                <div class="zone-stat">
+                                    <div class="zone-stat-value text-success">${zoneData.active}</div>
+                                    <div class="zone-stat-label">En ligne</div>
+                                </div>
+                                <div class="zone-stat">
+                                    <div class="zone-stat-value text-danger">${zoneData.inactive}</div>
+                                    <div class="zone-stat-label">Hors ligne</div>
+                                </div>
+                            </div>
+                            <div class="availability-bar">
+                                <div class="fill ${availabilityClass}" style="width: ${availabilityRate}%"></div>
+                            </div>
+                            <small class="text-muted mt-2 d-block">Disponibilité: ${availabilityRate}%</small>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += zoneHtml;
+            }
+        }
+
+        function updateAlerts(alerts) {
+            const container = document.getElementById('alertsContainer');
+            
+            if (!alerts || alerts.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-3"><i class="fas fa-check-circle text-success"></i> Aucune alerte</div>';
+                return;
+            }
+
+            container.innerHTML = alerts.map(alert => `
+                <div class="alert-custom mb-2">
+                    <div class="d-flex justify-content-between">
+                        <strong><i class="fas fa-exclamation-triangle text-warning"></i> ${alert.level}</strong>
+                        <small class="text-muted">${alert.timestamp || ''}</small>
+                    </div>
+                    <div>${alert.message}</div>
+                    <small class="text-muted">${alert.description || ''}</small>
+                </div>
+            `).join('');
+        }
+
+        async function loadCharts() {
+            try {
+                const zoneResponse = await fetch('/api/v1/sdr/dashboard/charts/zone-distribution');
+                const zoneData = await zoneResponse.json();
+                
+                if (zoneData.success) {
+                    updateZoneDistributionChart(zoneData.data);
+                }
+
+                const statusResponse = await fetch('/api/v1/sdr/dashboard/charts/status-distribution');
+                const statusData = await statusResponse.json();
+                
+                if (statusData.success) {
+                    updateStatusDistributionChart(statusData.data);
+                }
+            } catch (error) {
+                console.error('Error loading charts:', error);
+            }
+        }
+
+        function updateZoneDistributionChart(data) {
+            const ctx = document.getElementById('zoneDistributionChart').getContext('2d');
+            
+            if (zoneDistributionChart) {
+                zoneDistributionChart.destroy();
+            }
+
+            zoneDistributionChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.values,
+                        backgroundColor: ['#3d5afe', '#4caf50', '#ff9800', '#f44336', '#9c27b0', '#00bcd4', '#795548']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#b0b0b0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateStatusDistributionChart(data) {
+            const ctx = document.getElementById('statusDistributionChart').getContext('2d');
+            
+            if (statusDistributionChart) {
+                statusDistributionChart.destroy();
+            }
+
+            statusDistributionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.values,
+                        backgroundColor: data.colors || ['#4caf50', '#f44336']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#b0b0b0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadFrequencies() {
+            try {
+                const response = await fetch('/api/v1/sdr/dashboard/frequencies');
+                const data = await response.json();
+
+                if (data.success) {
+                    updateFrequencyList(data.frequencies);
+                }
+            } catch (error) {
+                console.error('Error loading frequencies:', error);
+            }
+        }
+
+        function updateFrequencyList(frequencies) {
+            const container = document.getElementById('frequencyList');
+            
+            if (!frequencies || frequencies.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted py-3">Aucune fréquence configurée</div>';
+                return;
+            }
+
+            container.innerHTML = frequencies.map(freq => `
+                <div class="frequency-item ${freq.is_active ? '' : 'inactive'}">
+                    <div class="frequency-info">
+                        <span class="frequency-khz">${freq.khz} kHz</span>
+                        <span class="frequency-name">${freq.name || ''}</span>
+                        <span class="frequency-category">[${freq.category}]</span>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm-icon btn-outline-light me-1" onclick="toggleFrequency(${freq.id})" title="${freq.is_active ? 'Désactiver' : 'Activer'}">
+                            <i class="fas fa-${freq.is_active ? 'toggle-on' : 'toggle-off'}"></i>
+                        </button>
+                        <button class="btn btn-sm-icon btn-outline-danger" onclick="deleteFrequency(${freq.id})" title="Supprimer">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('addFrequencyForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const frequencyData = {
+                khz: parseFloat(document.getElementById('freqKhz').value),
+                name: document.getElementById('freqName').value || `Fréquence ${document.getElementById('freqKhz').value} kHz`,
+                category: document.getElementById('freqCategory').value,
+                min_freq: document.getElementById('freqMin').value ? parseFloat(document.getElementById('freqMin').value) : null,
+                max_freq: document.getElementById('freqMax').value ? parseFloat(document.getElementById('freqMax').value) : null,
+                description: document.getElementById('freqDescription').value
+            };
+
+            try {
+                const response = await fetch('/api/v1/sdr/dashboard/frequencies', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(frequencyData)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert(result.message);
+                    document.getElementById('addFrequencyForm').reset();
+                    loadFrequencies();
+                    // Switch to list tab
+                    document.querySelector('button[data-bs-target="#listTab"]').click();
+                } else {
+                    alert('Erreur: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error adding frequency:', error);
+                alert('Erreur lors de l\'ajout de la fréquence');
+            }
+        });
+
+        async function toggleFrequency(frequencyId) {
+            try {
+                const response = await fetch(`/api/v1/sdr/dashboard/frequencies/toggle/${frequencyId}`, {
+                    method: 'POST'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    loadFrequencies();
+                } else {
+                    alert('Erreur: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error toggling frequency:', error);
+            }
+        }
+
+        async function deleteFrequency(frequencyId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cette fréquence?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/v1/sdr/dashboard/frequencies/${frequencyId}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    loadFrequencies();
+                } else {
+                    alert('Erreur: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error deleting frequency:', error);
+            }
+        }
+    </script>
+</body>
+</html>

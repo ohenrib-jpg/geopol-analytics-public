@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Archiviste V4 - Recherche Historique Multi-sources</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Archiviste CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/archiviste_v4.css') }}">
+    <style>
+        body { background: #f8fafc; font-family: 'Inter', system-ui, sans-serif; }
+        .archiviste-gradient { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- HEADER -->
+    <header class="archiviste-gradient text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-5">
+            <div class="flex flex-wrap items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold flex items-center gap-2">
+                        <i class="fas fa-book-open"></i> Archiviste V4
+                    </h1>
+                    <p class="text-slate-300 text-sm mt-1">Recherche historique multi-sources avec memoire resiliente</p>
+                </div>
+                <div class="flex items-center gap-3 mt-3 md:mt-0">
+                    <a href="/dashboard" class="text-sm text-slate-300 hover:text-white transition">
+                        <i class="fas fa-arrow-left mr-1"></i> Retour Dashboard
+                    </a>
+                    <button id="memoryStatsBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm transition">
+                        <i class="fas fa-brain mr-1"></i> Memoire
+                    </button>
+                    <button id="sourcesStatusBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-sm transition">
+                        <i class="fas fa-satellite-dish mr-1"></i> Sources
+                    </button>
+                </div>
+            </div>
+            <!-- Sources badges -->
+            <div id="sourcesBadges" class="flex flex-wrap gap-2 mt-3"></div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl mx-auto px-4 py-6">
+
+        <!-- FORMULAIRE DE RECHERCHE -->
+        <form id="researchForm" class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+            <h2 class="text-lg font-semibold text-slate-800 mb-4">
+                <i class="fas fa-search text-indigo-500 mr-2"></i> Recherche historique
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Periode -->
+                <div>
+                    <label for="periodSelect" class="block text-sm font-medium text-slate-700 mb-1">Periode historique</label>
+                    <select id="periodSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <option value="">-- Choisir une periode --</option>
+                    </select>
+                    <p id="periodDescription" class="text-xs text-slate-500 mt-1"></p>
+                </div>
+                <!-- Theme -->
+                <div>
+                    <label for="themeSelect" class="block text-sm font-medium text-slate-700 mb-1">Theme geopolitique</label>
+                    <select id="themeSelect" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" required>
+                        <option value="">-- Choisir un theme --</option>
+                    </select>
+                    <div id="themeKeywords" class="mt-1"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Mots-cles personnalises -->
+                <div>
+                    <label for="customKeywords" class="block text-sm font-medium text-slate-700 mb-1">Mots-cles supplementaires</label>
+                    <input type="text" id="customKeywords" placeholder="ex: alliance, traite, crise" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <!-- Max resultats -->
+                <div>
+                    <label for="maxResults" class="block text-sm font-medium text-slate-700 mb-1">Nombre max de resultats</label>
+                    <select id="maxResults" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="20">20</option>
+                        <option value="50" selected>50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Resume de la selection -->
+            <div id="selectionSummary" class="bg-slate-50 rounded-lg p-3 mb-4 text-sm">
+                <p class="text-gray-400 italic">Aucune selection</p>
+            </div>
+
+            <!-- Panneau suggestions (cache par defaut) -->
+            <div id="suggestionsPanel" class="hidden bg-indigo-50 border border-indigo-200 rounded-lg p-4 mb-4">
+                <div class="flex items-center justify-between mb-2">
+                    <h6 class="text-sm font-semibold text-indigo-800">
+                        <i class="fas fa-lightbulb text-yellow-500 mr-1"></i> Suggestions de la memoire
+                    </h6>
+                    <span id="suggestionConfidence" class="text-xs text-indigo-600"></span>
+                </div>
+                <div class="mb-2">
+                    <span class="text-xs text-slate-500">Patterns:</span>
+                    <div id="suggestedPatterns" class="flex flex-wrap gap-1 mt-1"></div>
+                </div>
+                <div class="mb-2">
+                    <span class="text-xs text-slate-500">Mots-cles suggeres (cliquer pour ajouter):</span>
+                    <div id="suggestedKeywords" class="flex flex-wrap gap-1 mt-1"></div>
+                </div>
+                <div>
+                    <span class="text-xs text-slate-500">Marqueurs temporels:</span>
+                    <div id="temporalMarkers" class="flex flex-wrap gap-1 mt-1"></div>
+                </div>
+            </div>
+
+            <!-- Indicateurs hidden pour le JS -->
+            <span id="selectedPeriod" class="hidden"></span>
+            <span id="selectedTheme" class="hidden"></span>
+
+            <button id="researchBtn" type="submit" disabled class="w-full md:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-medium rounded-lg transition">
+                <i class="fas fa-search mr-2"></i> Lancer la recherche resiliente
+            </button>
+        </form>
+
+        <!-- LOADING INDICATOR -->
+        <div id="loadingIndicator" style="display:none;" class="mb-6">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+                <p id="loadingMessage" class="text-slate-600 font-medium">Chargement...</p>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 mt-4 max-w-md mx-auto">
+                    <div id="progressBar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOADING OVERLAY (pour bloquer les interactions pendant la recherche) -->
+        <div id="loadingOverlay" class="hidden fixed inset-0 bg-black bg-opacity-30 z-40 flex items-center justify-center">
+            <div class="bg-white rounded-xl p-6 shadow-2xl text-center max-w-sm">
+                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600 mx-auto mb-3"></div>
+                <p class="text-slate-700 font-medium">Analyse en cours...</p>
+                <p class="text-slate-400 text-xs mt-1">Interrogation des archives historiques</p>
+            </div>
+        </div>
+
+        <!-- ETAT VIDE (avant recherche) -->
+        <div id="emptyState" class="bg-white rounded-xl shadow-sm border border-slate-200 p-10 text-center mb-6">
+            <i class="fas fa-archive text-6xl text-slate-300 mb-4"></i>
+            <h3 class="text-lg font-semibold text-slate-600 mb-2">Aucune recherche en cours</h3>
+            <p class="text-slate-400 text-sm max-w-md mx-auto">
+                Selectionnez une periode historique et un theme geopolitique, puis lancez la recherche resiliente pour explorer les archives.
+            </p>
+        </div>
+
+        <!-- SECTION RESULTATS (cachee par defaut) -->
+        <div id="resultsSection" style="display:none;">
+            <!-- Metadata de resilience -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-6">
+                <h3 class="text-sm font-semibold text-slate-700 mb-3">
+                    <i class="fas fa-shield-alt text-green-500 mr-1"></i> Analyse de resilience
+                </h3>
+                <div id="resilienceMetadata"></div>
+            </div>
+
+            <!-- Enrichissement RAG (masque par defaut) -->
+            <div id="ragEnrichmentSection" style="display:none;" class="bg-indigo-50 rounded-xl border border-indigo-200 p-5 mb-6">
+                <h3 class="text-sm font-semibold text-indigo-700 mb-3">
+                    <i class="fas fa-brain text-indigo-500 mr-1"></i> Memoire historique (FAISS)
+                    <span class="text-xs font-normal text-indigo-500 ml-2">Documents similaires indexes</span>
+                </h3>
+                <div id="ragEnrichmentList" class="space-y-2"></div>
+            </div>
+
+            <!-- Carte + Timeline -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+                    <h3 class="text-sm font-semibold text-slate-700 mb-3">
+                        <i class="fas fa-map-marked-alt text-blue-500 mr-1"></i> Carte des sources
+                    </h3>
+                    <div id="resultsMap" style="height: 350px; border-radius: 8px;"></div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+                    <h3 class="text-sm font-semibold text-slate-700 mb-3">
+                        <i class="fas fa-chart-line text-purple-500 mr-1"></i> Timeline temporelle
+                    </h3>
+                    <canvas id="timelineChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Liste des resultats -->
+            <div class="mb-6">
+                <h3 class="text-sm font-semibold text-slate-700 mb-3">
+                    <i class="fas fa-list text-orange-500 mr-1"></i> Articles trouves
+                </h3>
+                <div id="resultsList"></div>
+            </div>
+        </div>
+
+        <!-- Lien comparaison -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 text-center">
+            <h3 class="text-sm font-semibold text-slate-700 mb-2">
+                <i class="fas fa-balance-scale text-teal-500 mr-1"></i> Comparaison de periodes
+            </h3>
+            <p class="text-sm text-slate-500 mb-3">Comparez l'evolution d'un theme entre deux periodes historiques.</p>
+            <a href="{{ url_for('archiviste_v4_frontend.compare') }}" class="inline-flex items-center px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg transition">
+                <i class="fas fa-balance-scale mr-2"></i> Acceder a la comparaison
+            </a>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="max-w-7xl mx-auto px-4 py-6 text-center">
+        <p id="serviceStatus" class="text-sm text-slate-400">Verification du service...</p>
+    </footer>
+
+    <!-- MODAL: Statistiques memoire -->
+    <div id="memoryStatsModal" class="hidden fixed inset-0 z-50 items-center justify-center">
+        <div class="fixed inset-0 bg-black bg-opacity-50" onclick="this.parentElement.classList.add('hidden');this.parentElement.classList.remove('flex')"></div>
+        <div class="relative bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 p-6 z-10">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    <i class="fas fa-brain text-purple-500 mr-2"></i> Statistiques memoire
+                </h3>
+                <button data-dismiss="modal" class="text-slate-400 hover:text-slate-600 text-xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="memoryStatsContent">
+                <p class="text-slate-400">Chargement...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Status des sources -->
+    <div id="sourcesStatusModal" class="hidden fixed inset-0 z-50 items-center justify-center">
+        <div class="fixed inset-0 bg-black bg-opacity-50" onclick="this.parentElement.classList.add('hidden');this.parentElement.classList.remove('flex')"></div>
+        <div class="relative bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 p-6 z-10">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-slate-800">
+                    <i class="fas fa-satellite-dish text-blue-500 mr-2"></i> Status des sources
+                </h3>
+                <button data-dismiss="sources-modal" class="text-slate-400 hover:text-slate-600 text-xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="sourcesStatusContent">
+                <p class="text-slate-400">Chargement...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Archiviste V4 JS -->
+    <script src="{{ url_for('static', filename='js/archiviste_v4.js') }}" defer></script>
+</body>
+</html>

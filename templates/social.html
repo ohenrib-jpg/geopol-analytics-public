@@ -1,0 +1,448 @@
+{% extends 'base_emma.html' %}
+{% block title %}Veille Sociale — EMMA Intelligence{% endblock %}
+
+{% block head %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+<style>
+/* ── Base module ── */
+.module-page{padding:8px 10px;height:calc(100vh - 44px - 24px);display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.module-page-header{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.module-page-header h1{font-family:var(--mono);font-size:13px;letter-spacing:.18em;color:var(--accent);margin:0}
+.mod-desc{font-size:10px;color:var(--dim);margin-left:auto}
+
+/* ── Onglets ── */
+.social-tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);flex-shrink:0}
+.social-tab-btn{background:none;border:none;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--dim);padding:7px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.social-tab-btn:hover{color:var(--text)}
+.social-tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-content{flex:1;overflow-y:auto;display:none;padding-top:8px}
+.tab-content.active{display:block}
+
+/* ── KPI cards ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px;margin-bottom:8px}
+.kpi-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:8px 10px;text-align:center}
+.kpi-val{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--accent);line-height:1.2}
+.kpi-val.pos{color:#64f0c8}.kpi-val.neg{color:#ff5f63}.kpi-val.neu{color:var(--dim)}
+.kpi-lbl{font-size:8px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-top:3px}
+.kpi-sub{font-size:9px;color:var(--dim);font-family:var(--mono);margin-top:1px}
+
+/* ── Facteur Z gauge ── */
+.fz-gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:10px 0 6px}
+.fz-arc-svg{overflow:visible}
+.fz-arc-bg{fill:none;stroke:rgba(255,255,255,.06);stroke-width:12;stroke-linecap:round}
+.fz-arc-fill{fill:none;stroke:#64f0c8;stroke-width:12;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:220;transition:stroke-dashoffset .6s ease,stroke .4s}
+.fz-needle{position:absolute;bottom:50%;left:50%;width:2px;height:45%;background:rgba(255,255,255,.7);transform-origin:bottom center;transform:rotate(-90deg);transition:transform .5s ease;border-radius:1px}
+.fz-center{position:relative;display:flex;justify-content:center;align-items:flex-end}
+.fz-value-big{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--accent);line-height:1}
+.fz-badge{display:inline-block;font-size:9px;font-family:var(--mono);letter-spacing:.08em;padding:2px 8px;border-radius:3px;text-transform:uppercase;margin-top:4px}
+.fz-consensus{background:rgba(34,197,94,.15);color:#22c55e}
+.fz-low{background:rgba(245,158,11,.15);color:#f59e0b}
+.fz-medium{background:rgba(249,115,22,.15);color:#f97316}
+.fz-high{background:rgba(239,68,68,.15);color:#ef4444}
+.fz-severe{background:rgba(185,28,28,.15);color:#b91c1c}
+.fz-critical{background:rgba(124,58,237,.2);color:#7c3aed}
+
+/* ── Post cards ── */
+.post-card{padding:7px 0;border-bottom:1px solid var(--border)}
+.post-card:last-child{border-bottom:none}
+.sentiment-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.sentiment-dot.positive{background:#64f0c8}
+.sentiment-dot.negative{background:#ff5f63}
+.sentiment-dot.neutral,.sentiment-dot.neutral_positive,.sentiment-dot.neutral_negative{background:var(--dim)}
+
+/* ── Source badges ── */
+.src-badge{display:inline-flex;align-items:center;gap:3px;font-size:8px;font-family:var(--mono);padding:1px 5px;border-radius:2px;letter-spacing:.04em}
+.src-bluesky{background:rgba(68,204,255,.12);color:#44ccff}
+.src-reddit{background:rgba(249,115,22,.12);color:#f97316}
+.src-youtube{background:rgba(239,68,68,.12);color:#ef4444}
+.src-nitter{background:rgba(100,240,200,.12);color:#64f0c8}
+.src-telegram{background:rgba(0,136,204,.12);color:#0088cc}
+.src-vkontakte{background:rgba(70,128,194,.12);color:#4680C2}
+.src-gab{background:rgba(33,207,122,.12);color:#21cf7a}
+.src-weibo{background:rgba(230,22,45,.12);color:#E6162D}
+
+/* ── Filtres posts ── */
+.filter-bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.filter-pill{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:3px;font-family:var(--mono);font-size:9px;color:var(--dim);padding:3px 8px;cursor:pointer;transition:all .15s}
+.filter-pill:hover,.filter-pill.active{border-color:var(--accent);color:var(--accent);background:rgba(100,240,200,.08)}
+
+/* ── Status connecteurs ── */
+.status-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.status-dot.online{background:#64f0c8;box-shadow:0 0 4px #64f0c8}
+.status-dot.offline{background:var(--dim)}
+
+/* ── Compare bars ── */
+.compare-bar-wrap{height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden}
+.compare-bar-fill{height:100%;border-radius:2px;transition:width .4s}
+
+/* ── Modal Facteur Z ── */
+.fz-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:900;align-items:center;justify-content:center}
+.fz-modal.active{display:flex}
+.fz-modal-box{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:20px;max-width:600px;width:92%;max-height:88vh;overflow-y:auto}
+
+/* ── Misc ── */
+.hidden{display:none!important}
+.toast-container{position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem}
+
+/* ── Compat Tailwind (social-aggregator.js génère du HTML avec classes Tailwind) ── */
+.flex{display:flex}.flex-1{flex:1}.flex-wrap{flex-wrap:wrap}.flex-col{flex-direction:column}
+.items-center{align-items:center}.items-start{align-items:flex-start}.justify-between{justify-content:space-between}
+.gap-1{gap:4px}.gap-2{gap:8px}.gap-3{gap:12px}
+.min-w-0{min-width:0}.ml-auto{margin-left:auto}.mr-0\.5{margin-right:2px}.mr-2{margin-right:8px}
+.mb-1{margin-bottom:4px}.mb-3{margin-bottom:12px}.mb-4{margin-bottom:16px}
+.py-2{padding-top:8px;padding-bottom:8px}.py-4{padding-top:16px;padding-bottom:16px}
+.py-6{padding-top:24px;padding-bottom:24px}.py-12{padding-top:48px;padding-bottom:48px}
+.px-2{padding-left:8px;padding-right:8px}.px-3{padding-left:12px;padding-right:12px}
+.p-3{padding:12px}.p-4{padding:16px}.p-5{padding:20px}
+.grid{display:grid}.grid-cols-3{grid-template-columns:repeat(3,1fr)}
+.text-xs{font-size:10px;line-height:1.4}.text-sm{font-size:12px;line-height:1.5}
+.text-lg{font-size:18px}.text-3xl{font-size:24px}
+.font-bold,.font-black{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}
+.text-center{text-align:center}.text-right{text-align:right}.leading-snug{line-height:1.375}
+.rounded-lg{border-radius:6px}.rounded-xl{border-radius:10px}.rounded-full{border-radius:9999px}
+.block{display:block}.transition{transition:all .15s}
+.border{border:1px solid var(--border)}.border-2{border:2px solid var(--border)}
+.shadow-sm{box-shadow:0 1px 4px rgba(0,0,0,.3)}
+/* Couleurs lumineuses → thème sombre */
+.bg-white{background:var(--panel)!important}
+.border-gray-100{border-color:var(--border)!important}
+.text-gray-800,.text-gray-700{color:var(--text)}
+.text-gray-600{color:var(--dim)}
+.text-gray-400{color:rgba(255,255,255,.35)}
+.text-blue-400,.hover\:text-blue-600:hover{color:var(--accent)}
+.hover\:bg-gray-50:hover{background:rgba(255,255,255,.04)}
+.inline-flex{display:inline-flex}
+/* Tailles icônes avatar */
+.w-9{width:36px}.h-9{height:36px}
+.py-1{padding-top:4px;padding-bottom:4px}.py-2\.5{padding-top:10px;padding-bottom:10px}.px-4{padding-left:16px;padding-right:16px}
+/* Couleurs icônes sources */
+.text-blue-600{color:#3b82f6}.text-orange-500{color:#f97316}
+.text-red-600{color:#ef4444}.text-gray-500{color:rgba(255,255,255,.4)}
+.text-white{color:#fff}
+/* Badges actif/inactif */
+.bg-green-50{background:rgba(34,197,94,.12)}.text-green-700{color:#4ade80}
+.bg-gray-100,.bg-gray-50{background:rgba(255,255,255,.06)}
+/* Toasts */
+.bg-green-600{background:#16a34a}.bg-red-600{background:#dc2626}.bg-blue-600{background:#2563eb}
+.shadow-lg{box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.whitespace-nowrap{white-space:nowrap}.shrink-0{flex-shrink:0}
+.leading-relaxed{line-height:1.625}
+.text-xl{font-size:20px}.text-green-600{color:#22c55e}
+.text-gray-500{color:rgba(255,255,255,.38)}
+.mt-1{margin-top:4px}.mt-2{margin-top:8px}.mb-2{margin-bottom:8px}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="module-page">
+
+  <!-- En-tête -->
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1 data-i18n="social.title">VEILLE SOCIALE</h1>
+    <div style="display:flex;gap:7px;align-items:center;margin-left:10px">
+      <select id="days-filter" class="emma-select" style="font-size:9px;padding:3px 6px" onchange="SocialDashboard.loadStats().then(()=>SocialDashboard.renderDashboard())">
+        <option value="3" data-i18n="social.days_3">3 jours</option>
+        <option value="7" selected data-i18n="social.days_7">7 jours</option>
+        <option value="14" data-i18n="social.days_14">14 jours</option>
+      </select>
+      <button id="btn-refresh-all" class="btn-emma" style="font-size:10px;padding:4px 12px" onclick="SocialDashboard.collectAll()" data-i18n-html="social.refresh">
+        <i class="fas fa-sync-alt" style="margin-right:4px"></i>Actualiser
+      </button>
+    </div>
+    <div class="mod-desc">
+      <a href="/osome" style="color:var(--accent2);font-size:10px" data-i18n="social.link_osome">→ Réseau OSoME</a>
+    </div>
+  </div>
+
+  <!-- Onglets -->
+  <div class="social-tabs">
+    <button class="social-tab-btn active" data-tab="dashboard" onclick="SocialDashboard.showTab('dashboard')" data-i18n="social.tab_dashboard">TABLEAU DE BORD</button>
+    <button class="social-tab-btn" data-tab="posts" onclick="SocialDashboard.showTab('posts')">POSTS <span id="posts-badge" class="badge badge-info" style="margin-left:3px">—</span></button>
+    <button class="social-tab-btn" data-tab="comparaison" onclick="SocialDashboard.showTab('comparaison')" data-i18n="social.tab_factorz">FACTEUR Z</button>
+    <button class="social-tab-btn" data-tab="sources" onclick="SocialDashboard.showTab('sources')" data-i18n="social.tab_sources">SOURCES</button>
+  </div>
+
+  <!-- ═══ TAB DASHBOARD ═══ -->
+  <div class="tab-content active" id="tab-dashboard">
+    <div id="dashboard-loading" style="text-align:center;padding:20px;color:var(--dim);font-family:var(--mono);font-size:11px">
+      <span class="spinner"></span> <span data-i18n="common.loading">Chargement…</span>
+    </div>
+    <div id="dashboard-content" class="hidden">
+
+      <!-- KPIs + Gauge Facteur Z -->
+      <div style="display:grid;grid-template-columns:1fr 160px;gap:8px;margin-bottom:10px">
+        <div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-val" id="kpi-total">—</div>
+              <div class="kpi-lbl" data-i18n="social.kpi_total">Posts total</div>
+              <div class="kpi-sub" id="kpi-period" data-i18n="social.kpi_period_7d">7 derniers jours</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-val pos" id="kpi-positive">—</div>
+              <div class="kpi-lbl" data-i18n="social.kpi_positive">Positifs</div>
+              <div class="kpi-sub" id="kpi-pos-pct">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-val neg" id="kpi-negative">—</div>
+              <div class="kpi-lbl" data-i18n="social.kpi_negative">Négatifs</div>
+              <div class="kpi-sub" id="kpi-neg-pct">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-val neu" id="kpi-neutral">—</div>
+              <div class="kpi-lbl" data-i18n="social.kpi_neutral">Neutres</div>
+              <div class="kpi-sub" id="kpi-neu-pct">—</div>
+            </div>
+          </div>
+
+          <!-- Statut connecteurs -->
+          <div style="display:flex;gap:14px;font-size:9px;font-family:var(--mono);color:var(--dim);margin-bottom:4px">
+            <span id="status-mastodon"><span class="status-dot offline"></span> Mastodon</span>
+            <span id="status-reddit"><span class="status-dot offline"></span> Reddit</span>
+            <span id="status-youtube"><span class="status-dot offline"></span> YouTube</span>
+            <span style="margin-left:auto;color:var(--dim)">Facteur Z actuel : <span id="kpi-factorz" style="color:var(--accent)">—</span></span>
+          </div>
+        </div>
+
+        <!-- Gauge Facteur Z -->
+        <div class="glass-panel" style="display:flex;flex-direction:column;align-items:center;padding:10px;cursor:pointer" onclick="SocialDashboard.showFzModal()" title="Cliquer pour le détail Facteur Z">
+          <div style="font-family:var(--mono);font-size:8px;letter-spacing:.12em;color:var(--dim);margin-bottom:4px" data-i18n="social.fz_gauge_label">FACTEUR Z</div>
+          <div class="fz-gauge-wrap">
+            <div class="fz-center" style="width:100px;height:60px">
+              <svg class="fz-arc-svg" viewBox="0 0 100 55" width="100" height="55">
+                <path class="fz-arc-bg" d="M10,50 A40,40 0 0,1 90,50"/>
+                <path class="fz-arc-fill" id="fz-arc-fill" d="M10,50 A40,40 0 0,1 90,50"/>
+              </svg>
+              <div id="fz-needle" class="fz-needle" style="position:absolute;width:2px;height:38px;background:rgba(255,255,255,.7);bottom:2px;left:calc(50% - 1px);transform-origin:bottom;transform:rotate(-90deg);transition:transform .5s;border-radius:1px"></div>
+            </div>
+            <div id="fz-value-big" class="fz-value-big" style="margin-top:-4px">0.00</div>
+            <div id="fz-delta" style="font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:1px;min-height:13px"></div>
+            <div id="fz-badge" class="fz-badge fz-consensus">Consensus</div>
+          </div>
+          <div style="font-size:8px;color:var(--dim);margin-top:6px;text-align:center;line-height:1.4">Tension<br>RSS vs Réseaux</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="glass-panel" style="padding:10px">
+          <h3 style="font-size:9px" data-i18n="social.chart_sentiment_dist">SENTIMENT — DISTRIBUTION</h3>
+          <div style="position:relative;height:140px"><canvas id="chart-sentiment-donut"></canvas></div>
+          <div id="donut-legend" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:8px;font-family:var(--mono)"></div>
+        </div>
+        <div class="glass-panel" style="padding:10px">
+          <h3 style="font-size:9px" data-i18n="social.chart_daily">ACTIVITÉ QUOTIDIENNE</h3>
+          <div style="position:relative;height:140px"><canvas id="chart-daily"></canvas></div>
+        </div>
+        <div class="glass-panel" style="padding:10px">
+          <h3 style="font-size:9px" data-i18n="social.chart_sentiment_evo">ÉVOLUTION SENTIMENT (7j)</h3>
+          <div style="position:relative;height:120px"><canvas id="chart-sentiment-timeline"></canvas></div>
+        </div>
+        <div class="glass-panel" style="padding:10px">
+          <h3 style="font-size:9px" data-i18n="social.chart_fz_history">FACTEUR Z — HISTORIQUE</h3>
+          <div style="position:relative;height:120px"><canvas id="chart-factorz"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Breakdown sources (après les graphiques) -->
+      <div class="glass-panel" style="padding:10px">
+        <h3 style="font-size:9px;margin-bottom:6px" data-i18n="social.source_breakdown">RÉPARTITION PAR SOURCE</h3>
+        <div id="source-breakdown" style="display:flex;flex-direction:column;gap:5px"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ TAB POSTS ═══ -->
+  <div class="tab-content" id="tab-posts">
+    <div class="filter-bar">
+      <button id="filter-all"      class="filter-pill active" onclick="SocialDashboard.filterPosts('all')" data-i18n="social.filter_all">Tous</button>
+      <button id="filter-positive" class="filter-pill" onclick="SocialDashboard.filterPosts('positive')" data-i18n="social.filter_positive">Positifs</button>
+      <button id="filter-negative" class="filter-pill" onclick="SocialDashboard.filterPosts('negative')" data-i18n="social.filter_negative">Négatifs</button>
+      <button id="filter-neutral"  class="filter-pill" onclick="SocialDashboard.filterPosts('neutral')" data-i18n="social.filter_neutral">Neutres</button>
+      <span style="width:1px;background:var(--border);margin:0 4px"></span>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('mastodon')"><i class="fab fa-mastodon" style="margin-right:3px"></i>Mastodon</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('bluesky')"><i class="fas fa-cloud" style="margin-right:3px"></i>Bluesky</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('reddit')"><i class="fab fa-reddit" style="margin-right:3px"></i>Reddit</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('youtube')"><i class="fab fa-youtube" style="margin-right:3px"></i>YouTube</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('nitter')"><i class="fab fa-twitter" style="margin-right:3px"></i>X/Nitter</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('telegram')"><i class="fab fa-telegram" style="margin-right:3px"></i>Telegram</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('vkontakte')"><i class="fab fa-vk" style="margin-right:3px"></i>VK</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('hackernews')"><i class="fab fa-hacker-news" style="margin-right:3px"></i>HN</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('gab')"><i class="fas fa-frog" style="margin-right:3px"></i>Gab</button>
+      <button class="filter-pill" onclick="SocialDashboard.filterPosts('weibo')"><i class="fab fa-weibo" style="margin-right:3px"></i>Weibo</button>
+    </div>
+    <div id="posts-loading" class="hidden" style="text-align:center;padding:12px;color:var(--dim);font-family:var(--mono);font-size:10px">
+      <span class="spinner"></span> <span data-i18n="social.collecting">Collecte en cours…</span>
+    </div>
+    <div id="posts-list">
+      <div class="empty-state"><span class="spinner"></span></div>
+    </div>
+    <div id="posts-more" class="hidden" style="text-align:center;margin-top:10px">
+      <button class="btn-emma" style="font-size:10px;padding:5px 16px" onclick="SocialDashboard.loadMorePosts()" data-i18n="social.load_more">Charger plus</button>
+    </div>
+  </div>
+
+  <!-- ═══ TAB COMPARAISON / FACTEUR Z ═══ -->
+  <div class="tab-content" id="tab-comparaison">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <select id="compare-days" class="emma-select" style="font-size:9px;padding:3px 6px">
+        <option value="3" data-i18n="social.days_3">3 jours</option>
+        <option value="7" selected data-i18n="social.days_7">7 jours</option>
+        <option value="14" data-i18n="social.days_14">14 jours</option>
+      </select>
+      <button class="btn-emma" style="font-size:10px;padding:4px 14px" onclick="SocialDashboard.runComparison()" data-i18n-html="social.analyze_now">
+        <i class="fas fa-calculator" style="margin-right:4px"></i>Analyser maintenant
+      </button>
+      <div id="comparison-loading" class="hidden" style="font-size:10px;color:var(--dim);font-family:var(--mono)">
+        <span class="spinner"></span> <span data-i18n="social.computing">Calcul en cours…</span>
+      </div>
+    </div>
+    <div id="comparison-last" style="margin-bottom:10px"></div>
+    <div id="comparison-history-list">
+      <div class="empty-state" style="font-size:10px" data-i18n="social.no_analysis">Aucune analyse — cliquez sur "Analyser maintenant"</div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB SOURCES ═══ -->
+  <div class="tab-content" id="tab-sources">
+    <div id="sources-list" style="display:flex;flex-direction:column;gap:8px">
+      <div class="empty-state"><span class="spinner"></span></div>
+    </div>
+  </div>
+
+</div><!-- /.module-page -->
+
+<!-- Modal Facteur Z -->
+<div id="fz-modal" class="fz-modal">
+  <div class="fz-modal-box" style="max-width:580px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h3 style="font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--accent);margin:0" data-i18n="social.fz_methodology_title">FACTEUR Z v3.2 — MÉTHODOLOGIE</h3>
+      <button onclick="SocialDashboard.closeFzModal()" style="background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer">✕</button>
+    </div>
+    <div style="font-size:11px;color:var(--text);line-height:1.7">
+
+      <!-- Définition -->
+      <p style="margin-bottom:10px;color:var(--dim)">Le <strong style="color:var(--accent)">Facteur Z</strong> est un indice empirique de <em>pression informationnelle latente</em> — il quantifie la dissonance entre le sentiment des médias traditionnels (flux RSS) et celui de l'opinion populaire (réseaux sociaux). Développé spécifiquement pour GEOPOL Analytics, il intègre huit corrections de robustesse statistique.</p>
+
+      <!-- Pipeline de calcul -->
+      <div style="font-family:var(--mono);font-size:10px;margin-bottom:12px">
+        <div style="color:var(--accent);letter-spacing:.1em;margin-bottom:6px;font-size:9px">── PIPELINE DE CALCUL (5 étapes) ──</div>
+
+        <div style="display:flex;flex-direction:column;gap:7px">
+
+          <div style="background:rgba(100,240,200,.05);border-left:2px solid rgba(100,240,200,.3);padding:6px 10px;border-radius:0 4px 4px 0">
+            <div style="color:var(--accent);margin-bottom:2px">① Divergence instantanée D(t,i)</div>
+            <div style="color:#8ab8b0">D(t,i) = tanh( S<sub>RSS</sub>(t) − S<sub>Social</sub>(t + lag<sub>6h</sub>) )</div>
+            <div style="color:var(--dim);font-size:9px;margin-top:2px">Scores de sentiment RoBERTa normalisés ∈ [−1, +1]. Lag de 6h : délai empirique de réponse sociale au discours médiatique. Lissage Savitzky-Golay (fenêtre 5 pts, degré 2) avant calcul.</div>
+          </div>
+
+          <div style="background:rgba(100,240,200,.05);border-left:2px solid rgba(100,240,200,.3);padding:6px 10px;border-radius:0 4px 4px 0">
+            <div style="color:var(--accent);margin-bottom:2px">② Poids composite w(i)</div>
+            <div style="color:#8ab8b0">w(i) = w<sub>émotion</sub> × w<sub>viralité</sub> × w<sub>bootstrap</sub></div>
+            <div style="color:var(--dim);font-size:9px;margin-top:2px">
+              <strong style="color:#aad4c8">w<sub>émotion</sub></strong> : colère ×1.5 · peur ×1.3 · dégoût ×1.2 · tristesse ×1.1 · joie ×0.7 · confiance ×0.8 — amplificateurs/atténuateurs de tension.<br>
+              <strong style="color:#aad4c8">w<sub>viralité</sub></strong> : min(N<sub>posts</sub> / 10, 2.0) — volume social normalisé, borné à ×2.<br>
+              <strong style="color:#aad4c8">w<sub>bootstrap</sub></strong> : ×1.5 si IC<sub>95%</sub> (N=1000) exclut zéro, ×1.0 sinon — validité statistique.
+            </div>
+          </div>
+
+          <div style="background:rgba(100,240,200,.05);border-left:2px solid rgba(100,240,200,.3);padding:6px 10px;border-radius:0 4px 4px 0">
+            <div style="color:var(--accent);margin-bottom:2px">③ Dissonance segmentaire Δ(Sₖ)</div>
+            <div style="color:#8ab8b0">Δ(Sₖ) = mean( D(t,i) × w(i) ) × ln(1 + N)</div>
+            <div style="color:var(--dim);font-size:9px;margin-top:2px">Les événements clivants (hystérésis ±0.3, délai min. 6h) segmentent la fenêtre temporelle. La moyenne pondérée évite l'inflation par fenêtre longue ; ln(1+N) capture l'effet de <em>pression persistante</em> sans explosion linéaire. Crédibilité sociale : 1 − score_manipulation × 0.5 (bots/reposts/coordination), borné [0.5, 1.0].</div>
+          </div>
+
+          <div style="background:rgba(100,240,200,.05);border-left:2px solid rgba(100,240,200,.3);padding:6px 10px;border-radius:0 4px 4px 0">
+            <div style="color:var(--accent);margin-bottom:2px">④ Saturation et modulation événementielle</div>
+            <div style="color:#8ab8b0">Z<sub>sat</sub> = signe(Δ̄) × (θ<sub>sat</sub> + (|Δ̄| − θ<sub>sat</sub>) × 0.85)  si |Δ̄| &gt; θ<sub>sat</sub></div>
+            <div style="color:#8ab8b0">Z<sub>final</sub> = Z<sub>sat</sub> × (1 + 0.3 × E<sub>négatifs</sub>/E<sub>total</sub>)</div>
+            <div style="color:var(--dim);font-size:9px;margin-top:2px">Saturation à 85% au-delà du seuil θ<sub>sat</sub> : évite l'emballement sur événements extrêmes. Les événements négatifs amplifient (×max+30%), les positifs atténuent (×max−20%).</div>
+          </div>
+
+          <div style="background:rgba(100,240,200,.05);border-left:2px solid rgba(100,240,200,.3);padding:6px 10px;border-radius:0 4px 4px 0">
+            <div style="color:var(--accent);margin-bottom:2px">⑤ Score de confiance C ∈ [0, 1]</div>
+            <div style="color:#8ab8b0">C = 0.20 × f(N<sub>div</sub>) + 0.30 × taux_sig + 0.25 × cohérence + 0.25 × f(volume)</div>
+            <div style="color:var(--dim);font-size:9px;margin-top:2px">4 composantes : densité de divergences (↑ données = ↑ confiance), ratio de significativité bootstrap, cohérence inter-segments, volume social moyen. Seuils : très-haut ≥0.8, haut ≥0.6, moyen ≥0.4, faible ≥0.2.</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Variation inter-séances -->
+      <div style="font-family:var(--mono);font-size:10px;margin-bottom:8px">
+        <div style="color:var(--accent);letter-spacing:.1em;margin-bottom:4px;font-size:9px">── BADGE DE VARIATION (ΔZ) ──</div>
+        <div style="background:rgba(100,240,200,.05);border-left:2px solid rgba(100,240,200,.3);padding:6px 10px;border-radius:0 4px 4px 0">
+          <div style="color:var(--dim);font-size:9px">Le badge de variation affiche le delta entre la séance actuelle et la précédente : <span style="color:#ef4444;font-weight:600">▲ +N.NN</span> (tension montante) ou <span style="color:#22c55e;font-weight:600">▼ −N.NN</span> (tension en baisse). Un delta plat sur plusieurs séances peut signaler un problème de pipeline plutôt qu'une stabilité réelle.</div>
+        </div>
+      </div>
+
+      <!-- Barème -->
+      <div style="font-family:var(--mono);font-size:10px;margin-bottom:4px;color:var(--accent);letter-spacing:.1em;font-size:9px">── ÉCHELLE D'INTERPRÉTATION v3.2 ──</div>
+      <div style="display:flex;flex-direction:column;gap:4px;font-size:10px">
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="fz-badge fz-consensus" style="min-width:80px;text-align:center">Consensus</span>
+          <span style="color:var(--accent);min-width:60px">Z &lt; 1.0</span>
+          <span style="color:var(--dim)">Bruit de fond — convergence narrative médias/opinion</span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="fz-badge fz-low" style="min-width:80px;text-align:center">Divergence</span>
+          <span style="color:#f59e0b;min-width:60px">Z ∈ [1, 3)</span>
+          <span style="color:var(--dim)">Écarts normaux inter-plateformes, à surveiller</span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="fz-badge fz-medium" style="min-width:80px;text-align:center">Dissonance</span>
+          <span style="color:#f97316;min-width:60px">Z ∈ [3, 6)</span>
+          <span style="color:var(--dim)">Polarisation notable — possible bulle informationnelle</span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="fz-badge fz-high" style="min-width:80px;text-align:center">Préoccupant</span>
+          <span style="color:#ef4444;min-width:60px">Z ∈ [6, 9.5)</span>
+          <span style="color:var(--dim)">Fracture narrative — manipulation potentielle ou crise</span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="fz-badge fz-severe" style="min-width:80px;text-align:center">Grave</span>
+          <span style="color:#b91c1c;min-width:60px">Z ∈ [9.5, 12.5)</span>
+          <span style="color:var(--dim)">Clivage social profond et persistant</span>
+        </div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="fz-badge fz-critical" style="min-width:80px;text-align:center">Critique</span>
+          <span style="color:#7c3aed;min-width:60px">Z ≥ 12.5</span>
+          <span style="color:var(--dim)">Rupture narrative majeure — conflit armé / désinformation de masse</span>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;font-size:9px;color:var(--dim);font-family:var(--mono);border-top:1px solid var(--border);padding-top:8px">
+        Direction : Z &gt; 0 = médias plus positifs que l'opinion (amplification narrative) · Z &lt; 0 = médias plus négatifs (atténuation). Recalibrage périodique sur corpus labellisé prévu (v4).
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/social-aggregator.js') }}?v=2"></script>
+<script>
+// Adapter showTab pour le thème EMMA (hidden class au lieu de classList)
+const _origShowTab = SocialDashboard.showTab.bind(SocialDashboard);
+SocialDashboard.showTab = function(name) {
+  document.querySelectorAll('.tab-content').forEach(el => {
+    el.style.display = 'none';
+    el.classList.remove('active');
+  });
+  document.querySelectorAll('.social-tab-btn').forEach(b => b.classList.remove('active'));
+  const tab = document.getElementById('tab-' + name);
+  if (tab) { tab.style.display = 'block'; tab.classList.add('active'); }
+  const btn = document.querySelector(`[data-tab="${name}"]`);
+  if (btn) btn.classList.add('active');
+};
+
+// Initialisation
+document.addEventListener('DOMContentLoaded', () => {
+  SocialDashboard.init();
+});
+</script>
+{% endblock %}

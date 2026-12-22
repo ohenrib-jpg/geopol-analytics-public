@@ -1,0 +1,257 @@
+{% extends 'base_emma.html' %}
+{% block title %}Paramètres — EMMA Intelligence{% endblock %}
+
+{% block body %}
+<div class="module-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1>PARAMÈTRES</h1>
+    <div class="mod-desc">Configuration de la plateforme EMMA</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:900px">
+
+    <!-- Flux RSS -->
+    <section class="glass-panel">
+      <h3>FLUX RSS <span class="panel-action" onclick="loadFeeds()">↺</span></h3>
+      <div style="margin-bottom:8px;display:flex;gap:6px">
+        <input id="feed-url-input" type="text" placeholder="https://…/rss" class="emma-select" style="flex:1;font-size:10px">
+        <button class="btn-emma" style="font-size:10px;padding:4px 10px" onclick="addFeed()">✚ AJOUTER</button>
+      </div>
+      <div id="feeds-list">
+        <div class="empty-state"><span class="spinner"></span></div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px">
+        <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="updateAllFeeds()">⬇ METTRE À JOUR TOUS</button>
+        <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="resetFeeds()">⌫ RESET</button>
+      </div>
+    </section>
+
+    <!-- Thèmes -->
+    <section class="glass-panel">
+      <h3>THÈMES <span class="panel-action" onclick="loadThemes()">↺</span></h3>
+      <div style="margin-bottom:8px;display:flex;gap:6px">
+        <input id="theme-name-input" type="text" placeholder="Nom du thème…" class="emma-select" style="flex:1;font-size:10px">
+        <button class="btn-emma" style="font-size:10px;padding:4px 10px" onclick="createTheme()">✚ CRÉER</button>
+      </div>
+      <div id="themes-list">
+        <div class="empty-state"><span class="spinner"></span></div>
+      </div>
+    </section>
+
+    <!-- Cache & Performance -->
+    <section class="glass-panel">
+      <h3>CACHE &amp; PERFORMANCE</h3>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px">
+          <span class="dim">Articles en cache</span>
+          <span id="cache-articles-count" class="mono">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px">
+          <span class="dim">Index RAG (docs)</span>
+          <span id="cache-rag-count" class="mono">—</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+          <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="clearCache('articles')">⌫ Cache Articles</button>
+          <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="clearCache('rag')">⌫ Cache RAG</button>
+          <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="clearCache('all')">⌫ Tout vider</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sources API -->
+    <section class="glass-panel">
+      <h3>SOURCES API <span class="panel-action" onclick="loadApiStatus()">↺</span></h3>
+      <div id="api-status-list">
+        <div class="empty-state"><span class="spinner"></span></div>
+      </div>
+    </section>
+
+    <!-- Alertes & Notifications -->
+    <section class="glass-panel" style="grid-column:1/-1">
+      <h3>ALERTES &amp; NOTIFICATIONS</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:11px">
+        <div>
+          <div class="dim" style="font-size:9px;letter-spacing:.1em;margin-bottom:4px">TELEGRAM</div>
+          <div id="tg-status" class="mono">Vérification…</div>
+        </div>
+        <div>
+          <div class="dim" style="font-size:9px;letter-spacing:.1em;margin-bottom:4px">DISCORD</div>
+          <div id="dc-status" class="mono">Vérification…</div>
+        </div>
+        <div>
+          <div class="dim" style="font-size:9px;letter-spacing:.1em;margin-bottom:4px">OMEGA SWEEP</div>
+          <div id="omega-sweep-status" class="mono">—</div>
+          <button class="btn-emma" style="font-size:9px;padding:2px 8px;margin-top:4px" onclick="triggerOmegaSweep()">⟳ BALAYER</button>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Flux RSS ──────────────────────────────────────────────────
+function loadFeeds() {
+  fetch('/api/feeds')
+    .then(r => r.json())
+    .then(data => {
+      const feeds = data.feeds || data || [];
+      const el = document.getElementById('feeds-list');
+      if (!feeds.length) {
+        el.innerHTML = '<div class="empty-state">Aucun flux enregistré</div>';
+        return;
+      }
+      el.innerHTML = feeds.slice(0,15).map(f => {
+        const ok = f.active !== false;
+        return `<div style="display:flex;align-items:center;gap:5px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:10px">
+          <span class="${ok?'dot-ok':'dot-err'}" style="flex-shrink:0"></span>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono);color:var(--dim)">${escHtml(f.name||f.url||'—')}</span>
+          <span class="dim" style="font-size:8px;flex-shrink:0">${escHtml(f.category||'')}</span>
+          <button onclick="deleteFeed(${f.id})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:10px;padding:0 2px;flex-shrink:0">✕</button>
+        </div>`;
+      }).join('');
+    })
+    .catch(() => {
+      document.getElementById('feeds-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+function addFeed() {
+  const url = document.getElementById('feed-url-input').value.trim();
+  if (!url) return;
+  fetch('/api/feeds', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ url, active: true })
+  }).then(r => r.json()).then(() => {
+    document.getElementById('feed-url-input').value = '';
+    loadFeeds();
+  }).catch(() => alert('Erreur lors de l\'ajout du flux.'));
+}
+
+function deleteFeed(id) {
+  if (!confirm('Supprimer ce flux ?')) return;
+  fetch('/api/feeds/' + id, { method: 'DELETE' })
+    .then(() => loadFeeds())
+    .catch(() => alert('Erreur lors de la suppression.'));
+}
+
+function updateAllFeeds() {
+  fetch('/api/update-feeds', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => alert(`Mise à jour : ${d.updated || d.count || '?'} flux traités.`))
+    .catch(() => alert('Erreur lors de la mise à jour.'));
+}
+
+function resetFeeds() {
+  if (!confirm('Remettre les flux à leur état initial ?')) return;
+  fetch('/api/feeds/reset', { method: 'POST' })
+    .then(() => loadFeeds())
+    .catch(() => alert('Erreur lors du reset.'));
+}
+
+// ── Thèmes ───────────────────────────────────────────────────
+function loadThemes() {
+  fetch('/api/themes')
+    .then(r => r.json())
+    .then(data => {
+      const themes = data.themes || data || [];
+      const el = document.getElementById('themes-list');
+      if (!themes.length) {
+        el.innerHTML = '<div class="empty-state">Aucun thème</div>';
+        return;
+      }
+      el.innerHTML = themes.slice(0,12).map(t =>
+        `<div style="display:flex;align-items:center;gap:5px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:10px">
+          <span class="dot-ok" style="flex-shrink:0"></span>
+          <span style="flex:1;font-family:var(--mono)">${escHtml(t.name||t.label||t.id||'—')}</span>
+          <span class="dim" style="font-size:8px">${t.articles_count??''}</span>
+        </div>`
+      ).join('');
+    })
+    .catch(() => {
+      document.getElementById('themes-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+function createTheme() {
+  const nom = document.getElementById('theme-name-input').value.trim();
+  if (!nom) return;
+  const id = nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').slice(0, 30);
+  fetch('/api/themes', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ id, name: nom, keywords: [] })
+  }).then(r => r.json()).then(d => {
+    if (d.error) { alert('Erreur : ' + d.error); return; }
+    document.getElementById('theme-name-input').value = '';
+    loadThemes();
+  }).catch(() => alert('Erreur lors de la création du thème.'));
+}
+
+// ── Cache ────────────────────────────────────────────────────
+function clearCache(type) {
+  const endpoints = {
+    articles: '/api/articles/cache/clear',
+    rag: '/api/rag/cache/clear',
+    all: '/api/cache/invalidate'
+  };
+  const url = endpoints[type] || '/api/cache/invalidate';
+  fetch(url, { method: 'POST' })
+    .then(r => r.json())
+    .then(d => alert(d.message || 'Cache vidé.'))
+    .catch(() => alert('Cache vidé.'));
+}
+
+// ── Sources API ──────────────────────────────────────────────
+function loadApiStatus() {
+  fetch('/api/monitoring/sources')
+    .then(r => r.json())
+    .then(data => {
+      const sources = data.sources || [];
+      const el = document.getElementById('api-status-list');
+      el.innerHTML = sources.slice(0,12).map(s => {
+        const ok = s.status === 'ok';
+        return `<div style="display:flex;align-items:center;gap:5px;padding:2px 0;font-size:10px">
+          <span class="${ok?'dot-ok':s.status==='warn'?'dot-warn':'dot-err'}" style="flex-shrink:0"></span>
+          <span style="flex:1;font-family:var(--mono)">${escHtml(s.name||'—')}</span>
+          <span class="dim" style="font-size:9px">${escHtml(s.detail||s.status||'')}</span>
+        </div>`;
+      }).join('') || '<div class="empty-state">Aucune source</div>';
+    })
+    .catch(() => {
+      document.getElementById('api-status-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+// ── Alertes ──────────────────────────────────────────────────
+function loadAlertStatus() {
+  fetch('/api/omega/current')
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('omega-sweep-status').textContent = d.direction || 'STABLE';
+    }).catch(() => {});
+}
+
+function triggerOmegaSweep() {
+  fetch('/api/omega/sweep', { method: 'POST' })
+    .then(() => { loadAlertStatus(); })
+    .catch(() => {});
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+
+// Init
+loadFeeds();
+loadThemes();
+loadApiStatus();
+loadAlertStatus();
+</script>
+{% endblock %}

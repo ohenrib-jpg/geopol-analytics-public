@@ -1,0 +1,197 @@
+{% extends 'base_emma.html' %}
+{% block title %}Mon compte — GEOPOL Analytics{% endblock %}
+
+{% block head %}
+<style>
+#account-page { max-width: 980px; }
+#account-page [hidden] { display: none !important; }   /* .acc-grid / .acc-field fixent un display qui l'emporterait sur l'attribut hidden */
+.acc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 12px; align-items: start; }
+.acc-wide { grid-column: 1 / -1; }
+.acc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+.acc-row span:first-child { color: var(--dim); }
+.acc-field { display: block; margin: 8px 0 0; font-size: 11px; color: var(--dim); }
+.acc-input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 7px 10px; font-size: 12px; color: #ddd;
+             background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.14); border-radius: 5px; font-family: inherit; }
+.acc-input:focus-visible, .acc-check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.acc-check { display: flex; gap: 9px; align-items: flex-start; font-size: 12px; color: #ccc; margin: 8px 0; cursor: pointer; }
+.acc-check input { margin-top: 2px; accent-color: #64f0c8; width: 15px; height: 15px; flex-shrink: 0; }
+.acc-msg { font-size: 11px; margin-top: 8px; min-height: 1.2em; line-height: 1.5; }
+.acc-msg.ok { color: var(--safe, #64f0c8); }
+.acc-msg.err { color: var(--danger, #ff5f63); }
+.acc-msg.warn { color: var(--warn, #f0a500); }
+.acc-hint { font-size: 11px; line-height: 1.6; color: var(--dim); margin: 0 0 8px; }
+.acc-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; background: rgba(255,255,255,.03);
+            border: 1px solid rgba(255,255,255,.08); border-radius: 7px; padding: 9px 12px; margin-bottom: 7px; }
+.acc-item .t { font-size: 11px; color: #ccc; }
+.acc-item .d { font-size: 10px; color: #aaa; margin-top: 2px; }
+.acc-item .m { font-size: 10px; color: var(--dim); margin-top: 2px; }
+.acc-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.acc-mini { background: none; border: 1px solid currentColor; border-radius: 4px; font-size: 10px; padding: 3px 8px; cursor: pointer; font-family: inherit; }
+.acc-mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.acc-danger { border-color: rgba(255,95,99,.35); }
+.acc-danger h3 { color: #ff5f63; }
+.btn-danger-solid { background: rgba(255,95,99,.15); border: 1px solid rgba(255,95,99,.5); color: #ff8a8d; }
+.btn-danger-solid:disabled { opacity: .4; cursor: not-allowed; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+a.btn-emma { text-decoration: none; display: inline-block; }
+#acc-visitor { text-align: center; padding: 28px 18px; }
+@media (max-width: 560px) { .acc-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="module-page" id="account-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1 data-i18n="account.title">MON COMPTE</h1>
+    <div class="mod-desc" data-i18n="account.desc">Profil, notifications, alertes, données</div>
+  </div>
+
+  <!-- Visiteur : invitation, jamais de redirection -->
+  <section class="glass-panel" id="acc-visitor" hidden>
+    <h3 data-i18n="account.visitor_title" style="margin-bottom:10px">Connectez-vous pour accéder à votre compte</h3>
+    <p class="acc-hint" style="max-width:560px;margin:0 auto 14px" data-i18n="account.visitor_text">Un compte est gratuit.</p>
+    <button type="button" class="btn-emma" id="acc-visitor-login" data-i18n="account.visitor_login">Se connecter</button>
+  </section>
+
+  <div id="acc-loading" class="acc-hint" role="status" data-i18n="account.loading">Chargement…</div>
+
+  <div class="acc-grid" id="acc-content" hidden>
+
+    <!-- 1. Profil -->
+    <section class="glass-panel" aria-labelledby="acc-h-profile">
+      <h3 id="acc-h-profile" data-i18n="account.profile_title">PROFIL</h3>
+      <div class="acc-row"><span data-i18n="account.email_label">Adresse e-mail</span><span id="acc-email">—</span></div>
+      <div class="acc-row"><span data-i18n="account.email_status_label">Confirmation de l'adresse</span><span id="acc-verified">—</span></div>
+      <div id="acc-verify-box" hidden>
+        <p class="acc-hint" style="margin-top:8px" data-i18n="account.verify_hint">Tant que votre adresse n'est pas confirmée, aucune alerte ni aucun rapport ne vous est envoyé.</p>
+        <button type="button" class="acc-mini" style="color:var(--accent)" id="acc-verify-resend" data-i18n="account.verify_resend">Renvoyer le message</button>
+        <div class="acc-msg" id="acc-verify-msg" role="status" aria-live="polite"></div>
+      </div>
+      <div class="acc-row"><span data-i18n="account.created_label">Compte créé le</span><span id="acc-created">—</span></div>
+      <div class="acc-row"><span data-i18n="account.role_label">Type de compte</span><span id="acc-role">—</span></div>
+      <p class="acc-hint" style="margin-top:8px" data-i18n="account.lang_hint">La langue de l'interface se choisit en haut de page.</p>
+    </section>
+
+    <!-- 2. Mot de passe -->
+    <section class="glass-panel" aria-labelledby="acc-h-password">
+      <h3 id="acc-h-password" data-i18n="account.password_title">CHANGER LE MOT DE PASSE</h3>
+      <form id="acc-password-form" autocomplete="off" novalidate>
+        <label class="acc-field"><span data-i18n="account.password_current">Mot de passe actuel</span>
+          <input class="acc-input" type="password" id="acc-pw-current" autocomplete="current-password" maxlength="200"></label>
+        <label class="acc-field"><span data-i18n="account.password_new">Nouveau mot de passe (8 caractères minimum)</span>
+          <input class="acc-input" type="password" id="acc-pw-new" autocomplete="new-password" maxlength="200"></label>
+        <label class="acc-field"><span data-i18n="account.password_confirm">Confirmer le nouveau mot de passe</span>
+          <input class="acc-input" type="password" id="acc-pw-confirm" autocomplete="new-password" maxlength="200"></label>
+        <button type="submit" class="btn-emma" style="margin-top:10px" id="acc-pw-submit" data-i18n="account.password_submit">Changer le mot de passe</button>
+        <div class="acc-msg" id="acc-pw-msg" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <!-- 2b. Adresse e-mail -->
+    <section class="glass-panel" aria-labelledby="acc-h-email">
+      <h3 id="acc-h-email" data-i18n="account.email_change_title">CHANGER D'ADRESSE E-MAIL</h3>
+      <form id="acc-email-form" autocomplete="off" novalidate>
+        <label class="acc-field"><span data-i18n="account.email_change_new">Nouvelle adresse e-mail</span>
+          <input class="acc-input" type="email" id="acc-email-new" autocomplete="email" maxlength="254"></label>
+        <label class="acc-field"><span data-i18n="account.password_current">Mot de passe actuel</span>
+          <input class="acc-input" type="password" id="acc-email-pw" autocomplete="current-password" maxlength="200"></label>
+        <button type="submit" class="btn-emma" style="margin-top:10px" id="acc-email-submit" data-i18n="account.email_change_submit">Envoyer le lien de confirmation</button>
+        <div class="acc-msg" id="acc-email-msg" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <!-- 3. Notifications -->
+    <section class="glass-panel" aria-labelledby="acc-h-notify">
+      <h3 id="acc-h-notify" data-i18n="account.notify_title">NOTIFICATIONS PAR E-MAIL</h3>
+      <label class="acc-check"><input type="checkbox" id="acc-sub-alerts"><span data-i18n="alerts.sub_alerts">Recevoir les alertes par email</span></label>
+      <label class="acc-check"><input type="checkbox" id="acc-sub-weekly"><span data-i18n="alerts.sub_weekly">Recevoir le rapport quotidien de veille</span></label>
+      <p class="acc-hint" data-i18n="account.notify_hint">Un seul réglage pour toutes vos alertes.</p>
+      <p class="acc-hint" id="acc-notify-unverified" style="color:var(--warn,#f0a500)" hidden data-i18n="account.notify_unverified">Adresse non confirmée : ces envois sont suspendus jusqu'à confirmation.</p>
+      <div class="acc-msg" id="acc-prefs-msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- 4. Alertes -->
+    <section class="glass-panel acc-wide" aria-labelledby="acc-h-alerts">
+      <h3 id="acc-h-alerts"><span data-i18n="account.alerts_title">MES ALERTES</span>
+        <span id="acc-alerts-count" class="mono dim" style="font-size:10px;margin-left:8px"></span></h3>
+      <div class="acc-grid">
+        <div>
+          <div id="acc-alerts-list" role="list"></div>
+          <div class="acc-msg" id="acc-alerts-msg" role="status" aria-live="polite"></div>
+        </div>
+        <div>
+          <form id="acc-alert-form" novalidate>
+            <div class="acc-hint" style="letter-spacing:.08em" data-i18n="account.alert_new">NOUVELLE ALERTE</div>
+            <label class="acc-field"><span class="sr-only" data-i18n="alerts.type_select">Type</span>
+              <select class="acc-input" id="acc-alert-type">
+                <option value="" data-i18n="alerts.type_select">— Choisir un type —</option>
+                <option value="keyword_rss" data-i18n="alerts.type_keyword">Mot-clé dans les flux RSS</option>
+                <option value="zone_conflict" data-i18n="alerts.type_zone">Activité sur une zone géopolitique</option>
+              </select></label>
+            <label class="acc-field" id="acc-alert-value-row" hidden><span class="sr-only" id="acc-alert-value-label"></span>
+              <input class="acc-input" type="text" id="acc-alert-value" maxlength="80"></label>
+            <label class="acc-field" id="acc-alert-min-row" hidden><span data-i18n="alerts.keyword_trigger">Déclencher si ≥</span>
+              <input class="acc-input" type="number" id="acc-alert-min" min="1" max="999" value="3" style="width:90px;display:inline-block">
+              <span data-i18n="alerts.keyword_articles">articles en 24 h</span></label>
+            <button type="submit" class="btn-emma" style="margin-top:10px" data-i18n="alerts.add_btn">+ AJOUTER CETTE ALERTE</button>
+          </form>
+          <div style="margin-top:16px">
+            <div class="acc-hint" style="letter-spacing:.08em" data-i18n="alerts.eco_title">ALERTES ÉCONOMIQUES</div>
+            <div id="acc-eco-list" role="list"></div>
+            <a href="/economic/alerts" id="acc-eco-link" class="mono accent" style="font-size:11px;text-decoration:none" data-i18n="alerts.eco_create">Créer une alerte économique →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Profils de carte -->
+    <section class="glass-panel acc-wide" aria-labelledby="acc-h-profiles">
+      <h3 id="acc-h-profiles" data-i18n="account.profiles_title">MES PROFILS DE CARTE</h3>
+      <div id="acc-profiles-list" role="list"></div>
+      <div class="acc-msg" id="acc-profiles-msg" role="status" aria-live="polite"></div>
+      <a href="/map" class="mono accent" style="font-size:11px;text-decoration:none" data-i18n="account.profile_open_map">Ouvrir la carte</a>
+    </section>
+
+    <!-- 6. Mes données -->
+    <section class="glass-panel" aria-labelledby="acc-h-data">
+      <h3 id="acc-h-data" data-i18n="account.data_title">MES DONNÉES</h3>
+      <p class="acc-hint" data-i18n="account.data_text">Vous pouvez télécharger toutes les données de votre compte.</p>
+      <button type="button" class="btn-emma" id="acc-export" data-i18n="account.export_btn">Télécharger mes données (JSON)</button>
+      <div class="acc-msg" id="acc-export-msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- 7. Sécurité et confidentialité -->
+    <section class="glass-panel" aria-labelledby="acc-h-security">
+      <h3 id="acc-h-security" data-i18n="account.security_title">SÉCURITÉ ET CONFIDENTIALITÉ</h3>
+      <p class="acc-hint" data-i18n="account.security_text">Votre mot de passe est stocké haché.</p>
+      <p class="acc-hint" data-i18n="account.logout_all_text">Déconnecte tous vos autres appareils et navigateurs. Cet appareil reste connecté.</p>
+      <div class="acc-msg" id="acc-logout-all-msg" role="status" aria-live="polite" style="margin:0 0 8px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn-emma" id="acc-logout-all" data-i18n="account.logout_all_btn">Me déconnecter partout</button>
+        <a class="btn-emma" href="/privacy" data-i18n="account.privacy_link">Politique de confidentialité</a>
+        <button type="button" class="btn-emma" data-cookie-settings data-i18n="cookies.manage">Gérer mes cookies</button>
+        <button type="button" class="btn-emma" id="acc-logout" data-i18n="account.logout_btn">Se déconnecter</button>
+      </div>
+    </section>
+
+    <!-- 8. Suppression -->
+    <section class="glass-panel acc-wide acc-danger" aria-labelledby="acc-h-delete">
+      <h3 id="acc-h-delete" data-i18n="account.delete_title">SUPPRIMER MON COMPTE</h3>
+      <p class="acc-hint" id="acc-delete-warning" data-i18n="account.delete_warning">Action définitive.</p>
+      <form id="acc-delete-form" autocomplete="off" novalidate>
+        <label class="acc-field" style="max-width:360px"><span data-i18n="account.delete_password">Votre mot de passe, pour confirmer</span>
+          <input class="acc-input" type="password" id="acc-del-password" autocomplete="current-password" maxlength="200"></label>
+        <label class="acc-check"><input type="checkbox" id="acc-del-ack"><span data-i18n="account.delete_ack">Je comprends que la suppression est définitive.</span></label>
+        <button type="submit" class="btn-emma btn-danger-solid" id="acc-del-submit" disabled data-i18n="account.delete_btn">Supprimer définitivement mon compte</button>
+        <div class="acc-msg" id="acc-del-msg" role="alert" aria-live="assertive"></div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/map_i18n.js') }}?v=20261007"></script>
+<script src="{{ url_for('static', filename='js/account.js') }}?v=20261013"></script>
+{% endblock %}

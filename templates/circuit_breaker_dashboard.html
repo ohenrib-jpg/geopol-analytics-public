@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Circuit Breakers - Sécurité & Gouvernance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM"
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0"
+          crossorigin="anonymous">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #4a6491 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-bottom: 4px solid #3498db;
+        }
+        .card {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+            margin-bottom: 1.5rem;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        .state-badge {
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+        .state-closed {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .state-open {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        .state-half-open {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .metric-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        .metric-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .breaker-table th {
+            background-color: #f1f5f9;
+            font-weight: 600;
+            color: #475569;
+        }
+        .last-updated {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+        .refresh-btn {
+            background-color: #3498db;
+            border-color: #3498db;
+        }
+        .refresh-btn:hover {
+            background-color: #2980b9;
+            border-color: #2980b9;
+        }
+        .status-icon {
+            font-size: 1.2rem;
+            margin-right: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1><i class="fas fa-plug"></i> Monitoring Circuit Breakers</h1>
+                    <p class="lead mb-0">Surveillance en temps réel des connecteurs Sécurité & Gouvernance</p>
+                </div>
+                <div>
+                    <a href="/security-governance/" class="btn btn-outline-light">
+                        <i class="fas fa-arrow-left"></i> Retour au dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Metrics Summary -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card metric-card">
+                    <div class="metric-value" id="total-breakers">0</div>
+                    <div class="metric-label">Circuit Breakers</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card metric-card">
+                    <div class="metric-value" id="closed-breakers">0</div>
+                    <div class="metric-label">Fermés</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card metric-card">
+                    <div class="metric-value" id="open-breakers">0</div>
+                    <div class="metric-label">Ouverts</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card metric-card">
+                    <div class="metric-value" id="half-open-breakers">0</div>
+                    <div class="metric-label">Semi-ouverts</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title mb-0"><i class="fas fa-sync-alt"></i> Circuit Breakers Actifs</h5>
+                            <p class="card-text mb-0 last-updated">Dernière mise à jour: <span id="last-updated">-</span></p>
+                        </div>
+                        <div>
+                            <button id="refresh-btn" class="btn refresh-btn">
+                                <i class="fas fa-redo"></i> Actualiser
+                            </button>
+                            <button id="reset-all-btn" class="btn btn-warning">
+                                <i class="fas fa-undo"></i> Réinitialiser tous
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Circuit Breakers Table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title mb-4"><i class="fas fa-list"></i> Liste des Circuit Breakers</h5>
+                        <div class="table-responsive">
+                            <table class="table breaker-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nom</th>
+                                        <th>État</th>
+                                        <th>Requêtes totales</th>
+                                        <th>Succès</th>
+                                        <th>Échecs</th>
+                                        <th>Taux d'échec</th>
+                                        <th>Temps réponse moyen</th>
+                                        <th>Dernier échec</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="breakers-table-body">
+                                    <!-- Filled by JavaScript -->
+                                    <tr>
+                                        <td colspan="9" class="text-center">Chargement des données...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="card-title"><i class="fas fa-info-circle"></i> Légende des états</h6>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div><span class="state-badge state-closed">Fermé (CLOSED)</span> - Circuit fonctionnel, requêtes autorisées</div>
+                            <div><span class="state-badge state-open">Ouvert (OPEN)</span> - Circuit interrompu, requêtes bloquées (fallback utilisé)</div>
+                            <div><span class="state-badge state-half-open">Semi-ouvert (HALF_OPEN)</span> - Test de récupération en cours</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"
+            integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK"
+            crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz"
+            crossorigin="anonymous"></script>
+    <script>
+        function updateDashboard() {
+            $.ajax({
+                url: '/security-governance/api/circuit-breakers',
+                method: 'GET',
+                success: function(data) {
+                    if (data.status === 'ok') {
+                        renderBreakers(data.circuit_breakers);
+                        updateMetrics(data.circuit_breakers);
+                        $('#last-updated').text(new Date().toLocaleTimeString());
+                    } else {
+                        showError('Erreur lors du chargement des données');
+                    }
+                },
+                error: function() {
+                    showError('Impossible de se connecter au serveur');
+                }
+            });
+        }
+
+        function renderBreakers(breakers) {
+            const tbody = $('#breakers-table-body');
+            tbody.empty();
+
+            if (Object.keys(breakers).length === 0) {
+                tbody.append('<tr><td colspan="9" class="text-center">Aucun circuit breaker actif</td></tr>');
+                return;
+            }
+
+            for (const [name, stats] of Object.entries(breakers)) {
+                const stateClass = getStateClass(stats.state);
+                const stateText = getStateText(stats.state);
+                const failureRate = stats.total_requests > 0 ?
+                    ((stats.total_failures / stats.total_requests) * 100).toFixed(1) + '%' : '0%';
+                const avgResponseTime = stats.avg_response_time ?
+                    stats.avg_response_time.toFixed(2) + 's' : 'N/A';
+                const lastFailure = stats.last_failure_time ?
+                    new Date(stats.last_failure_time).toLocaleString() : 'Jamais';
+
+                const row = `
+                    <tr>
+                        <td><strong>${name}</strong></td>
+                        <td><span class="state-badge ${stateClass}">${stateText}</span></td>
+                        <td>${stats.total_requests}</td>
+                        <td>${stats.total_successes}</td>
+                        <td>${stats.total_failures}</td>
+                        <td>${failureRate}</td>
+                        <td>${avgResponseTime}</td>
+                        <td>${lastFailure}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary reset-btn" data-breaker="${name}">
+                                <i class="fas fa-redo"></i> Réinitialiser
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.append(row);
+            }
+
+            // Attach reset buttons
+            $('.reset-btn').click(function() {
+                const breakerName = $(this).data('breaker');
+                resetCircuitBreaker(breakerName);
+            });
+        }
+
+        function updateMetrics(breakers) {
+            $('#total-breakers').text(Object.keys(breakers).length);
+
+            let closed = 0, open = 0, halfOpen = 0;
+            Object.values(breakers).forEach(stats => {
+                if (stats.state === 'closed') closed++;
+                else if (stats.state === 'open') open++;
+                else if (stats.state === 'half_open') halfOpen++;
+            });
+
+            $('#closed-breakers').text(closed);
+            $('#open-breakers').text(open);
+            $('#half-open-breakers').text(halfOpen);
+        }
+
+        function getStateClass(state) {
+            switch(state) {
+                case 'closed': return 'state-closed';
+                case 'open': return 'state-open';
+                case 'half_open': return 'state-half-open';
+                default: return '';
+            }
+        }
+
+        function getStateText(state) {
+            switch(state) {
+                case 'closed': return 'Fermé';
+                case 'open': return 'Ouvert';
+                case 'half_open': return 'Semi-ouvert';
+                default: return state;
+            }
+        }
+
+        // Remise à zéro non disponible (audit fonctionnel du 17/12/2026, F2). Les routes appelées jusqu'ici n'ont jamais
+        // existé ; et chaque processus (site, workers Celery) a ses propres disjoncteurs : une remise à zéro depuis cette
+        // page n'atteindrait que le processus web qui répond. Les disjoncteurs se rouvrent seuls après leur délai.
+        const RESET_UNAVAILABLE = 'Remise à zéro non disponible depuis cette page : chaque processus du serveur a ses '
+            + 'propres disjoncteurs, et ils se rouvrent seuls après leur délai de récupération.';
+
+        function resetCircuitBreaker(breakerName) {
+            alert(RESET_UNAVAILABLE);
+        }
+
+        function resetAllCircuitBreakers() {
+            alert(RESET_UNAVAILABLE);
+        }
+
+        function showError(message) {
+            const tbody = $('#breakers-table-body');
+            tbody.empty();
+            tbody.append(`<tr><td colspan="9" class="text-center text-danger">${message}</td></tr>`);
+        }
+
+        // Initial load
+        $(document).ready(function() {
+            updateDashboard();
+
+            $('#refresh-btn').click(updateDashboard);
+            $('#reset-all-btn').click(resetAllCircuitBreakers);
+
+            // Auto-refresh every 30 seconds
+            setInterval(updateDashboard, 30000);
+        });
+    </script>
+</body>
+</html>

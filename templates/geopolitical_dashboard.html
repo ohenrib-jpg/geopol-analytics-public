@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+{% extends "base.html" %}
+
+{% block title %}🌍 Dashboard Géopolitique - GEOPOL Analytics{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/geopolitical-dashboard.css') }}">
+<!-- Styles inline conservés pour compatibilité -->
+<style>
+    /* Keyframes conservées */
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="geopolitical-container">
+    <!-- Le dashboard sera monté ici par JavaScript -->
+    <div id="geopolitical-dashboard">
+        <div class="dashboard-loading">
+            <div class="loading-spinner"></div>
+            <p>Chargement du Dashboard Géopolitique...</p>
+            <p class="loading-subtext">Initialisation des composants et chargement des données</p>
+        </div>
+    </div>
+
+    <!-- Instructions d'utilisation -->
+    <div class="dashboard-help">
+        <details>
+            <summary><i class="fas fa-question-circle"></i> Comment utiliser ce dashboard</summary>
+            <div class="help-content">
+                <h3>Guide d'utilisation</h3>
+                <div class="help-grid">
+                    <div class="help-item">
+                        <h4><i class="fas fa-filter"></i> Sélection</h4>
+                        <p>Utilisez le panneau latéral pour sélectionner les pays et indicateurs à analyser.</p>
+                    </div>
+                    <div class="help-item">
+                        <h4><i class="fas fa-chart-bar"></i> Visualisation</h4>
+                        <p>Explorez les données avec différents types de graphiques (barres, lignes, radar).</p>
+                    </div>
+                    <div class="help-item">
+                        <h4><i class="fas fa-flag"></i> Profils</h4>
+                        <p>Consultez les profils stratégiques détaillés pour chaque pays.</p>
+                    </div>
+                    <div class="help-item">
+                        <h4><i class="fas fa-bell"></i> Alertes</h4>
+                        <p>Configurez des alertes pour être notifié des changements significatifs.</p>
+                    </div>
+                </div>
+            </div>
+        </details>
+    </div>
+
+    <!-- Informations sur les sources de données -->
+    <div class="data-sources">
+        <h3><i class="fas fa-database"></i> Sources de Données</h3>
+        <div class="sources-grid">
+            <div class="source-card">
+                <div class="source-icon eurostat">
+                    <i class="fas fa-flag-europe"></i>
+                </div>
+                <h4>Eurostat</h4>
+                <p>Données statistiques de l'Union européenne</p>
+            </div>
+            <div class="source-card">
+                <div class="source-icon worldbank">
+                    <i class="fas fa-globe-americas"></i>
+                </div>
+                <h4>Banque Mondiale</h4>
+                <p>Indicateurs de développement mondial</p>
+            </div>
+            <div class="source-card">
+                <div class="source-icon ecb">
+                    <i class="fas fa-university"></i>
+                </div>
+                <h4>BCE</h4>
+                <p>Données monétaires et financières</p>
+            </div>
+            <div class="source-card">
+                <div class="source-icon oecd">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h4>OECD</h4>
+                <p>Données socio-économiques comparatives</p>
+            </div>
+            <div class="source-card">
+                <div class="source-icon fred">
+                    <i class="fas fa-chart-area"></i>
+                </div>
+                <h4>FRED</h4>
+                <p>Données économiques US (Federal Reserve)</p>
+            </div>
+            <div class="source-card">
+                <div class="source-icon insee">
+                    <i class="fas fa-chart-pie"></i>
+                </div>
+                <h4>INSEE</h4>
+                <p>Statistiques nationales françaises</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js pour les visualisations -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+
+<!-- Composants de base -->
+<script src="{{ url_for('static', filename='js/models/UnifiedIndicator.js') }}"></script>
+<script src="{{ url_for('static', filename='js/services/GeopoliticalDataService.js') }}"></script>
+<script src="{{ url_for('static', filename='js/components/GeopoliticalSelector.js') }}"></script>
+<script src="{{ url_for('static', filename='js/components/ComparativeVisualization.js') }}"></script>
+<script src="{{ url_for('static', filename='js/components/CountryProfile.js') }}"></script>
+<script src="{{ url_for('static', filename='js/components/AlertSystem.js') }}"></script>
+
+<!-- Application principale -->
+<script src="{{ url_for('static', filename='js/app/GeopoliticalDashboard.js') }}"></script>
+
+<!-- Initialisation -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('🌍 Initialisation Dashboard Géopolitique...');
+
+    // Vérifier que les composants nécessaires sont disponibles
+    if (typeof GeopoliticalDataService === 'undefined') {
+        console.error('GeopoliticalDataService non chargé');
+        return;
+    }
+
+    if (typeof GeopoliticalDashboard === 'undefined') {
+        console.error('GeopoliticalDashboard non chargé');
+        return;
+    }
+
+    // Créer une instance du service de données
+    const dataService = new GeopoliticalDataService();
+
+    // Créer et initialiser le dashboard
+    window.geopoliticalDashboard = new GeopoliticalDashboard({
+        containerId: 'geopolitical-dashboard',
+        dataService: dataService,
+        theme: 'light'
+    });
+
+    // Exposer les composants pour le débogage
+    window.geopoliticalDataService = dataService;
+
+    console.log('✅ Dashboard Géopolitique initialisé');
+});
+</script>
+{% endblock %}

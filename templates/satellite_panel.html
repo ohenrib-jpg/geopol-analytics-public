@@ -1,0 +1,724 @@
+{% extends "base_emma.html" %}
+{% block title %}Satellite — EMMA Intelligence{% endblock %}
+
+{% block head %}
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+/* ── Satellite layout ───────────────────────────────────── */
+.sat-layout {
+  display: flex;
+  height: calc(100vh - 44px - 24px);
+  overflow: hidden;
+}
+.sat-sidebar {
+  width: 350px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: width 0.25s ease, padding 0.25s ease;
+}
+.sat-sidebar.collapsed {
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ── Sidebar toggle button ──────────────────────────────── */
+#sidebarToggle {
+  flex-shrink: 0;
+  width: 16px;
+  background: var(--panel); border: 1px solid var(--border);
+  border-left: none; border-radius: 0 var(--radius) var(--radius) 0;
+  cursor: pointer; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--dim); font-size: 9px;
+}
+#sidebarToggle:hover { color: var(--accent); background: rgba(100,240,200,0.08); }
+.sat-sidebar.collapsed + #sidebarToggle {
+  border-left: 1px solid var(--border); border-right: none;
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.sat-map {
+  flex: 1;
+  position: relative;
+  background: var(--bg);
+}
+#map { width: 100%; height: 100%; }
+
+/* ── Advanced panel ─────────────────────────────────────── */
+.advanced-panel {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+}
+.advanced-status {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+  font-family: var(--mono); font-size: 10px; color: var(--dim);
+}
+.status-indicator {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--dim);
+}
+.status-indicator.active { background: var(--safe); box-shadow: 0 0 6px rgba(105,240,174,0.4); }
+
+/* ── Search ─────────────────────────────────────────────── */
+.search-box { position: relative; }
+.search-box input {
+  width: 100%; padding: 8px 32px 8px 12px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-size: 12px; outline: none;
+}
+.search-box input:focus { border-color: var(--accent2); }
+.search-box i { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 12px; }
+
+/* ── Tabs ───────────────────────────────────────────────── */
+.tab-buttons { display: flex; gap: 3px; }
+.tab-btn {
+  flex: 1; padding: 7px 6px; text-align: center;
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  color: var(--dim); cursor: pointer; border-radius: var(--radius);
+  font-family: var(--mono); font-size: 10px; transition: all 0.15s;
+}
+.tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+.tab-btn.active { color: var(--accent); border-color: rgba(100,240,200,0.35); background: rgba(100,240,200,0.08); }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ── Layer cards ────────────────────────────────────────── */
+.layer-card {
+  background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06);
+  border-radius: var(--radius); padding: 10px; margin-bottom: 6px;
+  cursor: pointer; transition: all 0.2s;
+}
+.layer-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.layer-card.selected { border-color: var(--accent); background: rgba(100,240,200,0.06); }
+.layer-name { font-weight: 600; font-size: 11px; color: var(--text); margin-bottom: 3px; }
+.layer-description { font-size: 10px; color: var(--dim); line-height: 1.4; }
+.layer-badge {
+  display: inline-block; padding: 1px 6px; border-radius: 3px;
+  font-size: 9px; margin-top: 4px; font-family: var(--mono);
+}
+.badge-satellite { background: rgba(100,240,200,0.12); color: var(--accent); }
+.badge-basemap { background: rgba(68,204,255,0.12); color: var(--accent2); }
+.badge-thematic { background: rgba(105,240,174,0.12); color: var(--safe); }
+.badge-intelligence { background: rgba(68,138,255,0.15); color: #82b1ff; }
+.badge-date { background: rgba(255,183,77,0.15); color: #ffcc02; }
+.badge-live { background: rgba(255,82,82,0.15); color: #ff5252; }
+.badge-locked { background: rgba(255,193,7,0.12); color: #ffc107; }
+
+/* ── Controls panel ─────────────────────────────────────── */
+#controlsPanel {
+  position: absolute; top: 10px; right: 10px; z-index: 1000;
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px; min-width: 220px;
+  backdrop-filter: blur(8px);
+  transition: all 0.2s ease;
+}
+#controlsPanel h6 {
+  color: var(--accent); font-size: 9px; letter-spacing: 0.12em;
+  text-transform: uppercase; margin-bottom: 10px; font-family: var(--mono);
+  display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+}
+#controlsPanel h6 .ctrl-toggle { font-size: 10px; color: var(--dim); }
+#controlsPanel.collapsed .control-body { display: none; }
+#controlsPanel.collapsed { padding-bottom: 12px; }
+
+/* ── Quota badge ────────────────────────────────────────── */
+#quotaBadge {
+  font-family: var(--mono); font-size: 9px; color: var(--dim);
+  text-align: right; padding-top: 4px;
+}
+#quotaBadge.warn { color: var(--warn); }
+#quotaBadge.danger { color: var(--danger); }
+
+/* ── Quota exceeded overlay ─────────────────────────────── */
+#quotaExceededBanner {
+  display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  z-index: 1050; background: rgba(255,95,99,0.12); border: 1px solid rgba(255,95,99,0.4);
+  border-radius: var(--radius); padding: 10px 16px; min-width: 320px;
+  font-family: var(--mono); font-size: 11px; color: var(--danger);
+  backdrop-filter: blur(8px); text-align: center;
+}
+#quotaExceededBanner.visible { display: block; }
+.control-group { margin-bottom: 10px; }
+.control-group:last-child { margin-bottom: 0; }
+.control-group label {
+  display: block; font-size: 10px; color: var(--dim); margin-bottom: 4px; font-family: var(--mono);
+}
+.control-group input[type="text"],
+.control-group select {
+  width: 100%; padding: 6px 8px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  color: var(--text); border-radius: var(--radius); font-size: 11px; outline: none;
+}
+.control-group input[type="range"] { width: 100%; accent-color: var(--accent); }
+.sat-btn {
+  width: 100%; padding: 8px; background: rgba(100,240,200,0.1);
+  border: 1px solid rgba(100,240,200,0.25); color: var(--accent);
+  border-radius: var(--radius); cursor: pointer; font-family: var(--mono);
+  font-size: 10px; transition: all 0.15s;
+}
+.sat-btn:hover { background: rgba(100,240,200,0.2); }
+.sat-btn:disabled { background: rgba(255,255,255,0.03); color: var(--dim); border-color: var(--border); cursor: not-allowed; }
+
+/* ── Zoom banner ────────────────────────────────────────── */
+#zoomBanner {
+  position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+  z-index: 1000; background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 6px 14px;
+  font-family: var(--mono); font-size: 10px; color: var(--warn);
+  backdrop-filter: blur(8px); display: none;
+}
+
+/* ── Légende des puissances radiatives (FIRMS, EUMETView) : table commune à /map (firms_style.js) ── */
+#firesLegend {
+  position: absolute; bottom: 24px; left: 10px; z-index: 1000; max-width: 240px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px;
+  font-family: var(--mono); font-size: 9px; color: var(--dim); backdrop-filter: blur(8px);
+}
+#firesLegend .fl-title { color: var(--text); margin-bottom: 3px; }
+#firesLegend #fires-legend-items { display: flex; flex-wrap: wrap; gap: 3px 10px; }
+#firesLegend .fl-item { display: inline-flex; align-items: center; gap: 4px; }
+#firesLegend .fl-dot { display: inline-block; border-radius: 50%; border: 1px solid rgba(255,255,255,0.7); flex: none; }
+#firesLegend .fl-note { margin-top: 3px; }
+
+/* ── Vue d'un port : zones du moteur, verdict du contrôle, images (protocole C des masques d'eau, S35) ── */
+#portPanel {
+  position: absolute; bottom: 24px; right: 10px; z-index: 1000; max-width: 300px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px;
+  font-family: var(--mono); font-size: 9px; color: var(--dim); backdrop-filter: blur(8px);
+}
+#portPanel > div { margin-top: 3px; }
+#portPanel .pp-title { color: var(--text); font-size: 10px; margin-top: 0; }
+#portPanel .pp-measure { color: var(--text); }
+#portPanel .pp-measure.pp-bad { color: #fbbf24; }
+#portPanel .pp-ok { color: #4ade80; }
+#portPanel .pp-bad { color: #fbbf24; }
+#portPanel .pp-legend { display: flex; flex-direction: column; gap: 2px; }
+#portPanel .pp-item { display: inline-flex; align-items: center; gap: 5px; }
+#portPanel .pp-swatch { display: inline-block; width: 10px; height: 10px; border: 1px solid rgba(255,255,255,0.6); flex: none; }
+#portPanel .pp-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; cursor: pointer; }
+#portPanel .pp-images { display: flex; flex-wrap: wrap; gap: 4px; }
+#portPanel .pp-img { width: auto; padding: 2px 6px; font-size: 9px; }
+#portPanel .pp-img.active { border-color: var(--accent); color: var(--accent); }
+#portPanel .pp-note { font-style: italic; }
+.port-zones-overlay { image-rendering: pixelated; }
+
+/* ── Date control bar ───────────────────────────────────── */
+#dateControlBar {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  z-index: 1000; background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px 14px;
+  display: none; align-items: center; gap: 10px;
+  backdrop-filter: blur(8px);
+}
+#dateControlBar.visible { display: flex; }
+#dateControlBar label { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+#dateControlBar input[type="date"] {
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  color: var(--text); border-radius: var(--radius); padding: 4px 8px; font-size: 11px;
+}
+
+/* ── Millésime d'une mosaïque annuelle ─────────────────── */
+#vintageControlBar {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  z-index: 1000; background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px 14px;
+  display: none; align-items: center; gap: 10px;
+  backdrop-filter: blur(8px);
+}
+#vintageControlBar.visible { display: flex; }
+#vintageControlBar label { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+#vintageControlBar select {
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  color: var(--text); border-radius: var(--radius); padding: 4px 8px; font-size: 11px;
+}
+#vintageControlBar select option { color: #111; }
+#vintageInfo { font-family: var(--mono); font-size: 10px; color: var(--dim); white-space: nowrap; }
+
+/* ── Période des images Copernicus ─────────────────────── */
+#cdsePeriodBar {
+  /* à gauche, après les boutons de zoom, et jamais sous le panneau des contrôles (à droite, 360 px environ) */
+  position: absolute; top: 10px; left: 56px;
+  z-index: 1000; background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px 14px; max-width: calc(100% - 56px - 400px);
+  display: none; flex-direction: column; gap: 6px;
+  backdrop-filter: blur(8px);
+}
+#cdsePeriodBar.visible { display: flex; }
+#cdsePeriodBar .cdse-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#cdsePeriodBar label { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+#cdsePeriodBar select, #cdsePeriodBar input[type="date"] {
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  color: var(--text); border-radius: var(--radius); padding: 4px 8px; font-size: 11px;
+}
+#cdsePeriodBar select option { color: #111; }
+#cdseAcqInfo { font-family: var(--mono); font-size: 10px; color: var(--dim); line-height: 1.6; }
+#cdseAcqInfo .cdse-acq {
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text);
+  border-radius: var(--radius); padding: 1px 6px; margin: 0 4px 2px 0; font: inherit; cursor: pointer;
+}
+#cdseAcqInfo .cdse-acq:hover { border-color: var(--accent, #3ddc97); }
+
+/* ── Rideau de comparaison ─────────────────────────────── */
+.sat-curtain {
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px;
+  background: rgba(255,255,255,0.9); box-shadow: 0 0 4px rgba(0,0,0,0.6); z-index: 650; pointer-events: none;
+}
+.sat-curtain-handle {
+  position: absolute; top: 50%; left: -14px; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%;
+  background: var(--panel, #111); border: 2px solid rgba(255,255,255,0.9); cursor: ew-resize; pointer-events: auto;
+  touch-action: none;
+}
+.sat-curtain-label {
+  position: absolute; bottom: 30px; z-index: 650; pointer-events: none; max-width: 40%;
+  font-family: var(--mono); font-size: 10px; color: var(--text); background: var(--panel);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 3px 8px;
+}
+.sat-curtain-a { left: 12px; }
+.sat-curtain-b { right: 12px; }
+
+/* ── Compare control ────────────────────────────────────── */
+#compareControl {
+  /* en bas, au centre : les barres de la date, du millésime et de la période occupent le haut de la carte */
+  position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%);
+  z-index: 1000; background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px 14px;
+  display: none; flex-direction: column; gap: 6px;
+  backdrop-filter: blur(8px); min-width: 280px;
+}
+#compareControl.visible { display: flex; }
+#compareControl label { font-family: var(--mono); font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+#compareControl input[type="date"] {
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  color: var(--text); border-radius: var(--radius); padding: 4px 8px; font-size: 11px;
+}
+#compareSlider { width: 100%; accent-color: var(--accent2); }
+
+/* ── Source health ──────────────────────────────────────── */
+#sourceHealth {
+  font-family: var(--mono); font-size: 9px; color: var(--dim);
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 0;
+}
+
+/* ── Progress bar ───────────────────────────────────────── */
+#progressContainer {
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  z-index: 1000; background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 8px 14px; min-width: 250px;
+  display: none; backdrop-filter: blur(8px);
+}
+.progress-bar-bg {
+  width: 100%; height: 6px; background: rgba(255,255,255,0.06);
+  border-radius: 3px; overflow: hidden; margin-top: 4px;
+}
+#progressBarFill {
+  height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent));
+  border-radius: 3px; transition: width 0.3s;
+  width: 0%;
+}
+#progressText { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+
+/* ── Toast ──────────────────────────────────────────────── */
+.toast-container {
+  position: fixed; top: 54px; right: 14px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.custom-toast {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px 14px;
+  box-shadow: var(--shadow); min-width: 260px;
+  font-size: 11px; color: var(--text);
+  backdrop-filter: blur(8px);
+}
+.toast-success { border-left: 3px solid var(--safe); }
+.toast-error   { border-left: 3px solid var(--danger); }
+.toast-info    { border-left: 3px solid var(--accent2); }
+
+/* ── CSS Modal (no Bootstrap) ───────────────────────────── */
+#advancedModal {
+  position: fixed; inset: 0; z-index: 900;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(3px);
+}
+#advancedModal.hidden { display: none; }
+.modal-box {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius2); width: min(440px, 92vw);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+}
+.modal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 16px; border-bottom: 1px solid var(--border);
+}
+.modal-header h5 { font-family: var(--mono); font-size: 12px; color: var(--accent); letter-spacing: 0.1em; margin: 0; }
+.modal-close {
+  margin-left: auto; background: none; border: none; color: var(--dim);
+  font-size: 16px; cursor: pointer; padding: 2px 6px; border-radius: 3px;
+}
+.modal-close:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+.modal-body { padding: 16px; }
+.modal-body p { font-size: 12px; color: var(--dim); margin-bottom: 8px; }
+.modal-body p.small { font-size: 10px; }
+.modal-body .mb-3 { margin-bottom: 12px; }
+.modal-body label { display: block; font-size: 10px; color: var(--dim); margin-bottom: 4px; font-family: var(--mono); }
+.modal-body input[type="text"],
+.modal-body input[type="password"] {
+  width: 100%; padding: 8px 10px;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-size: 12px; outline: none;
+}
+.modal-body input:focus { border-color: var(--accent2); }
+#advancedError { display: none; padding: 8px 10px; border-radius: var(--radius); background: rgba(255,95,99,0.1); border: 1px solid rgba(255,95,99,0.3); color: var(--danger); font-size: 11px; margin-top: 8px; }
+.modal-footer {
+  display: flex; justify-content: flex-end; gap: 6px;
+  padding: 12px 16px; border-top: 1px solid var(--border);
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Panel Container -->
+<div class="sat-layout" id="satLayout">
+  <!-- Sidebar -->
+  <div class="sat-sidebar" id="satSidebar">
+    <!-- Advanced Mode Panel -->
+    <div class="advanced-panel">
+      <div class="advanced-status">
+        <div class="status-indicator" id="advancedIndicator"></div>
+        <span id="advancedStatusText">Copernicus</span>
+      </div>
+      <div id="advancedPanelActions"></div>
+      <div id="quotaBadge"></div>
+    </div>
+
+    <!-- Source Health -->
+    <div id="sourceHealth"></div>
+
+    <!-- Search Box -->
+    <div class="search-box">
+      <input type="text" id="searchInput" data-i18n-placeholder="sat.search_placeholder" placeholder="Rechercher une couche..." oninput="satellitePanel.searchLayers(this.value)">
+      <i class="fas fa-search"></i>
+    </div>
+
+    <!-- Tabs (use cases) -->
+    <div class="tab-buttons" id="useCaseTabs">
+      <button class="tab-btn active" onclick="satellitePanel.switchUseCase('all', this)">
+        <i class="fas fa-th"></i> <span data-i18n="sat.tab_all">Toutes</span>
+      </button>
+      <button class="tab-btn" onclick="satellitePanel.switchUseCase('satellite', this)">
+        <i class="fas fa-satellite-dish"></i> <span data-i18n="sat.tab_satellite">Satellite</span>
+      </button>
+      <button class="tab-btn" onclick="satellitePanel.switchUseCase('basemap', this)">
+        <i class="fas fa-map"></i> <span data-i18n="sat.tab_basemap">Fonds</span>
+      </button>
+    </div>
+
+    <!-- Layers list (populated by JS into #layersList) -->
+    <div id="layersList"></div>
+
+    <!-- YOLO Detection Panel — masque (resolution API gratuite insuffisante) -->
+  </div>
+
+  <!-- Sidebar toggle (flex item entre sidebar et carte) -->
+  <button id="sidebarToggle" onclick="toggleSidebar()" data-i18n-title="sat.toggle_sidebar" title="Masquer/Afficher le panneau">
+    <i class="fas fa-chevron-left" id="sidebarToggleIcon"></i>
+  </button>
+
+  <!-- Map Container -->
+  <div class="sat-map" style="position:relative;">
+    <div id="map"></div>
+
+    <!-- Quota dépassé — bannière -->
+    <div id="quotaExceededBanner"></div>
+
+    <!-- Bandeau de zoom : hors de la plage exploitable de la couche active (sous son départ, au-delà de son natif) -->
+    <div id="zoomBanner">
+      <span id="zoomBannerText"></span>
+      <button id="zoomBannerBtn" onclick="satellitePanel.zoomIntoRange()" style="margin-left:10px;background:var(--accent);border:none;color:#0a0e1a;padding:2px 8px;border-radius:3px;cursor:pointer;font-family:var(--mono);font-size:9px;font-weight:600;">Zoom</button>
+    </div>
+
+    <!-- Légende des feux : couleur et taille selon la puissance radiative (FRP), mêmes classes que /map -->
+    <!-- Vue d'un port (protocole C des masques d'eau, S35) : rempli par satellite.js -->
+    <div id="portPanel" role="group" style="display:none"></div>
+
+    <div id="firesLegend" role="group" aria-labelledby="firesLegendTitle" style="display:none">
+      <div class="fl-title" id="firesLegendTitle" data-i18n="sat_ui.legend_title">Puissance radiative (FRP)</div>
+      <div id="fires-legend-items"></div>
+      <span class="fl-item"><i class="fl-dot" aria-hidden="true" style="width:6px;height:6px;background:#9e9e9e"></i><span data-i18n="sat_ui.unpublished_f">non publiée</span></span>
+      <div class="fl-note" id="firesLegendNote"></div>
+    </div>
+
+    <!-- Date control bar (hidden by default, for GIBS layers) -->
+    <div id="dateControlBar">
+      <label for="dateInput" id="dateLabel">Date</label>
+      <input type="date" id="dateInput" onchange="satellitePanel.setDate(this.value)">
+    </div>
+
+    <!-- Millésime d'une mosaïque annuelle (Sentinel-2 cloudless ; masqué par défaut) -->
+    <div id="vintageControlBar">
+      <label for="vintageSelect" data-i18n="sat.vintage">Millésime</label>
+      <select id="vintageSelect" onchange="satellitePanel.setVintage(this.value)"></select>
+      <span id="vintageInfo"></span>
+    </div>
+
+    <!-- Période des images Copernicus (audit satellite 3.1 ; masquée par défaut) : fin, durée, plafond de nuages, et
+         dates d'acquisition de la vue -->
+    <div id="cdsePeriodBar">
+      <div class="cdse-row">
+        <label for="cdseTo" data-i18n="sat.period_to">Jusqu'au</label>
+        <input type="date" id="cdseTo" onchange="satellitePanel.setCdsePeriod({ to: this.value })">
+        <label for="cdseDays" data-i18n="sat.period_days">Période</label>
+        <select id="cdseDays" onchange="satellitePanel.setCdsePeriod({ days: this.value })">
+          <option value="1">1 j</option><option value="7">7 j</option><option value="30">30 j</option>
+          <option value="90">90 j</option><option value="365">365 j</option>
+        </select>
+        <label for="cdseMaxcc" data-i18n="sat.maxcc">Nuages ≤</label>
+        <select id="cdseMaxcc" onchange="satellitePanel.setCdsePeriod({ maxcc: this.value })">
+          <option value="10">10 %</option><option value="30">30 %</option><option value="50">50 %</option>
+          <option value="100">100 %</option>
+        </select>
+      </div>
+      <div id="cdseAcqInfo"></div>
+    </div>
+
+    <!-- Rideau de comparaison (audit satellite 3.2 ; masqué par défaut) : deux dates GIBS, deux périodes Copernicus ou
+         deux millésimes Sentinel-2 cloudless, de part et d'autre d'un rideau -->
+    <div id="compareControl">
+      <button class="sat-btn" id="compareModeBtn" onclick="satellitePanel.toggleCompareMode()" style="width:auto;">
+        <i class="fas fa-columns"></i> <span data-i18n="sat.compare_mode">Mode Comparaison</span>
+      </button>
+      <div id="compareModeContent" style="display:none;">
+        <label data-i18n="sat.compare_layer">Couche</label>
+        <div id="compareLayerLabel" style="font-size:11px;color:var(--text);margin-bottom:4px;">—</div>
+        <div id="compareDates">
+          <label for="compareDateA" data-i18n="sat.compare_date_a">Date A</label>
+          <input type="date" id="compareDateA">
+          <label for="compareDateB" data-i18n="sat.compare_date_b">Date B</label>
+          <input type="date" id="compareDateB">
+        </div>
+        <div id="compareYears" style="display:none;">
+          <label for="compareYearA" data-i18n="sat.compare_year_a">Millésime A</label>
+          <select id="compareYearA"></select>
+          <label for="compareYearB" data-i18n="sat.compare_year_b">Millésime B</label>
+          <select id="compareYearB"></select>
+        </div>
+        <button class="sat-btn" onclick="satellitePanel.updateCompare()" style="margin-top:4px;">
+          <i class="fas fa-sync-alt"></i> <span data-i18n="sat.btn_update">Mettre à jour</span>
+        </button>
+        <label for="compareSlider" style="margin-top:4px;" data-i18n="sat.compare_curtain">Rideau (A à gauche, B à droite)</label>
+        <input type="range" id="compareSlider" min="0" max="100" value="50"
+               oninput="satellitePanel.updateCompareSlider(this.value)">
+      </div>
+    </div>
+
+    <!-- Controls Panel -->
+    <div id="controlsPanel">
+      <h6 onclick="toggleControlsPanel()">
+        <span><i class="fas fa-sliders-h"></i> <span data-i18n="sat.controls_title">Contrôles</span></span>
+        <i class="fas fa-chevron-up ctrl-toggle" id="ctrlToggleIcon"></i>
+      </h6>
+      <div class="control-body">
+        <div class="control-group">
+          <label data-i18n="sat.active_layer">Couche active</label>
+          <select id="activeLayerSelect" onchange="satellitePanel.changeActiveLayer(this.value)">
+            <option value="" data-i18n="sat.layer_none">Aucune</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="portSelect" data-i18n="sat.port_view">Vue d'un port</label>
+          <select id="portSelect" onchange="satellitePanel.selectPort(this.value)" disabled>
+            <option value="" data-i18n="sat.port_none">Aucun</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label data-i18n="sat.opacity">Opacité</label>
+          <input type="range" id="opacitySlider" min="0" max="100" value="100" oninput="satellitePanel.changeOpacity(this.value)">
+          <small style="font-size:10px;color:var(--dim);"><span id="opacityValue">100</span>%</small>
+        </div>
+        <div class="control-group">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="labelsToggle" checked onchange="satellitePanel.toggleLabels(this.checked)">
+            <span data-i18n="sat.labels_overlay">Noms et frontières sur l'imagerie</span>
+          </label>
+        </div>
+        <div class="control-group">
+          <button class="sat-btn" onclick="satellitePanel.copyPermalink()">
+            <i class="fas fa-link"></i> <span data-i18n="sat.btn_copy_link">Copier le lien de la vue</span>
+          </button>
+        </div>
+        <div class="control-group">
+          <button class="sat-btn" onclick="satellitePanel.clearLayer()">
+            <i class="fas fa-eraser"></i> <span data-i18n="sat.btn_clear">Effacer la couche</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress bar (hidden by default) -->
+    <div id="progressContainer">
+      <div id="progressText" style="font-family:var(--mono);font-size:10px;color:var(--dim);" data-i18n="common.loading">Chargement…</div>
+      <div class="progress-bar-bg">
+        <div id="progressBarFill"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Advanced Mode Modal (CSS, no Bootstrap) -->
+<div id="advancedModal" class="hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h5><i class="fas fa-key"></i> <span data-i18n="sat.advanced_title">Mode Avancé Sentinel Hub</span></h5>
+      <button class="modal-close" onclick="document.getElementById('advancedModal').classList.add('hidden')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p data-i18n="sat.advanced_desc">Pour activer le mode avancé, entrez vos identifiants Sentinel Hub.</p>
+      <p class="small" style="color:var(--dim);" data-i18n-html="sat.advanced_free">
+        Gratuit sur <a href="https://dataspace.copernicus.eu/" target="_blank" style="color:var(--accent2);">dataspace.copernicus.eu</a>
+      </p>
+      <div class="mb-3">
+        <label>Client ID</label>
+        <input type="text" id="clientIdInput">
+      </div>
+      <div class="mb-3">
+        <label>Client Secret</label>
+        <input type="password" id="clientSecretInput">
+      </div>
+      <div id="advancedError"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="sat-btn" style="width:auto;" onclick="document.getElementById('advancedModal').classList.add('hidden')" data-i18n="common.cancel">Annuler</button>
+      <button class="sat-btn" style="width:auto;" onclick="satellitePanel.activateAdvancedMode()">
+        <i class="fas fa-check"></i> <span data-i18n="sat.btn_activate">Activer</span>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Protomaps Leaflet (tuiles vectorielles locales) -->
+<script src="/static/js/lib/protomaps-leaflet.js"></script>
+
+<!-- Classes de puissance des feux, communes à /map et au globe (avant satellite.js, qui s'en sert) -->
+<script src="{{ url_for('static', filename='js/firms_style.js') }}"></script>
+<!-- Satellite Panel JS -->
+<script src="{{ url_for('static', filename='js/satellite.js', v=29) }}"></script>
+
+<!-- Initialize -->
+<script>
+  let satellitePanel;
+
+  // ── Sidebar toggle ──────────────────────────────────────
+  function toggleSidebar() {
+    const sidebar = document.getElementById('satSidebar');
+    const icon    = document.getElementById('sidebarToggleIcon');
+    const collapsed = sidebar.classList.toggle('collapsed');
+    icon.className = collapsed ? 'fas fa-chevron-right' : 'fas fa-chevron-left';
+    setTimeout(() => satellitePanel?.map?.invalidateSize(), 260);
+  }
+
+  // ── Controls panel toggle ───────────────────────────────
+  function toggleControlsPanel() {
+    const panel = document.getElementById('controlsPanel');
+    const icon  = document.getElementById('ctrlToggleIcon');
+    const collapsed = panel.classList.toggle('collapsed');
+    icon.className = collapsed ? 'fas fa-chevron-down ctrl-toggle' : 'fas fa-chevron-up ctrl-toggle';
+  }
+
+  // ── Quota display ───────────────────────────────────────
+  // Tuiles Copernicus restantes, comptées par le serveur après son cache (audit satellite 2.2) : pour le visiteur par
+  // heure, pour le site aujourd'hui (reste du mois divisé par les jours restants) et ce mois. Un compteur illisible est
+  // dit, sans valeur par défaut.
+  // Moteur de langue du site : window.i18n (l'ancien appel visait un objet que le site n'expose pas, et tout restait en
+  // français ; audit satellite 3.10). Une clé absente rend son texte français de repli.
+  function satTpl(k, fb) {
+    const v = window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(k) : null;
+    return v && v !== k ? v : fb;
+  }
+
+  function quotaBadgeText(d) {
+    const t = satTpl;
+    const parts = [];
+    if (d.visitor) parts.push(`${d.visitor.remaining}/${d.visitor.limit} ${t('sat.quota_tiles_hour', 'tuiles/h')}`);
+    parts.push(`${t('sat.quota_site_today', "site aujourd'hui")} ${d.day.remaining}/${d.day.limit}`);
+    if (!d.visitor) parts.push(`${d.month.remaining}/${d.month.limit} ${t('sat.quota_month', 'ce mois')}`);
+    return parts.join(' · ');
+  }
+
+  async function loadQuota() {
+    const badge = document.getElementById('quotaBadge');
+    if (!badge) return;
+    let d = null;
+    try {
+      const r = await fetch('/satellite/api/advanced/quota');
+      d = await r.json();
+    } catch (e) {
+      d = { success: false, error: satT('server_unreachable', 'serveur injoignable ({detail})', { detail: e.message }) };
+    }
+    if (!d || !d.success) {
+      badge.textContent = d && d.error ? `Copernicus : ${d.error}`
+        : satTpl('sat.quota_unreadable', 'quota Copernicus non lisible');
+      badge.title = '';                 // aucun compte d'une lecture précédente sous un compteur illisible
+      badge.className = 'warn';
+      return;
+    }
+    badge.textContent = quotaBadgeText(d);
+    badge.title = satT('quota_title', 'Copernicus : {used}/{limit} tuiles demandées ce mois par le site ; quota officiel du compte : '
+      + '{official} requêtes par mois (relevé le {read_on})', { used: d.month.used, limit: d.month.limit,
+        official: d.official_quota.requests_per_month, read_on: d.official_quota.read_on });
+    const left = [d.day.remaining, d.month.remaining].concat(d.visitor ? [d.visitor.remaining] : []);
+    const low = [d.day].concat(d.visitor ? [d.visitor] : []).some(p => p.remaining <= p.limit / 10);
+    badge.className = Math.min(...left) === 0 ? 'danger' : low ? 'warn' : '';
+  }
+
+  // ── Quota exceeded banner ───────────────────────────────
+  // Texte posé par textContent : la raison vient du serveur et n'est jamais interprétée comme du HTML
+  function showQuotaExceededBanner(msg, resetIn) {
+    const banner = document.getElementById('quotaExceededBanner');
+    if (!banner) return;
+    const icon = document.createElement('i');
+    icon.className = 'fas fa-exclamation-circle';
+    icon.style.marginRight = '6px';
+    const reset = document.createElement('span');
+    reset.style.color = 'var(--dim)';
+    if (Number(resetIn) > 0) {
+      reset.textContent = ` ${satTpl('sat.quota_reset', 'Réinitialisation dans')} ~${Math.ceil(Number(resetIn) / 60)} min.`;
+    }
+    banner.replaceChildren(icon, document.createTextNode(msg || satTpl('sat.quota_exceeded', 'Quota Copernicus atteint.')), reset);
+    banner.classList.add('visible');
+    setTimeout(() => banner.classList.remove('visible'), 12000);
+    loadQuota();
+  }
+
+  document.addEventListener('DOMContentLoaded', async function() {
+    // Mode Avancé ouvert à tous — afficher le bouton directement
+    const advancedActions = document.getElementById('advancedPanelActions');
+    advancedActions.innerHTML =
+      '<button class="sat-btn" id="toggleAdvancedBtn" onclick="satellitePanel.toggleAdvancedMode()">' +
+      `<i class="fas fa-satellite-dish"></i> ${escapeHtml(satTpl('sat.btn_copernicus', 'Couches Copernicus'))}</button>`;
+
+    satellitePanel = new SatellitePanel({
+      mapElementId: 'map',
+      apiBaseUrl: '/satellite/api'
+    });
+    await satellitePanel.init();
+    loadQuota();
+  });
+</script>
+{% endblock %}

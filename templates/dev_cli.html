@@ -1,0 +1,502 @@
+{% extends "base.html" %}
+
+{% block title %}Dev CLI Agent - GEOPOL Analytics{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="bg-slate-800 rounded-lg shadow-xl">
+        <!-- Header -->
+        <div class="p-6 border-b border-slate-700">
+            <h1 class="text-2xl font-bold text-white flex items-center">
+                <i class="fas fa-terminal text-emerald-400 mr-3"></i>
+                Dev CLI Agent
+            </h1>
+            <p class="text-slate-400 mt-2">Agent autonome de réparation de code — process séparé de Flask</p>
+        </div>
+
+        <!-- Status Panel -->
+        <div class="p-6 border-b border-slate-700">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div id="agent-status" class="flex items-center">
+                        <span id="status-dot" class="w-3 h-3 rounded-full bg-gray-500 mr-2"></span>
+                        <span id="status-text" class="text-slate-300">Vérification...</span>
+                    </div>
+                    <div id="agent-pid" class="text-slate-500 text-sm font-mono hidden">
+                        PID: <span id="pid-value"></span>
+                    </div>
+                    <div id="agent-uptime" class="text-slate-500 text-sm hidden">
+                        Uptime: <span id="uptime-value"></span>
+                    </div>
+                </div>
+                <div class="flex space-x-2">
+                    <button id="btn-start" onclick="startAgent()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg flex items-center transition-colors">
+                        <i class="fas fa-play mr-2"></i>Démarrer
+                    </button>
+                    <button id="btn-stop" onclick="stopAgent()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center transition-colors hidden">
+                        <i class="fas fa-stop mr-2"></i>Arrêter
+                    </button>
+                    <button onclick="refreshStatus()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg flex items-center transition-colors">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Stats -->
+            <div class="mt-4 grid grid-cols-3 gap-4">
+                <div class="bg-slate-900/50 rounded-lg p-3">
+                    <div class="text-slate-400 text-xs">Tâches en attente</div>
+                    <div id="pending-tasks" class="text-2xl font-bold text-amber-400">0</div>
+                </div>
+                <div class="bg-slate-900/50 rounded-lg p-3">
+                    <div class="text-slate-400 text-xs">Tâches complétées</div>
+                    <div id="completed-tasks" class="text-2xl font-bold text-emerald-400">0</div>
+                </div>
+                <div class="bg-slate-900/50 rounded-lg p-3">
+                    <div class="text-slate-400 text-xs">Provider</div>
+                    <div id="provider-name" class="text-lg font-bold text-blue-400">--</div>
+                </div>
+            </div>
+            <!-- Sélecteur de modèle -->
+            <div class="mt-4 flex items-center gap-3 flex-wrap">
+                <label class="text-slate-400 text-sm whitespace-nowrap">Modèle IA :</label>
+                <select id="model-select" class="flex-1 min-w-0 bg-slate-700 text-white rounded px-3 py-1.5 border border-slate-600 text-sm">
+                    <option value="">Chargement…</option>
+                </select>
+                <button onclick="applyModel()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-4 py-1.5 rounded text-sm whitespace-nowrap">
+                    <i class="fas fa-check mr-1"></i>Appliquer
+                </button>
+                <span id="model-msg" class="text-xs text-emerald-400 hidden"></span>
+            </div>
+        </div>
+
+        <!-- Task Submission -->
+        <div class="p-6 border-b border-slate-700">
+            <h2 class="text-lg font-semibold text-white mb-4">
+                <i class="fas fa-paper-plane text-blue-400 mr-2"></i>
+                Soumettre une tâche
+            </h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-slate-400 text-sm mb-1">Type de tâche</label>
+                    <select id="task-type" class="w-full bg-slate-700 text-white rounded px-3 py-2 border border-slate-600">
+                        <option value="error_analysis">Analyse d'erreurs</option>
+                        <option value="code_fix">Correction de code</option>
+                        <option value="endpoint_check">Vérification d'endpoint</option>
+                        <option value="general">Requête générale</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-sm mb-1">Contexte / Description</label>
+                    <textarea id="task-context" rows="4" class="w-full bg-slate-700 text-white rounded p-3 border border-slate-600 font-mono text-sm" placeholder="Décrivez le problème ou collez les erreurs ici..."></textarea>
+                </div>
+                <button onclick="submitTask()" id="btn-submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex items-center transition-colors">
+                    <i class="fas fa-paper-plane mr-2"></i>Soumettre
+                </button>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="p-6 border-b border-slate-700">
+            <h2 class="text-lg font-semibold text-white mb-4">
+                <i class="fas fa-history text-purple-400 mr-2"></i>
+                Résultats récents
+            </h2>
+            <div id="results-list" class="space-y-3">
+                <div class="text-slate-500 text-center py-4">Aucun résultat</div>
+            </div>
+        </div>
+
+        <!-- Endpoints Panel -->
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-white">
+                    <i class="fas fa-plug text-amber-400 mr-2"></i>
+                    Endpoints API
+                </h2>
+                <button onclick="refreshEndpoints()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1 rounded text-sm flex items-center">
+                    <i class="fas fa-sync-alt mr-1"></i>Scanner
+                </button>
+            </div>
+            <div id="endpoints-list" class="space-y-2 max-h-96 overflow-y-auto">
+                <div class="text-slate-500 text-center py-4">Cliquez sur "Scanner" pour lister les endpoints</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Endpoint Edit Modal -->
+<div id="endpoint-modal" class="fixed inset-0 bg-black/70 z-50 hidden flex items-center justify-center">
+    <div class="bg-slate-800 rounded-lg shadow-xl w-full max-w-lg mx-4">
+        <div class="p-4 border-b border-slate-700 flex justify-between items-center">
+            <h3 class="text-white font-semibold">Modifier l'endpoint</h3>
+            <button onclick="closeEndpointModal()" class="text-slate-400 hover:text-white">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="p-4 space-y-4">
+            <div>
+                <label class="block text-slate-400 text-sm mb-1">Connecteur</label>
+                <input type="text" id="modal-connector" class="w-full bg-slate-700 text-white rounded px-3 py-2 border border-slate-600" readonly>
+            </div>
+            <div>
+                <label class="block text-slate-400 text-sm mb-1">URL actuelle</label>
+                <input type="text" id="modal-old-url" class="w-full bg-slate-700 text-slate-400 rounded px-3 py-2 border border-slate-600" readonly>
+            </div>
+            <div>
+                <label class="block text-slate-400 text-sm mb-1">Nouvelle URL</label>
+                <input type="url" id="modal-new-url" class="w-full bg-slate-700 text-white rounded px-3 py-2 border border-slate-600" placeholder="https://...">
+            </div>
+            <div class="flex space-x-2">
+                <button onclick="testModalEndpoint()" class="bg-slate-600 hover:bg-slate-500 text-white px-4 py-2 rounded flex-1">
+                    <i class="fas fa-vial mr-1"></i>Tester
+                </button>
+                <button onclick="updateModalEndpoint()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded flex-1">
+                    <i class="fas fa-save mr-1"></i>Mettre à jour
+                </button>
+            </div>
+            <div id="modal-result" class="hidden"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const API_BASE = '/dev-cli';
+let statusRefreshInterval = null;
+
+function escapeHtml(text) {
+    if (typeof text !== 'string') return String(text);
+    const d = document.createElement('div');
+    d.textContent = text;
+    return d.innerHTML;
+}
+
+// Status
+async function refreshStatus() {
+    try {
+        const res = await fetch(`${API_BASE}/status`);
+        const data = await res.json();
+        updateStatusUI(data);
+    } catch (err) {
+        console.error('Erreur refresh status:', err);
+    }
+}
+
+function updateStatusUI(data) {
+    const dot = document.getElementById('status-dot');
+    const text = document.getElementById('status-text');
+    const pidDiv = document.getElementById('agent-pid');
+    const pidValue = document.getElementById('pid-value');
+    const uptimeDiv = document.getElementById('agent-uptime');
+    const uptimeValue = document.getElementById('uptime-value');
+    const btnStart = document.getElementById('btn-start');
+    const btnStop = document.getElementById('btn-stop');
+
+    if (data.running) {
+        dot.className = 'w-3 h-3 rounded-full bg-emerald-500 mr-2 animate-pulse';
+        text.textContent = 'En cours';
+        text.className = 'text-emerald-400';
+        pidDiv.classList.remove('hidden');
+        pidValue.textContent = data.pid;
+        if (data.uptime) {
+            uptimeDiv.classList.remove('hidden');
+            uptimeValue.textContent = data.uptime;
+        }
+        btnStart.classList.add('hidden');
+        btnStop.classList.remove('hidden');
+    } else {
+        dot.className = 'w-3 h-3 rounded-full bg-red-500 mr-2';
+        text.textContent = 'Arrêté';
+        text.className = 'text-red-400';
+        pidDiv.classList.add('hidden');
+        uptimeDiv.classList.add('hidden');
+        btnStart.classList.remove('hidden');
+        btnStop.classList.add('hidden');
+    }
+
+    document.getElementById('pending-tasks').textContent = data.pending_tasks || 0;
+    document.getElementById('completed-tasks').textContent = data.completed_tasks || 0;
+    document.getElementById('provider-name').textContent = data.provider || '--';
+}
+
+// Modèle IA
+async function loadModels() {
+    try {
+        const res = await fetch(`${API_BASE}/models`);
+        const data = await res.json();
+        if (!data.success) return;
+        const sel = document.getElementById('model-select');
+        sel.innerHTML = '';
+        for (const m of data.models) {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.dataset.provider = m.provider;
+            opt.textContent = m.name;
+            if (m.id === data.current_model) opt.selected = true;
+            sel.appendChild(opt);
+        }
+    } catch (err) {
+        console.error('Erreur chargement modèles:', err);
+    }
+}
+
+async function applyModel() {
+    const sel = document.getElementById('model-select');
+    const modelId = sel.value;
+    const provider = sel.selectedOptions[0]?.dataset?.provider || 'openrouter';
+    const msg = document.getElementById('model-msg');
+    if (!modelId) return;
+    try {
+        const res = await fetch(`${API_BASE}/model`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ model: modelId, provider })
+        });
+        const data = await res.json();
+        msg.textContent = data.success ? '✓ Modèle appliqué' : ('Erreur: ' + (data.error || '?'));
+        msg.className = data.success ? 'text-xs text-emerald-400' : 'text-xs text-red-400';
+        msg.classList.remove('hidden');
+        setTimeout(() => msg.classList.add('hidden'), 3000);
+        if (data.success) refreshStatus();
+    } catch (err) {
+        msg.textContent = 'Erreur réseau';
+        msg.className = 'text-xs text-red-400';
+        msg.classList.remove('hidden');
+    }
+}
+
+async function startAgent() {
+    try {
+        const res = await fetch(`${API_BASE}/start`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            refreshStatus();
+        } else {
+            alert(data.error || 'Erreur démarrage');
+        }
+    } catch (err) {
+        alert('Erreur: ' + err.message);
+    }
+}
+
+async function stopAgent() {
+    if (!confirm('Arrêter l\'agent CLI ?')) return;
+    try {
+        const res = await fetch(`${API_BASE}/stop`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+            refreshStatus();
+        } else {
+            alert(data.error || 'Erreur arrêt');
+        }
+    } catch (err) {
+        alert('Erreur: ' + err.message);
+    }
+}
+
+// Task submission
+async function submitTask() {
+    const type = document.getElementById('task-type').value;
+    const context = document.getElementById('task-context').value;
+
+    if (!context.trim()) {
+        alert('Veuillez entrer un contexte');
+        return;
+    }
+
+    const btn = document.getElementById('btn-submit');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Envoi...';
+
+    try {
+        const res = await fetch(`${API_BASE}/task`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                type: type,
+                context: context,
+                page_info: {
+                    url: window.location.href,
+                    title: document.title
+                }
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('task-context').value = '';
+            alert(`Tâche soumise: ${data.task_id}`);
+            loadResults();
+        } else {
+            alert(data.error || 'Erreur soumission');
+        }
+    } catch (err) {
+        alert('Erreur: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Soumettre';
+    }
+}
+
+// Results
+async function loadResults() {
+    try {
+        const res = await fetch(`${API_BASE}/results?limit=10`);
+        const data = await res.json();
+        if (data.success) {
+            renderResults(data.results);
+        }
+    } catch (err) {
+        console.error('Erreur load results:', err);
+    }
+}
+
+function renderResults(results) {
+    const container = document.getElementById('results-list');
+
+    if (!results || results.length === 0) {
+        container.innerHTML = '<div class="text-slate-500 text-center py-4">Aucun résultat</div>';
+        return;
+    }
+
+    container.innerHTML = results.map(r => {
+        const statusClass = r.status === 'completed' ? 'text-emerald-400' : r.status === 'error' ? 'text-red-400' : 'text-amber-400';
+        const statusIcon = r.status === 'completed' ? 'fa-check-circle' : r.status === 'error' ? 'fa-exclamation-circle' : 'fa-clock';
+        return `
+            <div class="bg-slate-900/50 rounded-lg p-3 border border-slate-700">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i class="fas ${statusIcon} ${statusClass}"></i>
+                        <span class="text-slate-300 text-sm font-mono">${escapeHtml(r.task_id)}</span>
+                    </div>
+                    <span class="text-slate-500 text-xs">${r.completed_at ? new Date(r.completed_at).toLocaleString() : ''}</span>
+                </div>
+                ${r.summary ? `<div class="mt-2 text-slate-400 text-sm">${escapeHtml(r.summary)}</div>` : ''}
+                <div class="mt-1 text-slate-500 text-xs">${r.actions_count || 0} action(s)</div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Endpoints
+async function refreshEndpoints() {
+    const container = document.getElementById('endpoints-list');
+    container.innerHTML = '<div class="text-slate-500 text-center py-4"><i class="fas fa-spinner fa-spin mr-2"></i>Scan en cours...</div>';
+
+    try {
+        const res = await fetch(`${API_BASE}/endpoints?rescan=true`);
+        const data = await res.json();
+        if (data.success) {
+            renderEndpoints(data.endpoints);
+        } else {
+            container.innerHTML = `<div class="text-red-400 text-center py-4">${escapeHtml(data.error)}</div>`;
+        }
+    } catch (err) {
+        container.innerHTML = `<div class="text-red-400 text-center py-4">Erreur: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+function renderEndpoints(endpoints) {
+    const container = document.getElementById('endpoints-list');
+
+    if (!endpoints || Object.keys(endpoints).length === 0) {
+        container.innerHTML = '<div class="text-slate-500 text-center py-4">Aucun endpoint trouvé</div>';
+        return;
+    }
+
+    const html = Object.entries(endpoints).map(([id, info]) => `
+        <div class="bg-slate-900/50 rounded-lg p-3 border border-slate-700 hover:border-slate-600 transition-colors">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-white font-medium">${escapeHtml(info.connector)}</span>
+                    <span class="text-slate-500 text-xs ml-2">${escapeHtml(info.variable)}</span>
+                </div>
+                <button onclick="openEndpointModal('${escapeHtml(info.connector)}', '${escapeHtml(info.url)}')" class="text-blue-400 hover:text-blue-300 text-sm">
+                    <i class="fas fa-edit"></i>
+                </button>
+            </div>
+            <div class="mt-1 text-slate-400 text-xs font-mono truncate">${escapeHtml(info.url)}</div>
+            <div class="mt-1 text-slate-500 text-xs">${escapeHtml(info.file)}:${info.line}</div>
+        </div>
+    `).join('');
+
+    container.innerHTML = html;
+}
+
+// Endpoint Modal
+let currentConnector = '';
+
+function openEndpointModal(connector, url) {
+    currentConnector = connector;
+    document.getElementById('modal-connector').value = connector;
+    document.getElementById('modal-old-url').value = url;
+    document.getElementById('modal-new-url').value = url;
+    document.getElementById('modal-result').classList.add('hidden');
+    document.getElementById('endpoint-modal').classList.remove('hidden');
+}
+
+function closeEndpointModal() {
+    document.getElementById('endpoint-modal').classList.add('hidden');
+    currentConnector = '';
+}
+
+async function testModalEndpoint() {
+    const url = document.getElementById('modal-new-url').value;
+    const resultDiv = document.getElementById('modal-result');
+    resultDiv.classList.remove('hidden');
+    resultDiv.innerHTML = '<div class="text-slate-400"><i class="fas fa-spinner fa-spin mr-2"></i>Test en cours...</div>';
+
+    try {
+        const res = await fetch(`${API_BASE}/endpoint/test`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            resultDiv.innerHTML = `<div class="text-emerald-400"><i class="fas fa-check mr-2"></i>OK (${data.status_code})</div>`;
+        } else {
+            resultDiv.innerHTML = `<div class="text-red-400"><i class="fas fa-times mr-2"></i>${escapeHtml(data.error || 'Échec')}</div>`;
+        }
+    } catch (err) {
+        resultDiv.innerHTML = `<div class="text-red-400">Erreur: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+async function updateModalEndpoint() {
+    const newUrl = document.getElementById('modal-new-url').value;
+    const resultDiv = document.getElementById('modal-result');
+    resultDiv.classList.remove('hidden');
+    resultDiv.innerHTML = '<div class="text-slate-400"><i class="fas fa-spinner fa-spin mr-2"></i>Mise à jour...</div>';
+
+    try {
+        const res = await fetch(`${API_BASE}/endpoint/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                connector_name: currentConnector,
+                new_url: newUrl
+            })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            resultDiv.innerHTML = `<div class="text-emerald-400"><i class="fas fa-check mr-2"></i>Mis à jour: ${escapeHtml(data.old_url)} → ${escapeHtml(data.new_url)}</div>`;
+            refreshEndpoints();
+        } else {
+            resultDiv.innerHTML = `<div class="text-red-400"><i class="fas fa-times mr-2"></i>${escapeHtml(data.error)}</div>`;
+        }
+    } catch (err) {
+        resultDiv.innerHTML = `<div class="text-red-400">Erreur: ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', function() {
+    refreshStatus();
+    loadResults();
+    loadModels();
+    // Auto-refresh status every 5s
+    statusRefreshInterval = setInterval(refreshStatus, 5000);
+});
+</script>
+{% endblock %}

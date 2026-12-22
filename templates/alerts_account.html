@@ -1,0 +1,33 @@
+{% extends 'base_emma.html' %}
+{% block title %}Mes alertes — GEOPOL Analytics{% endblock %}
+
+{% block body %}
+<div class="module-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1 data-i18n="alerts.page_title">MES ALERTES</h1>
+    <div class="mod-desc" data-i18n="alerts.page_desc">Alertes de votre compte</div>
+  </div>
+
+  <section class="glass-panel" style="max-width:720px">
+    <p style="font-size:12px;line-height:1.6;color:#ccc;margin:0 0 12px" data-i18n="alerts.page_intro">
+      Les alertes sont rattachées à votre compte : mots-clés et zones surveillés dans les articles, et indicateurs de marché
+      (module économique). La réception par e-mail se règle au même endroit, pour toutes vos alertes.
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button type="button" class="btn-emma" onclick="openAlertsModal()" data-i18n="alerts.page_open">Ouvrir mes alertes</button>
+      <a class="btn-emma" href="/economic/alerts" data-i18n="alerts.page_eco">Alertes économiques</a>
+      <a class="btn-emma" href="/map" data-i18n="alerts.page_map">Retour à la carte</a>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Visiteur : openAlertsModal() affiche l'invitation à se connecter ; compte : la fenêtre des alertes
+  document.addEventListener('DOMContentLoaded', function () {
+    if (typeof openAlertsModal === 'function') openAlertsModal();
+  });
+</script>
+{% endblock %}

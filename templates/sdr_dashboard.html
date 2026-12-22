@@ -1,0 +1,868 @@
+{% extends 'base_emma.html' %}
+{% block title %}Le Bruit des Ondes — GEOPOL{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block body %}
+<div class="module-page">
+
+  <!-- Header -->
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1>LE BRUIT DES ONDES</h1>
+    <div style="display:flex;gap:7px;align-items:center;margin-left:12px">
+      <span id="sdr-last-update" class="mono" style="font-size:10px;color:var(--dim)">—</span>
+      <button class="btn-emma" onclick="refreshAll()" style="padding:4px 12px">⟳ ACTUALISER</button>
+    </div>
+    <div class="mod-desc">Surveillance spectrale SDR mondiale · Récepteurs KiwiSDR &amp; OpenWebRX</div>
+  </div>
+
+  <!-- KPI Row -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr) auto;gap:7px;margin-bottom:10px">
+    <div class="glass-panel" style="text-align:center;padding:10px">
+      <div class="stat-num" id="kpi-total">—</div>
+      <div class="stat-label">STATIONS TOTAL</div>
+    </div>
+    <div class="glass-panel" style="text-align:center;padding:10px">
+      <div class="stat-num" id="kpi-online" style="color:var(--safe)">—</div>
+      <div class="stat-label">EN LIGNE</div>
+    </div>
+    <div class="glass-panel" style="text-align:center;padding:10px">
+      <div class="stat-num" id="kpi-offline" style="color:var(--danger)">—</div>
+      <div class="stat-label">HORS LIGNE</div>
+    </div>
+    <div class="glass-panel" style="text-align:center;padding:10px">
+      <div class="stat-num" id="kpi-avail" style="color:var(--warn)">—</div>
+      <div class="stat-label">DISPONIBILITÉ</div>
+    </div>
+    <div class="glass-panel" style="text-align:center;padding:10px;min-width:160px">
+      <div class="stat-num" id="kpi-calib-status" style="font-size:14px;color:var(--dim)">—</div>
+      <div class="stat-label">CALIBRATION IONO</div>
+      <div style="font-size:9px;color:var(--dim);margin-top:2px" id="kpi-calib-detail">—</div>
+      <button class="btn-emma" onclick="triggerRecalibration()" style="padding:2px 10px;font-size:9px;margin-top:4px" id="btn-recalib">⟳ RECALIBRER</button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="emma-tabs" style="margin-bottom:10px">
+    <button class="emma-tab active" id="tab-reseau"     onclick="showTab('reseau')">◉ RÉSEAU</button>
+    <button class="emma-tab"        id="tab-frequences" onclick="showTab('frequences')">◈ FRÉQUENCES</button>
+    <button class="emma-tab"        id="tab-spectre"    onclick="showTab('spectre')">≋ SPECTRE</button>
+    <button class="emma-tab"        id="tab-alertes"    onclick="showTab('alertes')">⚠ ALERTES</button>
+  </div>
+
+  <!-- ── TAB RÉSEAU ───────────────────────────────────────────── -->
+  <div id="pane-reseau" class="tab-pane">
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:10px">
+
+      <!-- Zones -->
+      <section class="glass-panel">
+        <h3>ZONES GÉOGRAPHIQUES</h3>
+        <div id="zones-container" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </section>
+
+      <!-- Charts -->
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <section class="glass-panel">
+          <h3>DISTRIBUTION ZONES</h3>
+          <div style="position:relative;height:150px">
+            <canvas id="chart-zones"></canvas>
+          </div>
+        </section>
+        <section class="glass-panel">
+          <h3>STATUTS</h3>
+          <div style="position:relative;height:130px">
+            <canvas id="chart-status"></canvas>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── TAB FRÉQUENCES ──────────────────────────────────────── -->
+  <div id="pane-frequences" class="tab-pane" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 280px;gap:10px">
+
+      <!-- Liste des fréquences avec activité -->
+      <section class="glass-panel">
+        <h3>FRÉQUENCES SURVEILLÉES <span id="freq-count" class="badge badge-info" style="margin-left:4px">—</span></h3>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;font-size:9px">
+          <button class="btn-emma" style="padding:2px 6px;font-size:9px" onclick="filterFreq('')">TOUTES</button>
+          <button class="btn-emma" style="padding:2px 6px;font-size:9px" onclick="filterFreq('military')">MILITAIRE</button>
+          <button class="btn-emma" style="padding:2px 6px;font-size:9px" onclick="filterFreq('amateur')">AMATEUR</button>
+          <button class="btn-emma" style="padding:2px 6px;font-size:9px" onclick="filterFreq('broadcast')">BROADCAST</button>
+        </div>
+        <div id="freq-list" style="max-height:460px;overflow-y:auto">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </section>
+
+      <!-- Ajout fréquence -->
+      <section class="glass-panel" id="add-freq-panel">
+        <h3>✚ AJOUTER FRÉQUENCE</h3>
+        <form id="add-freq-form" style="display:flex;flex-direction:column;gap:6px">
+          <div>
+            <div class="dim" style="font-size:9px;margin-bottom:2px">FRÉQUENCE (kHz) *</div>
+            <input id="f-khz" type="number" step="0.1" class="emma-select" style="width:100%;font-size:11px" placeholder="Ex: 7150">
+          </div>
+          <div>
+            <div class="dim" style="font-size:9px;margin-bottom:2px">NOM</div>
+            <input id="f-name" type="text" class="emma-select" style="width:100%;font-size:11px" placeholder="Ex: Amateur 40m">
+          </div>
+          <div>
+            <div class="dim" style="font-size:9px;margin-bottom:2px">CATÉGORIE</div>
+            <select id="f-cat" class="emma-select" style="width:100%;font-size:11px">
+              <option value="custom">Personnalisé</option>
+              <option value="amateur">Radio Amateur</option>
+              <option value="broadcast">Broadcast</option>
+              <option value="aviation">Aviation</option>
+              <option value="marine">Marine</option>
+              <option value="military">Militaire</option>
+              <option value="utility">Utilitaire</option>
+              <option value="weather">Météo</option>
+              <option value="cb">CB Radio</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+            <div>
+              <div class="dim" style="font-size:9px;margin-bottom:2px">MIN (MHz)</div>
+              <input id="f-min" type="number" step="0.001" class="emma-select" style="width:100%;font-size:11px" placeholder="7.0">
+            </div>
+            <div>
+              <div class="dim" style="font-size:9px;margin-bottom:2px">MAX (MHz)</div>
+              <input id="f-max" type="number" step="0.001" class="emma-select" style="width:100%;font-size:11px" placeholder="7.3">
+            </div>
+          </div>
+          <div>
+            <div class="dim" style="font-size:9px;margin-bottom:2px">DESCRIPTION</div>
+            <input id="f-desc" type="text" class="emma-select" style="width:100%;font-size:11px" placeholder="Optionnel">
+          </div>
+          <button type="submit" class="btn-emma" style="margin-top:4px">✚ AJOUTER</button>
+          <div id="freq-add-msg" style="font-size:10px;color:var(--safe);display:none"></div>
+        </form>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ── TAB SPECTRE ─────────────────────────────────────────── -->
+  <div id="pane-spectre" class="tab-pane" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 260px;gap:10px">
+
+      <!-- Visualisation spectrale par bande -->
+      <section class="glass-panel">
+        <h3>ACTIVITÉ SPECTRALE PAR BANDE <span class="dim" style="font-size:9px;font-weight:normal">émissions / puissance moy.</span></h3>
+        <div id="spectre-list" style="display:flex;flex-direction:column;gap:6px;max-height:500px;overflow-y:auto">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </section>
+
+      <!-- Légende + stats globales spectre -->
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <section class="glass-panel">
+          <h3>LÉGENDE ACTIVITÉ</h3>
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:10px">
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--safe);display:inline-block"></span> FAIBLE — silence radio</div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:#ffb84c;display:inline-block"></span> MOYEN — trafic normal</div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--warn);display:inline-block"></span> ÉLEVÉ — activité accrue</div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--danger);display:inline-block"></span> CRITIQUE — anomalie détectée</div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="width:10px;height:10px;border-radius:2px;background:var(--dim);display:inline-block"></span> STALE — données > 5 min</div>
+          </div>
+        </section>
+        <section class="glass-panel">
+          <h3>ÉTAT DES DONNÉES</h3>
+          <div style="display:flex;flex-direction:column;gap:4px;font-size:11px">
+            <div style="display:flex;justify-content:space-between">
+              <span class="dim">Fréquences réelles</span>
+              <span id="spec-real" class="mono" style="color:var(--safe)">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span class="dim">Données stale</span>
+              <span id="spec-stale" class="mono" style="color:var(--warn)">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span class="dim">Indisponibles</span>
+              <span id="spec-unavail" class="mono" style="color:var(--danger)">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between">
+              <span class="dim">Dernier scan</span>
+              <span id="spec-last-scan" class="mono" style="font-size:9px">—</span>
+            </div>
+          </div>
+          <button class="btn-emma" style="margin-top:8px;width:100%;font-size:10px" onclick="loadSpectre()">⟳ RAFRAÎCHIR</button>
+        </section>
+        <section class="glass-panel" style="flex:1">
+          <h3>HEATMAP 24H</h3>
+          <div style="position:relative;height:120px">
+            <canvas id="chart-heatmap"></canvas>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── TAB ALERTES ─────────────────────────────────────────── -->
+  <div id="pane-alertes" class="tab-pane" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:10px">
+
+      <section class="glass-panel">
+        <h3>ALERTES RÉCENTES</h3>
+        <div id="alerts-list" style="display:flex;flex-direction:column;gap:6px">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <section class="glass-panel">
+          <h3>TIMELINE ANOMALIES</h3>
+          <div style="position:relative;height:160px">
+            <canvas id="chart-anomaly"></canvas>
+          </div>
+        </section>
+        <section class="glass-panel">
+          <h3>TENDANCE DISPONIBILITÉ</h3>
+          <div style="position:relative;height:130px">
+            <canvas id="chart-avail-trend"></canvas>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<style>
+/* ── Tabs EMMA ── */
+.emma-tabs { display:flex;gap:4px;border-bottom:1px solid var(--border);padding-bottom:0 }
+.emma-tab {
+  background:none;border:none;color:var(--dim);cursor:pointer;
+  font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+  padding:6px 14px;border-bottom:2px solid transparent;
+  transition:color .2s,border-color .2s;
+}
+.emma-tab:hover { color:var(--text) }
+.emma-tab.active { color:var(--accent);border-bottom-color:var(--accent) }
+
+/* ── Frequency rows ── */
+.freq-row {
+  display:grid;
+  grid-template-columns:90px 1fr 70px 50px 50px 52px;
+  gap:4px;align-items:center;
+  padding:5px 6px;border-bottom:1px solid rgba(255,255,255,.04);
+  font-size:10px;
+}
+.freq-row:hover { background:rgba(255,255,255,.03) }
+.freq-khz { font-family:var(--mono);color:var(--accent);font-weight:600;font-size:11px }
+.freq-cat-badge {
+  font-size:8px;letter-spacing:.08em;padding:1px 5px;
+  border-radius:3px;background:rgba(255,255,255,.07);color:var(--dim);white-space:nowrap
+}
+.activity-bar-wrap { height:4px;background:rgba(255,255,255,.06);border-radius:2px;overflow:hidden }
+.activity-bar-fill { height:4px;border-radius:2px;transition:width .4s }
+
+/* ── Spectral band cards ── */
+.spectre-band {
+  display:grid;grid-template-columns:120px 1fr 80px 70px;
+  gap:8px;align-items:center;
+  padding:8px 10px;border-radius:4px;
+  border-left:3px solid var(--border);
+  background:rgba(255,255,255,.02);
+}
+.spectre-band.level-low    { border-left-color:var(--safe) }
+.spectre-band.level-medium { border-left-color:#ffb84c }
+.spectre-band.level-high   { border-left-color:var(--warn) }
+.spectre-band.level-critical{ border-left-color:var(--danger) }
+.spectre-band.level-stale  { border-left-color:var(--dim);opacity:.6 }
+.spectre-band.level-unavailable { border-left-color:rgba(255,255,255,.1);opacity:.4 }
+
+.band-bar-wrap { height:6px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden }
+.band-bar-fill { height:6px;border-radius:3px;transition:width .5s }
+
+/* ── Zone widgets ── */
+.zone-card {
+  background:rgba(255,255,255,.03);border-radius:4px;padding:10px;
+  border-left:3px solid var(--border);
+}
+.zone-card.z-active  { border-left-color:var(--safe) }
+.zone-card.z-partial { border-left-color:var(--warn) }
+.zone-card.z-offline { border-left-color:var(--danger) }
+
+/* ── Alert entries ── */
+.alert-entry {
+  padding:8px 10px;border-radius:4px;
+  border-left:3px solid var(--warn);
+  background:rgba(255,255,255,.025);font-size:10px;
+}
+.alert-entry.level-critical { border-left-color:var(--danger) }
+.alert-entry.level-warning  { border-left-color:var(--warn) }
+.alert-entry.level-info     { border-left-color:var(--accent) }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ─────────────────────────────────────────────
+// SDR Dashboard — EMMA Theme
+// ─────────────────────────────────────────────
+
+const CAT_COLOR = {
+  military:'#f44b4b', amateur:'#44ccff', broadcast:'#ffb84c',
+  aviation:'#64f0c8', marine:'#4caaff', utility:'#b388ff',
+  weather:'#80deea', cb:'#a5d6a7', custom:'#78909c'
+};
+const ACTIVITY_COLOR = {
+  low:'var(--safe)', medium:'#ffb84c', high:'var(--warn)',
+  critical:'var(--danger)', stale:'var(--dim)', unavailable:'rgba(255,255,255,.1)'
+};
+
+let _allFrequencies = [];
+let _charts = {};
+let _currentTab = 'reseau';
+
+// ── Tab navigation ──────────────────────────────────────────
+function showTab(tab) {
+  document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.emma-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('pane-' + tab).style.display = '';
+  document.getElementById('tab-' + tab).classList.add('active');
+  _currentTab = tab;
+
+  if (tab === 'spectre' && !document.getElementById('spectre-list').querySelector('.spectre-band')) {
+    loadSpectre();
+  }
+  if (tab === 'alertes') loadSdrAlerts();
+}
+
+// ── XSS safe ───────────────────────────────────────────────
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+
+function relTime(iso) {
+  if (!iso) return '—';
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return 'À l\'instant';
+  if (m < 60) return m + ' min';
+  return Math.round(m / 60) + ' h';
+}
+
+// ── KPI ────────────────────────────────────────────────────
+function updateKPI(global) {
+  document.getElementById('kpi-total').textContent   = global.total_stations  ?? '—';
+  document.getElementById('kpi-online').textContent  = global.total_active    ?? '—';
+  document.getElementById('kpi-offline').textContent = global.total_inactive  ?? '—';
+  const pct = global.availability_rate != null
+    ? (global.availability_rate * 100).toFixed(1) + '%'
+    : '—';
+  document.getElementById('kpi-avail').textContent = pct;
+  document.getElementById('sdr-last-update').textContent = 'MAJ ' + new Date().toLocaleTimeString('fr', {hour:'2-digit',minute:'2-digit'});
+}
+
+// ── RÉSEAU ─────────────────────────────────────────────────
+async function loadSummary() {
+  try {
+    const r = await fetch('/api/v1/sdr/dashboard/summary');
+    const d = await r.json();
+    if (!d.success) return;
+    updateKPI(d.data.global || {});
+    renderZones(d.data.zones || {});
+    loadCharts();
+    // Pré-charger les alertes en mémoire
+    if (d.data.alerts) _cachedAlerts = d.data.alerts;
+  } catch(e) {
+    console.warn('[SDR] Summary error:', e);
+  }
+}
+
+let _cachedAlerts = [];
+
+function renderZones(zones) {
+  const el = document.getElementById('zones-container');
+  const entries = Object.entries(zones);
+  if (!entries.length) { el.innerHTML = '<div class="empty-state">AUCUNE ZONE</div>'; return; }
+
+  el.innerHTML = entries.map(([key, z]) => {
+    const avail = ((z.availability_rate ?? 0) * 100).toFixed(1);
+    const cls = parseFloat(avail) >= 80 ? 'z-active' : parseFloat(avail) >= 40 ? 'z-partial' : 'z-offline';
+    const statusTxt = cls === 'z-active' ? '<span style="color:var(--safe)">● ACTIF</span>'
+      : cls === 'z-partial' ? '<span style="color:var(--warn)">◐ PARTIEL</span>'
+      : '<span style="color:var(--danger)">○ HORS LIGNE</span>';
+    return `<div class="zone-card ${cls}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-family:var(--mono);font-size:11px">${esc(z.name || key)}</span>
+        <span style="font-size:9px">${statusTxt}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;font-size:10px">
+        <div><div class="mono">${z.total ?? 0}</div><div class="dim" style="font-size:8px">TOTAL</div></div>
+        <div><div class="mono" style="color:var(--safe)">${z.active ?? 0}</div><div class="dim" style="font-size:8px">EN LIGNE</div></div>
+        <div><div class="mono" style="color:var(--danger)">${z.inactive ?? 0}</div><div class="dim" style="font-size:8px">HORS LIGNE</div></div>
+      </div>
+      <div style="margin-top:6px">
+        <div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:2px">
+          <span class="dim">Disponibilité</span><span class="mono">${avail}%</span>
+        </div>
+        <div class="activity-bar-wrap">
+          <div class="activity-bar-fill" style="width:${avail}%;background:${
+            parseFloat(avail)>=80?'var(--safe)':parseFloat(avail)>=40?'var(--warn)':'var(--danger)'
+          }"></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── CHARTS ─────────────────────────────────────────────────
+function chartDefaults() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: 'rgba(160,175,170,.7)', font: { size: 10 } } } }
+  };
+}
+
+async function loadCharts() {
+  try {
+    const [zoneRes, statRes] = await Promise.all([
+      fetch('/api/v1/sdr/dashboard/charts/zone-distribution'),
+      fetch('/api/v1/sdr/dashboard/charts/status-distribution')
+    ]);
+    const zoneData = await zoneRes.json();
+    const statData = await statRes.json();
+
+    if (zoneData.success) renderPieChart('chart-zones', zoneData.data.labels, zoneData.data.values,
+      ['#44ccff','#64f0c8','#ffb84c','#f44b4b','#b388ff','#80deea','#a5d6a7']);
+    if (statData.success) renderDoughnutChart('chart-status', statData.data.labels, statData.data.values,
+      statData.data.colors || ['var(--safe)', 'var(--danger)', 'var(--warn)']);
+  } catch(e) {
+    console.warn('[SDR] Charts error:', e);
+  }
+}
+
+function renderPieChart(id, labels, values, colors) {
+  if (_charts[id]) _charts[id].destroy();
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if (!ctx) return;
+  _charts[id] = new Chart(ctx, {
+    type: 'pie',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors }] },
+    options: { ...chartDefaults() }
+  });
+}
+
+function renderDoughnutChart(id, labels, values, colors) {
+  if (_charts[id]) _charts[id].destroy();
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if (!ctx) return;
+  _charts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] },
+    options: { ...chartDefaults(), cutout: '60%' }
+  });
+}
+
+// ── FRÉQUENCES ─────────────────────────────────────────────
+async function loadFrequencies() {
+  try {
+    const r = await fetch('/api/v1/sdr/dashboard/frequencies');
+    const d = await r.json();
+    if (!d.success) return;
+    _allFrequencies = d.frequencies || [];
+    document.getElementById('freq-count').textContent = _allFrequencies.length;
+    renderFreqList(_allFrequencies);
+  } catch(e) {
+    document.getElementById('freq-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+  }
+}
+
+let _freqFilter = '';
+function filterFreq(cat) {
+  _freqFilter = cat;
+  const filtered = cat ? _allFrequencies.filter(f => f.category === cat) : _allFrequencies;
+  renderFreqList(filtered);
+}
+
+// Liste de surveillance partagée par tous les visiteurs : seul le super-admin la modifie (lu à l'usage : GEOPOL_USER est défini après les scripts de page)
+function isFreqAdmin() { return !!(window.GEOPOL_USER && window.GEOPOL_USER.superadmin); }
+// GEOPOL_USER est posé par base_emma.html APRÈS les scripts de page : on redessine quand la page est complète
+document.addEventListener('DOMContentLoaded', () => { if (typeof _allFrequencies !== 'undefined' && _allFrequencies.length) renderFreqList(_allFrequencies); });
+
+function renderFreqList(freqs) {
+  const el = document.getElementById('freq-list');
+  const panel = document.getElementById('add-freq-panel');
+  if (panel) panel.style.display = isFreqAdmin() ? '' : 'none';
+  if (!freqs.length) { el.innerHTML = '<div class="empty-state">AUCUNE FRÉQUENCE</div>'; return; }
+  el.innerHTML = `
+    <div class="freq-row" style="color:var(--dim);font-size:9px;letter-spacing:.06em;border-bottom:1px solid rgba(255,255,255,.08)">
+      <span>FRÉQUENCE</span><span>NOM</span><span>CATÉGORIE</span>
+      <span>ACTIF</span><span></span><span></span>
+    </div>
+    ` + freqs.map(f => {
+    const catColor = CAT_COLOR[f.category] || '#78909c';
+    const activeIcon = f.is_active
+      ? `<span style="color:var(--safe)">●</span>`
+      : `<span style="color:var(--dim)">○</span>`;
+    return `<div class="freq-row" data-id="${f.id}">
+      <span class="freq-khz">${esc(String(f.khz))} kHz</span>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)">${esc(f.name||'—')}</span>
+      <span class="freq-cat-badge" style="border-left:2px solid ${catColor}">${esc(f.category||'—')}</span>
+      <span style="text-align:center">${activeIcon}</span>
+      ${isFreqAdmin() ? `<button onclick="toggleFreq(${f.id})" style="background:none;border:1px solid rgba(255,255,255,.12);color:var(--dim);cursor:pointer;border-radius:3px;font-size:9px;padding:1px 5px" title="${f.is_active?'Désactiver':'Activer'}">
+        ${f.is_active ? '⏸' : '▶'}
+      </button>
+      <button onclick="deleteFreq(${f.id})" style="background:none;border:1px solid rgba(255,255,255,.12);color:var(--danger);cursor:pointer;border-radius:3px;font-size:9px;padding:1px 5px" title="Supprimer">✕</button>` : '<span></span><span></span>'}
+    </div>`;
+  }).join('');
+}
+
+async function toggleFreq(id) {
+  try {
+    const r = await fetch(`/api/v1/sdr/dashboard/frequencies/toggle/${id}`, { method: 'POST' });
+    const d = await r.json();
+    if (d.success) loadFrequencies();
+  } catch(e) {}
+}
+
+async function deleteFreq(id) {
+  if (!confirm('Supprimer cette fréquence de surveillance ?')) return;
+  try {
+    const r = await fetch(`/api/v1/sdr/dashboard/frequencies/${id}`, { method: 'DELETE' });
+    const d = await r.json();
+    if (d.success) { loadFrequencies(); if (_currentTab === 'spectre') loadSpectre(); }
+  } catch(e) {}
+}
+
+document.getElementById('add-freq-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const khz = parseFloat(document.getElementById('f-khz').value);
+  if (!khz || isNaN(khz)) return;
+  const payload = {
+    khz,
+    name: document.getElementById('f-name').value.trim() || `Fréquence ${khz} kHz`,
+    category: document.getElementById('f-cat').value,
+    min_freq: document.getElementById('f-min').value ? parseFloat(document.getElementById('f-min').value) : null,
+    max_freq: document.getElementById('f-max').value ? parseFloat(document.getElementById('f-max').value) : null,
+    description: document.getElementById('f-desc').value.trim()
+  };
+  try {
+    const r = await fetch('/api/v1/sdr/dashboard/frequencies', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json();
+    const msg = document.getElementById('freq-add-msg');
+    if (d.success) {
+      msg.style.color = 'var(--safe)';
+      msg.textContent = '✓ ' + esc(d.message || 'Ajoutée');
+      msg.style.display = '';
+      e.target.reset();
+      loadFrequencies();
+      setTimeout(() => { msg.style.display = 'none'; }, 3000);
+    } else {
+      msg.style.color = 'var(--danger)';
+      msg.textContent = '✕ ' + esc(d.error || 'Erreur');
+      msg.style.display = '';
+    }
+  } catch(err) {
+    const msg = document.getElementById('freq-add-msg');
+    msg.style.color = 'var(--danger)';
+    msg.textContent = '✕ Erreur réseau';
+    msg.style.display = '';
+  }
+});
+
+// ── SPECTRE ────────────────────────────────────────────────
+async function loadSpectre() {
+  // On récupère les fréquences + heatmap
+  try {
+    const [freqRes, heatRes] = await Promise.all([
+      fetch('/api/v1/sdr/dashboard/frequencies'),
+      fetch('/api/v1/sdr/dashboard/activity/heatmap').catch(() => null)
+    ]);
+    const freqData = await freqRes.json();
+    if (!freqData.success) return;
+
+    const freqs = freqData.frequencies || [];
+    renderSpectreList(freqs);
+
+    // Heatmap
+    if (heatRes) {
+      try {
+        const heatData = await heatRes.json();
+        if (heatData.success) renderHeatmap(heatData.data);
+      } catch(e) {}
+    }
+  } catch(e) {
+    document.getElementById('spectre-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+  }
+}
+
+function renderSpectreList(freqs) {
+  const el = document.getElementById('spectre-list');
+  if (!freqs.length) { el.innerHTML = '<div class="empty-state">AUCUNE FRÉQUENCE</div>'; return; }
+
+  // On simule des niveaux d'activité depuis les données disponibles
+  // (le backend FFT les fournit via last_known_data, sinon unavailable)
+  let realCount = 0, staleCount = 0, unavailCount = 0;
+
+  el.innerHTML = freqs.map(f => {
+    const activity = f.activity_level || 'unavailable';
+    const state = f.data_state || 'unavailable';
+    const signals = f.signal_count ?? null;
+    const avgPow = f.avg_power_db != null ? f.avg_power_db.toFixed(1) : null;
+    const maxPow = f.max_power_db != null ? f.max_power_db.toFixed(1) : null;
+
+    if (state === 'real') realCount++;
+    else if (state === 'stale') staleCount++;
+    else unavailCount++;
+
+    // Barre de puissance : normaliser entre -100 dB et -20 dB
+    const pow = parseFloat(avgPow ?? -90);
+    const pct = Math.max(0, Math.min(100, ((pow + 100) / 80 * 100)));
+    const actColor = ACTIVITY_COLOR[activity] || 'var(--dim)';
+    const catColor = CAT_COLOR[f.category] || '#78909c';
+
+    const stateLabel = state === 'real' ? `<span style="color:var(--safe);font-size:8px">● RÉEL</span>`
+      : state === 'stale' ? `<span style="color:var(--warn);font-size:8px">◐ STALE</span>`
+      : `<span style="color:var(--dim);font-size:8px">○ N/A</span>`;
+
+    return `<div class="spectre-band level-${esc(activity)}">
+      <div>
+        <div class="freq-khz">${esc(String(f.khz))} kHz</div>
+        <div style="font-size:9px;color:var(--dim);margin-top:1px">${esc(f.name||'—')}</div>
+        <div class="freq-cat-badge" style="border-left:2px solid ${catColor};margin-top:2px">${esc(f.category||'—')}</div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;margin-bottom:3px">
+          <span class="dim">Puissance moy.</span>
+          <span class="mono">${avgPow != null ? avgPow + ' dB' : '—'}</span>
+        </div>
+        <div class="band-bar-wrap">
+          <div class="band-bar-fill" style="width:${pct}%;background:${actColor}"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:8px;margin-top:2px;color:var(--dim)">
+          <span>−100 dBm</span><span>−20 dBm</span>
+        </div>
+      </div>
+      <div style="text-align:center">
+        <div class="mono" style="font-size:14px;color:${actColor}">${signals != null ? signals : '—'}</div>
+        <div class="dim" style="font-size:8px">ÉMISSIONS</div>
+        ${stateLabel}
+      </div>
+      <div style="text-align:right;font-size:9px">
+        <div class="dim">MAX</div>
+        <div class="mono">${maxPow != null ? maxPow + ' dB' : '—'}</div>
+        <div class="dim" style="margin-top:3px">ACTIVITÉ</div>
+        <div style="color:${actColor};font-size:8px;font-weight:600">${esc((activity||'').toUpperCase())}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('spec-real').textContent   = realCount;
+  document.getElementById('spec-stale').textContent  = staleCount;
+  document.getElementById('spec-unavail').textContent = unavailCount;
+  document.getElementById('spec-last-scan').textContent = new Date().toLocaleTimeString('fr', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function renderHeatmap(data) {
+  if (!data || !data.labels) return;
+  if (_charts['chart-heatmap']) _charts['chart-heatmap'].destroy();
+  const ctx = document.getElementById('chart-heatmap')?.getContext('2d');
+  if (!ctx) return;
+  _charts['chart-heatmap'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.labels,
+      datasets: [{
+        data: data.values,
+        backgroundColor: (data.values || []).map(v =>
+          v > 75 ? 'var(--danger)' : v > 50 ? 'var(--warn)' : v > 25 ? '#ffb84c' : 'var(--safe)'
+        ),
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: 'rgba(160,175,170,.5)', font: { size: 8 } }, grid: { color: 'rgba(255,255,255,.04)' } },
+        y: { ticks: { color: 'rgba(160,175,170,.5)', font: { size: 8 } }, grid: { color: 'rgba(255,255,255,.04)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ── ALERTES ────────────────────────────────────────────────
+async function loadSdrAlerts() {
+  // Toujours fetch les alertes fraîches (inclut FFT temps réel + DB + stations)
+  try {
+    const r = await fetch('/api/v1/sdr/dashboard/alerts');
+    const d = await r.json();
+    if (d.success) {
+      _cachedAlerts = d.alerts || [];
+      renderAlerts(_cachedAlerts, d.scan);
+    } else {
+      renderAlerts([], null);
+    }
+  } catch(e) {
+    renderAlerts(_cachedAlerts.length ? _cachedAlerts : [], null);
+  }
+  loadAlertCharts();
+}
+
+function renderAlerts(alerts, scan) {
+  const el = document.getElementById('alerts-list');
+  if (!alerts.length) {
+    // « Aucune alerte » seulement si le scan spectral a tourné récemment : un scan en panne laisse une liste vide
+    // (son résultat expire) qui ressemblait à une situation calme
+    if (!scan || scan.stale) {
+      const when = scan && scan.last_scan ? ' (dernier scan : ' + esc(relTime(scan.last_scan)) + ')' : '';
+      el.innerHTML = '<div class="empty-state" role="alert" style="color:var(--warn,#f0a500)">⚠ Scan spectral sans résultat récent' + when + ' : état inconnu, ce n\'est pas « aucune alerte ».</div>';
+      return;
+    }
+    el.innerHTML = '<div class="empty-state">✓ Aucune alerte active <span class="dim" style="font-size:9px">(scan ' + esc(relTime(scan.last_scan)) + ')</span></div>';
+    return;
+  }
+  const levelColors = { CRITICAL: '#e63946', WARNING: '#f0a500', INFO: '#5a9bd5' };
+  el.innerHTML = alerts.map(a => {
+    const lvl = (a.level || 'INFO').toUpperCase();
+    const color = levelColors[lvl] || '#5a9bd5';
+    const src = a.source === 'fft_realtime' ? '⚡' : a.source === 'fft_daily' ? '📊' : '📡';
+    return `<div style="border-left:2px solid ${color};padding:4px 8px;margin-bottom:4px;background:rgba(255,255,255,.03);">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+        <span style="color:${color};font-size:10px;font-weight:600">${src} ${esc(lvl)}</span>
+        <span class="dim" style="font-size:9px">${esc(a.timestamp ? relTime(a.timestamp) : '')}</span>
+      </div>
+      <div style="font-size:10px;color:#e0e8f0">${esc(a.message||'—')}</div>
+      ${a.description ? `<div class="dim" style="font-size:9px;margin-top:2px">${esc(a.description)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function loadAlertCharts() {
+  try {
+    const [anomRes, trendRes] = await Promise.all([
+      fetch('/api/v1/sdr/dashboard/charts/anomaly-timeline'),
+      fetch('/api/v1/sdr/dashboard/charts/availability-trend')
+    ]);
+    const anomData  = await anomRes.json();
+    const trendData = await trendRes.json();
+
+    if (anomData.success)  renderLineChart('chart-anomaly',     anomData.data,  '#e63946', 'Anomalies');
+    if (trendData.success) renderLineChart('chart-avail-trend', trendData.data, '#22c55e', 'Disponibilité %');
+  } catch(e) { console.debug('[SDR] Alert charts error:', e); }
+}
+
+function renderLineChart(id, data, color, label) {
+  if (_charts[id]) _charts[id].destroy();
+  const ctx = document.getElementById(id)?.getContext('2d');
+  if (!ctx || !data) return;
+  const labels = data.labels || [];
+  const values = data.values || [];
+  if (!labels.length) {
+    // Rien à afficher — message vide dans le canvas
+    ctx.font = '10px monospace';
+    ctx.fillStyle = 'rgba(160,175,170,.5)';
+    ctx.fillText('Pas de données', 10, 40);
+    return;
+  }
+  _charts[id] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label, data: values,
+        borderColor: color, backgroundColor: color + '1f',
+        fill: true, tension: 0.4, pointRadius: 2, borderWidth: 1.5
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: 'rgba(160,175,170,.7)', font: { size: 9 } } } },
+      scales: {
+        x: { ticks: { color: 'rgba(160,175,170,.5)', font: { size: 8 }, maxRotation: 45 }, grid: { color: 'rgba(255,255,255,.04)' } },
+        y: { ticks: { color: 'rgba(160,175,170,.5)', font: { size: 8 } }, grid: { color: 'rgba(255,255,255,.04)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+// ── Global refresh ──────────────────────────────────────────
+function refreshAll() {
+  loadSummary();
+  loadFrequencies();
+  loadCalibrationStatus();
+  if (_currentTab === 'spectre') loadSpectre();
+  if (_currentTab === 'alertes') loadSdrAlerts();
+}
+
+// ── Calibration ionosphérique ─────────────────────────────
+function loadCalibrationStatus() {
+  fetch('/api/v1/sdr/calibration/status').then(r => r.json()).then(d => {
+    const statusEl = document.getElementById('kpi-calib-status');
+    const detailEl = document.getElementById('kpi-calib-detail');
+    if (!d.success || d.status === 'NONE') {
+      statusEl.textContent = 'AUCUNE';
+      statusEl.style.color = '#ef4444';
+      detailEl.textContent = 'Pas de calibration en cache';
+      return;
+    }
+    const colors = {OK:'#22c55e', AGING:'#fbbf24', STALE:'#ef4444', STORM:'#a855f7'};
+    statusEl.textContent = d.status;
+    statusEl.style.color = colors[d.status] || 'var(--dim)';
+    var detail = '';
+    if (d.age_minutes != null) detail += Math.round(d.age_minutes) + 'min';
+    if (d.kp != null) detail += ' · Kp' + d.kp;
+    if (d.n_measurements) detail += ' · ' + d.n_measurements + ' mesures';
+    if (d.ionospheric_condition) detail += ' · ' + d.ionospheric_condition;
+    // Phase 6 — EMA + Kp mode + Bz
+    if (d.kp_mode && d.kp_mode !== 'normal') detail += ' · MODE ' + d.kp_mode.toUpperCase();
+    if (d.ema_n_updates) detail += ' · EMA#' + d.ema_n_updates;
+    if (d.bz_gsm != null) detail += ' · Bz' + d.bz_gsm + 'nT';
+    if (d.snr_pockets && d.snr_pockets.length > 0) detail += ' · ' + d.snr_pockets.length + ' poches SNR';
+    // Phase 6F — Dst, Boulder K, GOES protons
+    if (d.dst != null) detail += ' · Dst' + d.dst + 'nT';
+    if (d.k_boulder != null) detail += ' · K-BOU' + d.k_boulder;
+    if (d.goes_sep_active) detail += ' · SEP ACTIVE';
+    detailEl.textContent = detail;
+  }).catch(() => {
+    document.getElementById('kpi-calib-status').textContent = '?';
+  });
+}
+
+function triggerRecalibration() {
+  var btn = document.getElementById('btn-recalib');
+  btn.disabled = true;
+  btn.textContent = '⏳ EN COURS...';
+  fetch('/api/v1/sdr/calibration/trigger', {method:'POST'}).then(r => r.json()).then(d => {
+    if (d.success) {
+      btn.textContent = '✓ LANCÉE';
+      btn.style.color = '#22c55e';
+      // Recharger le statut après 2 min (temps de calibration)
+      setTimeout(() => { loadCalibrationStatus(); btn.textContent = '⟳ RECALIBRER'; btn.disabled = false; btn.style.color = ''; }, 120000);
+    } else {
+      btn.textContent = '✗ ERREUR';
+      btn.style.color = '#ef4444';
+      setTimeout(() => { btn.textContent = '⟳ RECALIBRER'; btn.disabled = false; btn.style.color = ''; }, 5000);
+    }
+  }).catch(() => { btn.textContent = '✗ ERREUR'; btn.disabled = false; });
+}
+
+// ── Init ───────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() {
+  loadSummary();
+  loadFrequencies();
+  loadCalibrationStatus();
+  setInterval(refreshAll, 60000); // auto-refresh toutes les 60s
+});
+</script>
+{% endblock %}

@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GEOPOL Analytics</title>
+<meta name="description" content="GEOPOL Analytics : moteur d'intelligence causale pour l'analyse géopolitique et des marchés. Code, méthodologie publique et audits de données.">
+<link rel="icon" href="assets/img/logo.png">
+<link rel="stylesheet" href="assets/css/fonts.css">
+<style>
+:root {
+  --bg: #020408;
+  --bg2: #060e16;
+  --panel: rgba(10, 20, 32, 0.72);
+  --border: rgba(100, 240, 200, 0.12);
+  --border2: rgba(100, 240, 200, 0.26);
+  --text: #e8f4f0;
+  --dim: #8aa8a0;
+  --muted: rgba(232, 244, 240, 0.55);
+  --accent: #64f0c8;
+  --accent2: #44ccff;
+  --warn: #ffb84c;
+  --mono: 'IBM Plex Mono', 'Courier New', monospace;
+  --sans: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(68, 204, 255, 0.08), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(100, 240, 200, 0.06), transparent 60%),
+    var(--bg);
+  color: var(--text);
+  font: 16px/1.65 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+/* En-tête */
+.top {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(2, 4, 8, 0.82);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.top .wrap { display: flex; align-items: center; gap: 16px; height: 58px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
+.brand img { width: 28px; height: 28px; }
+.brand:hover { text-decoration: none; }
+.top nav { margin-left: auto; display: flex; gap: 20px; font: 13px var(--mono); }
+.top nav a { color: var(--dim); }
+.top nav a:hover { color: var(--accent); text-decoration: none; }
+
+/* Ouverture */
+.hero { padding: 72px 0 40px; }
+.status {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--warn); border: 1px solid rgba(255, 184, 76, 0.35);
+  background: rgba(255, 184, 76, 0.06); padding: 5px 12px; border-radius: 999px;
+}
+.status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.05; margin: 22px 0 14px; letter-spacing: -0.01em; }
+h1 span { color: var(--accent); }
+.lede { font-size: clamp(17px, 2.1vw, 20px); color: var(--muted); max-width: 760px; margin: 0; }
+.lede-en { font: 14px/1.6 var(--mono); color: var(--dim); max-width: 760px; margin: 14px 0 0; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 8px;
+  font: 600 14px var(--sans); border: 1px solid var(--border2); color: var(--text); background: var(--panel);
+}
+.btn:hover { text-decoration: none; border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: #031410; border-color: var(--accent); }
+.btn.primary:hover { background: #8af5d8; }
+.shot-main { margin: 44px 0 0; border: 1px solid var(--border2); border-radius: var(--radius); overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+.shot-main img { display: block; width: 100%; height: auto; }
+.shot-main figcaption, figure figcaption { font: 12.5px/1.5 var(--mono); color: var(--dim); padding: 10px 14px; border-top: 1px solid var(--border); background: var(--bg2); }
+
+/* Sections */
+section { padding: 64px 0 8px; }
+.kicker { font: 12px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent2); margin: 0 0 8px; }
+h2 { font-size: clamp(26px, 3.4vw, 34px); margin: 0 0 14px; line-height: 1.2; }
+.intro { color: var(--muted); max-width: 780px; margin: 0 0 28px; }
+
+/* Chaîne d'analyse */
+.pipeline { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; counter-reset: step; }
+.pipeline li { position: relative; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 18px 16px; counter-increment: step; }
+.pipeline li::before { content: counter(step, decimal-leading-zero); font: 12px var(--mono); color: var(--accent); }
+.pipeline h3 { margin: 4px 0 6px; font-size: 17px; }
+.pipeline p { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; }
+.pipeline a { font: 12px var(--mono); }
+
+/* Galerie */
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+figure a.zoom { display: block; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+figure a.zoom img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; transition: transform 0.35s ease; }
+figure a.zoom:hover img { transform: scale(1.03); }
+figure.tall a.zoom img { object-position: top center; }
+figure figcaption { flex: 1; }
+figure figcaption strong { display: block; color: var(--text); font: 600 14px var(--sans); margin-bottom: 2px; }
+
+/* Principes */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.rule { border-left: 2px solid var(--accent); background: var(--panel); border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px; }
+.rule strong { display: block; margin-bottom: 4px; }
+.rule p { margin: 0; color: var(--muted); font-size: 14.5px; }
+blockquote { margin: 26px 0 0; padding: 16px 20px; border: 1px solid var(--border2); border-radius: var(--radius); background: rgba(100, 240, 200, 0.04); color: var(--text); font-size: 15.5px; }
+blockquote cite { display: block; margin-top: 6px; font: 12px var(--mono); color: var(--dim); font-style: normal; }
+
+/* Architecture et dépôt */
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--border); }
+th { font: 12px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); width: 190px; }
+td { color: var(--muted); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; }
+.card h3 { margin: 0 0 10px; font-size: 17px; }
+.card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+.card li { margin: 4px 0; }
+code { font: 13px var(--mono); color: var(--accent); background: rgba(100, 240, 200, 0.07); padding: 1px 5px; border-radius: 4px; }
+
+/* Pied */
+footer { margin-top: 80px; border-top: 1px solid var(--border); padding: 28px 0 40px; font: 12.5px/1.7 var(--mono); color: var(--dim); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 28px; justify-content: space-between; }
+
+/* Visionneuse */
+dialog { border: 1px solid var(--border2); border-radius: var(--radius); padding: 0; background: var(--bg2); max-width: min(96vw, 1600px); max-height: 94vh; color: var(--text); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.82); }
+dialog img { display: block; max-width: min(96vw, 1600px); max-height: calc(94vh - 46px); width: auto; height: auto; }
+dialog .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 14px; font: 12.5px var(--mono); color: var(--dim); border-top: 1px solid var(--border); }
+dialog button { background: none; border: 1px solid var(--border2); color: var(--text); border-radius: 6px; padding: 4px 10px; font: 12px var(--mono); cursor: pointer; }
+
+@media (max-width: 640px) {
+  .wrap { padding: 0 16px; }
+  .top nav { gap: 12px; font-size: 11.5px; }
+  .brand { font-size: 14px; letter-spacing: 0.02em; }
+  .top nav .opt { display: none; }
+  .hero { padding-top: 48px; }
+  th { width: auto; display: block; border-bottom: 0; padding-bottom: 2px; }
+  td { display: block; padding-top: 0; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><img src="assets/img/logo.png" alt="">GEOPOL Analytics</a>
+    <nav>
+      <a href="#chaine">Système</a>
+      <a class="opt" href="#apercu">Aperçu</a>
+      <a class="opt" href="#principes">Principes</a>
+      <a href="methodology.html">Methodology</a>
+      <a href="https://github.com/ohenrib-jpg/geopol-analytics-public">Code</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="hero">
+      <span class="status">Service fermé le 22 décembre 2026 · archive du code et de la méthode</span>
+      <h1>Un moteur d'intelligence <span>causale</span> pour la géopolitique et les marchés</h1>
+      <p class="lede">
+        GEOPOL Analytics croise la presse, les réseaux sociaux, les séries des institutions et des capteurs physiques
+        pour relier les événements géopolitiques, les mouvements de marché et les tensions stratégiques par des
+        mécanismes causaux. Le système dit ce qu'il mesure, d'où vient chaque valeur, et ce qu'il ignore.
+      </p>
+      <p class="lede-en">
+        A causal intelligence engine that cross-reads press, social networks, institutional series and physical sensors
+        to link geopolitical events, market moves and strategic tensions. The online service closed on 22 December
+        2026; this site preserves its public methodology.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="methodology.html">Lire la méthodologie →</a>
+        <a class="btn" href="https://github.com/ohenrib-jpg/geopol-analytics-public">Voir le code</a>
+      </div>
+      <figure class="shot-main">
+        <a class="zoom-main" href="assets/img/Dashboard.png" data-zoom data-caption="Tableau de bord : état du moteur OMEGA, tension de l'Oracle, évolution du sentiment, synthèses du DS_Agent.">
+          <img src="assets/img/Dashboard.png" alt="Tableau de bord principal de GEOPOL Analytics" width="1891" height="910">
+        </a>
+        <figcaption>Tableau de bord : état du moteur OMEGA, tension de l'Oracle, évolution du sentiment, synthèses du DS_Agent.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section id="chaine">
+    <div class="wrap">
+      <p class="kicker">La chaîne d'analyse</p>
+      <h2>De la collecte à la rétroaction</h2>
+      <p class="intro">
+        Le système s'appuie sur la cliodynamique (Peter Turchin) et sur les mécanismes de transmission des crises
+        (Robert Boyer) : les événements ne se répètent pas, les mécanismes causaux reviennent. Chaque étage de la
+        chaîne est décrit, avec ses sources et ses limites, dans la méthodologie publique.
+      </p>
+      <ol class="pipeline">
+        <li>
+          <h3>Collecte</h3>
+          <p>Flux RSS, réseaux sociaux, séries des institutions, conseils aux voyageurs, Conseil de sécurité de l'ONU, et capteurs : trafic maritime AIS, foudre, radio ionosphérique.</p>
+          <a href="methodology.html#collect">§ Multi-Source Collection</a>
+        </li>
+        <li>
+          <h3>Analyse</h3>
+          <p>Sentiment multilingue, reconnaissance des entités, lecture des lieux et des pays, classement thématique, corroboration entre sources.</p>
+          <a href="methodology.html#nlp">§ NLP Analysis</a>
+        </li>
+        <li>
+          <h3>Corrélation</h3>
+          <p>Le moteur OMEGA relève les écarts significatifs entre domaines, mesure leur résonance et entretient un graphe causal.</p>
+          <a href="methodology.html#correlation">§ Cross-Domain Correlation</a>
+        </li>
+        <li>
+          <h3>Synthèse</h3>
+          <p>Recherche documentaire sur la bibliothèque de l'Archiviste, fusion des indices sous incertitude (Dempster-Shafer), rapports bilingues.</p>
+          <a href="methodology.html#synthesis">§ AI Synthesis</a>
+        </li>
+        <li>
+          <h3>Surveillance</h3>
+          <p>Scénarios de l'Oracle à plusieurs horizons, théorie des jeux, veille continue, alertes, radar ionosphérique par triangulation.</p>
+          <a href="methodology.html#monitoring">§ Continuous Monitoring</a>
+        </li>
+        <li>
+          <h3>Trade-Bot</h3>
+          <p>Les sorties du système mises à l'épreuve des marchés, en mode fantôme : aucune position réelle, chaque décision journalisée.</p>
+          <a href="methodology.html#tradebot">§ Trade-Bot</a>
+        </li>
+        <li>
+          <h3>Rétroaction</h3>
+          <p>Les résultats reviennent vers le moteur : fiabilité des chaînes causales, règles apprises, précision des scénarios.</p>
+          <a href="methodology.html#feedback">§ Feedback</a>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="apercu">
+    <div class="wrap">
+      <p class="kicker">Aperçu</p>
+      <h2>Le système en fonctionnement</h2>
+      <p class="intro">Captures d'écran du service en ligne. Cliquer sur une image pour l'agrandir.</p>
+      <div class="gallery">
+        <figure>
+          <a class="zoom" href="assets/img/OMEGA.png" data-zoom data-caption="OMEGA : graphe causal en trois dimensions, liens entre domaines.">
+            <img src="assets/img/OMEGA.png" alt="Graphe causal 3D du moteur OMEGA" loading="lazy" width="1893" height="910"></a>
+          <figcaption><strong>OMEGA</strong>Graphe causal en trois dimensions, liens entre domaines.</figcaption>
+        </figure>
+        <figure>
+          <a class="zoom" href="assets/img/ORACLE.png" data-zoom data-caption="Oracle prospectif : trajectoire de tension, enveloppe épistémique, scénarios stratégiques, provenance des indices.">
+            <img src="assets/img/ORACLE.png" alt="Tableau de l'Oracle prospectif" loading="lazy" width="1888" height="910"></a>
+          <figcaption><strong>Oracle prospectif</strong>Trajectoire de tension, enveloppe épistémique, scénarios, provenance des indices.</figcaption>
+        </figure>
+        <figure>
+          <a class="zoom" href="assets/img/Carte.png" data-zoom data-caption="Carte : événements localisés et couches de données.">
+            <img src="assets/img/Carte.png" alt="Carte des événements" loading="lazy" width="1891" height="910"></a>
+          <figcaption><strong>Carte</strong>Événements localisés et couches de données.</figcaption>
+        </figure>
+        <figure>
+          <a class="zoom" href="assets/img/GameTheory.png" data-zoom data-caption="Théorie des jeux : équilibre de Nash, écart stratégique, fusion de Dempster-Shafer, équilibre des coalitions.">
+            <img src="assets/img/GameTheory.png" alt="Module de théorie des jeux" loading="lazy" width="1896" height="910"></a>
+          <figcaption><strong>Théorie des jeux</strong>Équilibre de Nash, fusion de Dempster-Shafer, équilibre des coalitions.</figcaption>
+        </figure>
+        <figure>
+          <a class="zoom" href="assets/img/Quant-Lab.png" data-zoom data-caption="Quant-Lab : marge de raffinage 3-2-1 (WTI, Brent).">
+            <img src="assets/img/Quant-Lab.png" alt="Quant-Lab, marge de raffinage" loading="lazy" width="1891" height="910"></a>
+          <figcaption><strong>Quant-Lab</strong>Marge de raffinage 3-2-1 (WTI, Brent).</figcaption>
+        </figure>
+        <figure>
+          <a class="zoom" href="assets/img/Materiaux.png" data-zoom data-caption="Flux stratégiques : des matériaux critiques vers leurs usages et leurs secteurs industriels.">
+            <img src="assets/img/Materiaux.png" alt="Diagramme des flux de matériaux critiques" loading="lazy" width="1893" height="910"></a>
+          <figcaption><strong>Flux stratégiques</strong>Des matériaux critiques vers leurs usages et leurs secteurs.</figcaption>
+        </figure>
+        <figure>
+          <a class="zoom" href="assets/img/ExempleTicker.png" data-zoom data-caption="Investo-mètre : exposition géopolitique d'un titre, graphe causal, chaîne d'approvisionnement.">
+            <img src="assets/img/ExempleTicker.png" alt="Investo-mètre, analyse d'un titre" loading="lazy" width="1366" height="910"></a>
+          <figcaption><strong>Investo-mètre</strong>Exposition géopolitique d'un titre, chaîne d'approvisionnement.</figcaption>
+        </figure>
+        <figure class="tall">
+          <a class="zoom" href="assets/img/Rap1.png" data-zoom data-caption="Rapport d'analyse, page 1 : graphiques, scénarios, sources citées.">
+            <img src="assets/img/Rap1.png" alt="Rapport d'analyse, page 1" loading="lazy" width="910" height="1366"></a>
+          <figcaption><strong>Rapport d'analyse (1/2)</strong>Graphiques, scénarios, sources citées.</figcaption>
+        </figure>
+        <figure class="tall">
+          <a class="zoom" href="assets/img/Rap2.png" data-zoom data-caption="Rapport d'analyse, page 2.">
+            <img src="assets/img/Rap2.png" alt="Rapport d'analyse, page 2" loading="lazy" width="910" height="1366"></a>
+          <figcaption><strong>Rapport d'analyse (2/2)</strong>Bilingue, français et anglais.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="principes">
+    <div class="wrap">
+      <p class="kicker">Principes</p>
+      <h2>La vérité des données d'abord</h2>
+      <p class="intro">
+        Ces règles gouvernent tout le code. Elles viennent d'audits successifs du système, qui ont trouvé des
+        valeurs fabriquées présentées comme mesures et des tests écrits pour rassurer plutôt que pour vérifier ; ces
+        audits sont publiés avec le code.
+      </p>
+      <div class="rules">
+        <div class="rule"><strong>Une donnée absente reste absente</strong><p>Jamais 0, 50, une moyenne ou une valeur d'une autre série à sa place.</p></div>
+        <div class="rule"><strong>Toute valeur porte sa classe</strong><p>Mesurée (source, date, âge), estimée (méthode et bornes), statique (référence millésimée) ou absente.</p></div>
+        <div class="rule"><strong>Aucun repli chiffré dans un calcul</strong><p>Une valeur par défaut ne nourrit jamais un score, un composite ni une décision.</p></div>
+        <div class="rule"><strong>Une source qui échoue le dit</strong><p>Échec explicite, avec sa raison, plutôt qu'un succès vide.</p></div>
+        <div class="rule"><strong>Les estimations sont des intervalles</strong><p>Bornes publiées ; leur largeur compte comme ignorance dans les moteurs.</p></div>
+        <div class="rule"><strong>Aucune aire d'étude présupposée</strong><p>La configuration (thèmes, flux, réseaux) définit le champ, pour des mesures quasi mondiales.</p></div>
+      </div>
+      <blockquote>
+        Une indication absente vaut mieux qu'une indication fausse : un lieu, un pays, une attribution ou une direction
+        que les données ne permettent pas d'établir restent absents.
+        <cite>Règle 8 des <a href="https://github.com/ohenrib-jpg/geopol-analytics-public/blob/main/REGLES_DU_PROJET.md">règles du projet</a></cite>
+      </blockquote>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <div class="wrap">
+      <p class="kicker">Architecture</p>
+      <h2>Sous le capot</h2>
+      <table>
+        <tr><th>Serveur</th><td>Python, Flask, Celery (files de tâches spécialisées et planificateur), Gunicorn</td></tr>
+        <tr><th>Données</th><td>PostgreSQL, Redis, SQLite, index vectoriel FAISS</td></tr>
+        <tr><th>Langue et apprentissage</th><td>XLM-RoBERTa, spaCy, BGE-M3, PyTorch, scikit-learn ; plusieurs fournisseurs de modèles de langue</td></tr>
+        <tr><th>Interface</th><td>JavaScript sans cadriciel, Three.js, Leaflet, Chart.js, tuiles PMTiles ; cinq langues</td></tr>
+        <tr><th>Exploitation</th><td>Nginx, services systemd, sauvegardes chiffrées</td></tr>
+        <tr><th>Tests</th><td>Plus de 5 600 tests automatisés (pytest, node --test) sur le code final</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="depot">
+    <div class="wrap">
+      <p class="kicker">Le dépôt</p>
+      <h2>Ce que contient l'archive</h2>
+      <div class="cols">
+        <div class="card">
+          <h3>Publié</h3>
+          <ul>
+            <li>Le code complet de l'application et de ses tâches</li>
+            <li>La <a href="methodology.html">méthodologie publique</a> et son journal des méthodes</li>
+            <li>Les audits de données et de fonctionnement, par exemple
+              <a href="https://github.com/ohenrib-jpg/geopol-analytics-public/blob/main/Flask/modules/economic/AUDIT_DONNEES_2026-10-16.md">l'audit des données</a> et
+              <a href="https://github.com/ohenrib-jpg/geopol-analytics-public/blob/main/Flask/AUDIT_FONCTIONNEL_2026-12.md">l'audit fonctionnel</a></li>
+            <li>Les tests et leurs relevés réels, quand ils sont redistribuables</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Non publié</h3>
+          <ul>
+            <li>Aucune donnée collectée : bases, archives et index restent hors du dépôt</li>
+            <li>Aucun secret : les clés se lisent dans des variables d'environnement</li>
+            <li>Les fichiers de tiers non redistribuables, listés dans
+              <a href="https://github.com/ohenrib-jpg/geopol-analytics-public/blob/main/NOTICE.md">NOTICE.md</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="auteur">
+    <div class="wrap">
+      <p class="kicker">Auteur et licence</p>
+      <h2>Un projet d'enseignant</h2>
+      <p class="intro">
+        GEOPOL Analytics a été conçu, sur son idée et son architecture, par un professeur d'histoire, de géographie et de
+        géopolitique, et publié sur <em>geopolanalytics.fr</em> jusqu'au 22 décembre 2026.
+      </p>
+      <p class="intro">
+        <strong>Code visible, droits réservés.</strong> Le code est publié pour être lu et étudié ; toute copie,
+        modification, redistribution ou exploitation demande l'accord écrit de l'auteur
+        (<a href="https://github.com/ohenrib-jpg/geopol-analytics-public/blob/main/LICENSE">LICENSE</a>).
+        Contact : <a href="mailto:__CONTACT_EMAIL__">__CONTACT_EMAIL__</a>
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2025-2026 GEOPOL Analytics · tous droits réservés</span>
+    <span>Les sorties du système ne constituent pas un conseil en investissement.</span>
+  </div>
+</footer>
+
+<dialog id="viewer" aria-label="Image agrandie">
+  <img alt="">
+  <div class="bar"><span></span><button type="button" value="close">Fermer</button></div>
+</dialog>
+
+<script>
+(function () {
+  var dlg = document.getElementById('viewer');
+  if (!dlg || typeof dlg.showModal !== 'function') return;   // sans <dialog> : le lien ouvre l'image
+  var img = dlg.querySelector('img'), cap = dlg.querySelector('.bar span');
+  document.querySelectorAll('[data-zoom]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      img.src = a.getAttribute('href');
+      img.alt = a.querySelector('img') ? a.querySelector('img').alt : '';
+      cap.textContent = a.getAttribute('data-caption') || '';
+      dlg.showModal();
+    });
+  });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.tagName === 'BUTTON') dlg.close(); });
+})();
+</script>
+</body>
+</html>

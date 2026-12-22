@@ -1,0 +1,43 @@
+{% extends 'base_emma.html' %}
+{% block title %}Confirmation d'adresse — GEOPOL Analytics{% endblock %}
+
+{% block head %}
+{# Jeton secret dans l'adresse : mêmes précautions que la page de réinitialisation (pas de Referer, pas de mesure, pas d'index). #}
+<meta name="referrer" content="no-referrer">
+<style>
+#confirm-page { max-width: 520px; }
+.lnk-msg { font-size: 12px; margin-top: 12px; line-height: 1.55; min-height: 1.2em; }
+.lnk-msg.ok { color: var(--safe, #64f0c8); }
+.lnk-msg.err { color: var(--danger, #ff5f63); }
+.lnk-hint { font-size: 12px; line-height: 1.6; color: var(--dim); margin: 0 0 6px; }
+a.btn-emma { text-decoration: none; display: inline-block; }
+#confirm-page [hidden] { display: none !important; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="module-page" id="confirm-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1 data-i18n="authlinks.confirm_title">CONFIRMATION D'ADRESSE E-MAIL</h1>
+  </div>
+
+  {# Un bouton plutôt qu'une confirmation automatique : les logiciels de sécurité des messageries ouvrent les liens à la place
+     du destinataire ; seul un clic humain valide. #}
+  <section class="glass-panel" id="cfm-box">
+    <p class="lnk-hint" data-i18n="authlinks.confirm_text">Cliquez sur le bouton pour terminer la confirmation.</p>
+    <button type="button" class="btn-emma" id="cfm-btn" data-i18n="authlinks.confirm_btn">Confirmer</button>
+  </section>
+
+  <div class="lnk-msg" id="cfm-msg" role="status" aria-live="polite"></div>
+  <p style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap" id="cfm-after" hidden>
+    <a class="btn-emma" href="/account" data-i18n="authlinks.go_account">Aller à Mon compte</a>
+    <a class="btn-emma" href="/" data-i18n="authlinks.go_home">Accueil</a>
+  </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/map_i18n.js') }}?v=20261007"></script>
+<script src="{{ url_for('static', filename='js/auth_links.js') }}?v=20261013"></script>
+{% endblock %}

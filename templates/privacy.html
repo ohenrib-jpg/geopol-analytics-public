@@ -1,0 +1,319 @@
+{% extends 'base_emma.html' %}
+{% block title %}Politique de confidentialit&eacute; — GEOPOL Analytics{% endblock %}
+
+{% block head %}
+<style>
+/* ── Privacy page ─────────────────────────────────────────────── */
+body:has(#privacy-page) #emma-header nav { display: none !important; }
+
+#privacy-page {
+  position: relative;
+}
+#privacy-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('/static/fractal2.jpg') center/cover no-repeat;
+  opacity: 0.10;
+  z-index: 0;
+  pointer-events: none;
+}
+#privacy-page > * { position: relative; z-index: 1; }
+
+.priv-container {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+.priv-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+.priv-header h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  color: #e8f4f0;
+  margin: 0 0 8px;
+}
+.priv-header .priv-update {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: rgba(100,240,200,0.40);
+  letter-spacing: 0.06em;
+}
+
+.priv-section {
+  margin-bottom: 32px;
+}
+.priv-section h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: #64f0c8;
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(100,240,200,0.10);
+}
+.priv-section p,
+.priv-section li {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  color: rgba(208,224,220,0.75);
+  line-height: 1.75;
+  margin: 0 0 10px;
+}
+.priv-section ul {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+}
+.priv-section li {
+  margin-bottom: 6px;
+}
+.priv-section strong {
+  color: #e8f4f0;
+}
+
+.priv-footer-nav {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(100,240,200,0.08);
+}
+.priv-footer-nav a {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  color: rgba(100,240,200,0.50);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  transition: color 0.2s;
+}
+.priv-footer-nav a:hover { color: #64f0c8; }
+
+@media (max-width: 600px) {
+  .priv-header h1 { font-size: 22px; }
+  .priv-container { padding: 32px 16px 60px; }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div id="privacy-page">
+  <div class="priv-container">
+
+    <div class="priv-header">
+      <h1>Politique de confidentialit&eacute;</h1>
+      <span class="priv-update">Derni&egrave;re mise &agrave; jour : 7 octobre 2026</span>
+    </div>
+
+    <!-- 1. Responsable -->
+    <div class="priv-section">
+      <h2>1. Responsable du traitement</h2>
+      <p>
+        Le site <strong>geopolanalytics.fr</strong> est &eacute;dit&eacute; et maintenu par
+        <strong>Olivier Henri Bellanza</strong>, personne physique, en qualit&eacute; de responsable
+        du traitement au sens du R&egrave;glement G&eacute;n&eacute;ral sur la Protection
+        des Donn&eacute;es (RGPD &mdash; R&egrave;glement UE 2016/679).
+      </p>
+      <p>Contact : <strong>contact@geopolanalytics.fr</strong></p>
+    </div>
+
+    <!-- 2. Hébergement -->
+    <div class="priv-section">
+      <h2>2. H&eacute;bergement</h2>
+      <p>
+        Le site est h&eacute;berg&eacute; par <strong>Contabo GmbH</strong>,
+        Aschauer Stra&szlig;e 32a, 81549 Munich, Allemagne.
+      </p>
+      <p>
+        Les serveurs sont situ&eacute;s en <strong>Allemagne / Union Europ&eacute;enne</strong>,
+        soumis aux r&eacute;glementations europ&eacute;ennes (RGPD, BDSG).
+        Aucun transfert de donn&eacute;es personnelles hors UE n&rsquo;est effectu&eacute;
+        pour les donn&eacute;es de compte utilisateur.
+      </p>
+    </div>
+
+    <!-- 3. Données collectées -->
+    <div class="priv-section">
+      <h2>3. Donn&eacute;es collect&eacute;es</h2>
+      <p>Le site collecte diff&eacute;rentes cat&eacute;gories de donn&eacute;es selon l&rsquo;usage :</p>
+
+      <p><strong>3.1 &mdash; Sans inscription (navigation libre) :</strong></p>
+      <ul>
+        <li>Aucun compte n&rsquo;est n&eacute;cessaire pour consulter le site : aucune information ne vous est demand&eacute;e.</li>
+        <li>Des <strong>cookies techniques</strong> de session peuvent &ecirc;tre d&eacute;pos&eacute;s
+          (n&eacute;cessaires au fonctionnement, pas de consentement requis).</li>
+        <li>Les <strong>journaux techniques du serveur</strong> enregistrent l&rsquo;adresse IP et les pages demand&eacute;es
+          (dur&eacute;e de conservation au &sect;&nbsp;6) ; des <strong>compteurs anti-abus</strong> (adresse IP, 24&nbsp;heures
+          au plus) limitent le nombre de requ&ecirc;tes par visiteur.</li>
+        <li><strong>Google Analytics</strong> (GA4) mesure l&rsquo;audience (pages vues, dur&eacute;e de session, pays)
+          au moyen d&rsquo;un cookie (<code>_ga</code>, identifiant pseudonyme), <strong>uniquement si vous l&rsquo;avez accept&eacute;</strong>
+          dans le bandeau de choix : sans votre accord, aucun script ni cookie Google n&rsquo;est charg&eacute; (&sect;&nbsp;8).</li>
+        <li>La langue choisie et une copie des traductions sont m&eacute;moris&eacute;es <strong>dans votre navigateur</strong>
+          (stockage local), jamais envoy&eacute;es au serveur.</li>
+      </ul>
+
+      <p><strong>3.2 &mdash; Avec inscription (optionnelle) :</strong></p>
+      <ul>
+        <li><strong>Adresse email</strong> &mdash; utilis&eacute;e pour l&rsquo;authentification,
+          l&rsquo;envoi de rapports IA et d&rsquo;alertes personnalis&eacute;es.</li>
+        <li><strong>Mot de passe</strong> &mdash; stock&eacute; sous forme de hash
+          (scrypt avec sel al&eacute;atoire, irr&eacute;versible). Le mot de passe en clair n&rsquo;est jamais conserv&eacute;.</li>
+        <li><strong>Pr&eacute;f&eacute;rences et contenus du compte</strong> &mdash; alertes configur&eacute;es (mots-cl&eacute;s,
+          zones, indicateurs &eacute;conomiques), r&eacute;ception par e-mail, profils de carte, et pr&eacute;f&eacute;rences
+          Investo-Meter (liste de suivi, portefeuille) si vous les utilisez.</li>
+      </ul>
+    </div>
+
+    <!-- 4. Finalités -->
+    <div class="priv-section">
+      <h2>4. Finalit&eacute;s du traitement</h2>
+      <ul>
+        <li>Fournir les fonctionnalit&eacute;s du service (rapports IA, alertes, veille personnalis&eacute;e).</li>
+        <li>Am&eacute;liorer la plateforme via des statistiques d&rsquo;usage anonymis&eacute;es.</li>
+        <li>Envoyer le digest quotidien et les alertes &agrave; la demande de l&rsquo;utilisateur.</li>
+      </ul>
+      <p>
+        Les donn&eacute;es ne sont <strong>jamais vendues, c&eacute;d&eacute;es ou partag&eacute;es</strong>
+        avec des tiers &agrave; des fins commerciales.
+      </p>
+    </div>
+
+    <!-- 5. Sous-traitants -->
+    <div class="priv-section">
+      <h2>5. Sous-traitants et services tiers</h2>
+      <ul>
+        <li><strong>Contabo GmbH</strong> &mdash; h&eacute;bergement serveur (Allemagne/UE).</li>
+        <li><strong>Google Analytics (GA4)</strong> &mdash; mesure d&rsquo;audience, <strong>uniquement avec votre accord</strong>
+          (signaux Google et personnalisation publicitaire d&eacute;sactiv&eacute;s).
+          <a href="https://policies.google.com/privacy" style="color:#64f0c8;" target="_blank">Politique Google</a>.</li>
+        <li><strong>Polices</strong> &mdash; IBM Plex Mono et Space Grotesk sont <strong>h&eacute;berg&eacute;es sur notre propre serveur</strong> :
+          plus aucune requ&ecirc;te vers Google Fonts.</li>
+        <li><strong>Biblioth&egrave;ques JavaScript et CSS</strong> (cartes, graphiques, ic&ocirc;nes) &mdash; certaines sont servies par
+          unpkg.com, jsDelivr et cdnjs (Cloudflare). Comme pour tout serveur web, ils re&ccedil;oivent les informations techniques de la
+          requ&ecirc;te (adresse IP, navigateur) au chargement de la page.</li>
+        <li><strong>OpenRouter / Gemini</strong> &mdash; g&eacute;n&eacute;ration de rapports IA.
+          Les requ&ecirc;tes contiennent des donn&eacute;es agr&eacute;g&eacute;es (indicateurs, scores),
+          jamais de donn&eacute;es personnelles d&rsquo;utilisateurs.</li>
+        <li><strong>SMTP Gmail</strong> &mdash; envoi des alertes et du rapport quotidien par email.
+          L&rsquo;adresse du destinataire et le contenu du message (alerte ou rapport) transitent par ce service.</li>
+      </ul>
+    </div>
+
+    <!-- 6. Conservation -->
+    <div class="priv-section">
+      <h2>6. Dur&eacute;e de conservation</h2>
+      <ul>
+        <li><strong>Comptes utilisateur</strong> &mdash; conserv&eacute;s tant que le compte est actif.
+          Suppression imm&eacute;diate et d&eacute;finitive depuis la page <a href="/account" style="color:#64f0c8;">Mon compte</a>,
+          ou sur simple demande.</li>
+        <li><strong>Logs serveur</strong> (nginx, gunicorn) &mdash; <strong>30 jours</strong>,
+          puis suppression automatique (logrotate).</li>
+        <li><strong>Donn&eacute;es analytiques</strong> (articles RSS, scores, m&eacute;triques)
+          &mdash; conserv&eacute;es ind&eacute;finiment (donn&eacute;es publiques agr&eacute;g&eacute;es,
+          aucune donn&eacute;e personnelle).</li>
+        <li><strong>Choix de cookies</strong> &mdash; 6&nbsp;mois, puis redemand&eacute;.</li>
+        <li><strong>Cookie de session</strong> &mdash; dur&eacute;e de la session du navigateur.
+          <strong>Cookie de connexion</strong> (&laquo;&nbsp;se souvenir de moi&nbsp;&raquo;, d&eacute;pos&eacute; &agrave; la
+          connexion) &mdash; 365&nbsp;jours au plus, ou jusqu&rsquo;&agrave; la d&eacute;connexion.</li>
+        <li><strong>Compteurs anti-abus</strong> (adresse IP ou compte) &mdash; 24&nbsp;heures au plus.</li>
+      </ul>
+    </div>
+
+    <!-- 7. Droits -->
+    <div class="priv-section">
+      <h2>7. Vos droits (RGPD)</h2>
+      <p>
+        Conform&eacute;ment au RGPD, vous disposez des droits suivants sur vos donn&eacute;es personnelles :
+      </p>
+      <ul>
+        <li><strong>Acc&egrave;s</strong> &mdash; obtenir une copie de vos donn&eacute;es : bouton
+          &laquo;&nbsp;T&eacute;l&eacute;charger mes donn&eacute;es&nbsp;&raquo; de la page <a href="/account" style="color:#64f0c8;">Mon compte</a>.</li>
+        <li><strong>Rectification</strong> &mdash; corriger des informations inexactes : le mot de passe et les alertes se
+          modifient dans <a href="/account" style="color:#64f0c8;">Mon compte</a> ; pour l&rsquo;adresse e-mail, &eacute;crivez-nous.</li>
+        <li><strong>Suppression</strong> &mdash; effacer votre compte et les donn&eacute;es associ&eacute;es : depuis
+          <a href="/account" style="color:#64f0c8;">Mon compte</a> (mot de passe demand&eacute;).</li>
+        <li><strong>Portabilit&eacute;</strong> &mdash; recevoir vos donn&eacute;es dans un format structur&eacute; (fichier JSON,
+          m&ecirc;me bouton).</li>
+        <li><strong>Opposition</strong> &mdash; vous opposer au traitement (r&eacute;siliation du compte).</li>
+        <li><strong>Limitation</strong> &mdash; demander la suspension du traitement.</li>
+      </ul>
+      <p>
+        Pour exercer ces droits autrement que depuis votre compte : <strong>contact@geopolanalytics.fr</strong>.<br>
+        R&eacute;ponse sous 30 jours maximum.
+      </p>
+      <p>
+        En cas de litige, vous pouvez saisir la
+        <a href="https://www.cnil.fr/fr/plaintes" style="color:#64f0c8;" target="_blank">CNIL</a>
+        (Commission Nationale de l&rsquo;Informatique et des Libert&eacute;s).
+      </p>
+    </div>
+
+    <!-- 8. Cookies -->
+    <div class="priv-section">
+      <h2>8. Cookies</h2>
+      <p>
+        &Agrave; votre premi&egrave;re visite, un bandeau vous propose de <strong>tout accepter</strong>, de <strong>tout refuser</strong>
+        ou de <strong>personnaliser</strong> votre choix. Refuser est aussi simple qu&rsquo;accepter, et le site reste enti&egrave;rement
+        utilisable. Votre choix est conserv&eacute; <strong>6&nbsp;mois</strong> (cookie <code>geopol_consent</code> et stockage local
+        de votre navigateur), puis redemand&eacute;. Vous pouvez le modifier &agrave; tout moment :
+        <button type="button" data-cookie-settings
+                style="background:rgba(100,240,200,.1);border:1px solid rgba(100,240,200,.4);border-radius:5px;color:#64f0c8;
+                       font-family:inherit;font-size:13px;padding:5px 12px;cursor:pointer">Modifier mes choix</button>
+        (ou le bouton &laquo;&nbsp;&#127850;&nbsp;&raquo; de l&rsquo;en-t&ecirc;te).
+      </p>
+      <ul>
+        <li><strong>Cookies strictement n&eacute;cessaires</strong> (toujours actifs, exempt&eacute;s de consentement) &mdash; session
+          Flask, cookie de connexion (&laquo;&nbsp;se souvenir de moi&nbsp;&raquo;, 365&nbsp;jours au plus) et m&eacute;morisation de
+          votre choix de cookies.</li>
+        <li><strong>Mesure d&rsquo;audience</strong> (<em>soumise &agrave; votre consentement</em>) &mdash; Google Analytics (GA4) :
+          cookies <code>_ga</code> et <code>_ga_EWX1Y69HT7</code> (identifiant pseudonyme), d&eacute;pos&eacute;s <strong>uniquement
+          apr&egrave;s votre accord</strong> et supprim&eacute;s si vous refusez ou retirez votre accord. Finalit&eacute; : conna&icirc;tre,
+          de fa&ccedil;on agr&eacute;g&eacute;e, les pages consult&eacute;es et les pays d&rsquo;o&ugrave; le site est visit&eacute;. Dur&eacute;e
+          14 mois maximum. Cette mesure n&rsquo;est jamais charg&eacute;e sur les pages dont l&rsquo;adresse contient un jeton secret
+          (r&eacute;initialisation du mot de passe, confirmation d&rsquo;adresse).</li>
+      </ul>
+      <p>
+        Aucun cookie publicitaire ni de profilage n&rsquo;est utilis&eacute;, et aucune donn&eacute;e n&rsquo;est vendue ni c&eacute;d&eacute;e.
+      </p>
+    </div>
+
+    <!-- 9. Sécurité -->
+    <div class="priv-section">
+      <h2>9. S&eacute;curit&eacute;</h2>
+      <p>
+        Les mesures suivantes sont mises en &oelig;uvre pour prot&eacute;ger vos donn&eacute;es :
+      </p>
+      <ul>
+        <li>Connexion HTTPS (TLS 1.2+) sur l&rsquo;ensemble du site.</li>
+        <li>Mots de passe hach&eacute;s (scrypt, sel al&eacute;atoire) ; jamais renvoy&eacute;s ni inclus dans l&rsquo;export de vos donn&eacute;es.</li>
+        <li>Nombre d&rsquo;essais de connexion et d&rsquo;actions sensibles du compte (mot de passe, export, suppression) limit&eacute;.</li>
+        <li>Base de donn&eacute;es PostgreSQL avec acc&egrave;s restreint (utilisateur d&eacute;di&eacute;, pas d&rsquo;acc&egrave;s distant).</li>
+        <li>Serveur prot&eacute;g&eacute; par pare-feu (UFW), acc&egrave;s SSH par cl&eacute; uniquement.</li>
+        <li>Mises &agrave; jour de s&eacute;curit&eacute; appliqu&eacute;es r&eacute;guli&egrave;rement.</li>
+      </ul>
+    </div>
+
+    <!-- 10. Modifications -->
+    <div class="priv-section">
+      <h2>10. Modifications</h2>
+      <p>
+        Cette politique peut &ecirc;tre mise &agrave; jour. La date de derni&egrave;re modification
+        figure en haut de cette page. En cas de modification substantielle, une notification
+        sera affich&eacute;e sur le site.
+      </p>
+    </div>
+
+    <!-- Footer nav -->
+    <div class="priv-footer-nav">
+      <a href="/"><i class="fas fa-arrow-left"></i> &nbsp;Accueil</a>
+      <a href="/about">À propos</a>
+      <a href="/methodology">M&eacute;thodologie</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

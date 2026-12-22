@@ -1,0 +1,144 @@
+{% extends "base_emma.html" %}
+{% block title %}{{ symbol }} — Analyse Technique — GEOPOL{% endblock %}
+
+{% block head %}
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+  .mc-page { padding: 0; margin: 0; height: calc(100vh - 48px); display: flex; flex-direction: column; background: var(--bg, #020408); }
+
+  /* Header bar */
+  .mc-header { display: flex; align-items: center; gap: 1.5rem; padding: 0.6rem 1.5rem; border-bottom: 1px solid rgba(100,240,200,0.1); flex-shrink: 0; }
+  .mc-back { color: var(--dim, #64748b); text-decoration: none; font-size: 0.85rem; }
+  .mc-back:hover { color: var(--accent, #64f0c8); }
+  .mc-symbol { font-size: 1.2rem; font-weight: 700; color: var(--text, #d1d5db); font-family: var(--mono, 'IBM Plex Mono', monospace); }
+  .mc-price { font-size: 1.1rem; font-weight: 600; color: var(--text, #d1d5db); }
+  .mc-change { font-size: 0.9rem; font-weight: 500; padding: 0.15rem 0.5rem; border-radius: 4px; }
+  .mc-change.up { color: #10b981; background: rgba(16,185,129,0.1); }
+  .mc-change.down { color: #ef4444; background: rgba(239,68,68,0.1); }
+  .mc-hl { font-size: 0.8rem; color: var(--dim, #64748b); }
+  .mc-spacer { flex: 1; }
+  .mc-updated { font-size: 0.7rem; color: var(--dim, #64748b); }
+
+  /* Controls bar */
+  .mc-controls { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1.5rem; border-bottom: 1px solid rgba(100,240,200,0.06); flex-shrink: 0; flex-wrap: wrap; }
+  .mc-btn-group { display: flex; gap: 2px; background: rgba(100,240,200,0.05); border-radius: 6px; padding: 2px; }
+  .mc-btn { background: none; border: none; color: var(--dim, #64748b); font-size: 0.78rem; font-family: var(--mono, monospace); padding: 0.3rem 0.7rem; border-radius: 4px; cursor: pointer; transition: all 0.15s; }
+  .mc-btn:hover { color: var(--text, #d1d5db); }
+  .mc-btn.active { background: var(--accent, #64f0c8); color: #020408; font-weight: 600; }
+  .mc-sep { width: 1px; height: 20px; background: rgba(100,240,200,0.12); margin: 0 0.3rem; }
+  .mc-indicator-btn { background: none; border: 1px solid rgba(100,240,200,0.15); color: var(--dim); font-size: 0.75rem; font-family: var(--mono, monospace); padding: 0.25rem 0.6rem; border-radius: 4px; cursor: pointer; transition: all 0.15s; }
+  .mc-indicator-btn:hover { border-color: var(--accent, #64f0c8); color: var(--text); }
+  .mc-indicator-btn.active { border-color: currentColor; font-weight: 600; }
+  .mc-indicator-btn[data-ind="sma20"].active { color: #f59e0b; }
+  .mc-indicator-btn[data-ind="sma50"].active { color: #3b82f6; }
+  .mc-indicator-btn[data-ind="ema20"].active { color: #a855f7; }
+  .mc-indicator-btn[data-ind="boll"].active  { color: #64f0c8; }
+  .mc-indicator-btn[data-ind="vol"].active   { color: #6b7280; }
+  .mc-indicator-btn[data-ind="sr"].active    { color: #10b981; }
+  .mc-indicator-btn[data-ind="triangle"].active { color: #f59e0b; }
+  .mc-indicator-btn[data-ind="trend"].active { color: #22c55e; }
+  .mc-indicator-btn[data-ind="fib"].active   { color: #eab308; }
+  .mc-label { font-size: 0.7rem; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; margin-right: 0.3rem; }
+
+  /* Chart container */
+  .mc-chart-wrap { flex: 1; position: relative; min-height: 0; }
+  #mc-chart { width: 100%; height: 100%; }
+
+  /* Loading / error */
+  .mc-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 0.9rem; z-index: 10; }
+  .mc-loading.hidden { display: none; }
+
+  /* Legend overlay */
+  .mc-legend { position: absolute; top: 8px; left: 12px; z-index: 5; font-family: var(--mono, monospace); font-size: 0.75rem; color: var(--dim); pointer-events: none; }
+  .mc-legend-ohlc { display: flex; gap: 1rem; }
+  .mc-legend-ohlc span { color: var(--text); }
+
+  /* Technical info panel */
+  .mc-ta-panel { position: absolute; top: 8px; right: 12px; z-index: 5; font-family: var(--mono, monospace); font-size: 0.72rem; color: var(--dim); background: rgba(2,4,8,0.88); border: 1px solid rgba(100,240,200,0.12); border-radius: 6px; padding: 0.5rem 0.8rem; max-width: 240px; max-height: calc(100% - 16px); overflow-y: auto; pointer-events: auto; }
+  .mc-ta-panel.hidden { display: none; }
+  .mc-ta-badge { font-weight: 600; font-size: 0.78rem; margin-bottom: 0.3rem; display: flex; align-items: center; gap: 0.4rem; }
+  .mc-ta-row { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 2px; }
+  .mc-ta-label { color: var(--dim, #64748b); }
+  .mc-ta-value { color: var(--text, #d1d5db); font-weight: 500; }
+  .mc-ta-narrative { font-size: 0.7rem; line-height: 1.4; color: #e2e8f0; margin-bottom: 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid rgba(100,240,200,0.12); font-style: italic; }
+  .mc-ta-signals { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid rgba(100,240,200,0.08); }
+  .mc-ta-signal { font-size: 0.68rem; margin-top: 2px; }
+  .mc-ta-signal.critical { color: #ef4444; }
+  .mc-ta-signal.high { color: #f59e0b; }
+  .mc-ta-signal.medium { color: #3b82f6; }
+  .mc-ta-signal.info { color: var(--dim); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="mc-page">
+
+  <!-- Header -->
+  <div class="mc-header">
+    <a href="/economic/markets" class="mc-back"><i class="fas fa-arrow-left"></i> Marchés</a>
+    <span class="mc-symbol" id="mc-symbol">{{ symbol }}</span>
+    <span class="mc-price" id="mc-price">--</span>
+    <span class="mc-change" id="mc-change">--</span>
+    <span class="mc-hl" id="mc-hl"></span>
+    <span class="mc-spacer"></span>
+    <span class="mc-updated" id="mc-updated"></span>
+  </div>
+
+  <!-- Controls -->
+  <div class="mc-controls">
+    <span class="mc-label">Période</span>
+    <div class="mc-btn-group" id="mc-periods">
+      <button class="mc-btn" data-period="5d">1W</button>
+      <button class="mc-btn" data-period="1mo">1M</button>
+      <button class="mc-btn" data-period="3mo">3M</button>
+      <button class="mc-btn active" data-period="6mo">6M</button>
+      <button class="mc-btn" data-period="1y">1Y</button>
+      <button class="mc-btn" data-period="2y">2Y</button>
+    </div>
+
+    <div class="mc-sep"></div>
+
+    <span class="mc-label">Intervalle</span>
+    <div class="mc-btn-group" id="mc-intervals">
+      <button class="mc-btn active" data-interval="1d">D</button>
+      <button class="mc-btn" data-interval="1wk">W</button>
+    </div>
+
+    <div class="mc-sep"></div>
+
+    <span class="mc-label">Indicateurs</span>
+    <button class="mc-indicator-btn" data-ind="sma20">SMA 20</button>
+    <button class="mc-indicator-btn" data-ind="sma50">SMA 50</button>
+    <button class="mc-indicator-btn" data-ind="ema20">EMA 20</button>
+    <button class="mc-indicator-btn" data-ind="boll">BOLL</button>
+    <button class="mc-indicator-btn active" data-ind="vol">VOL</button>
+
+    <div class="mc-sep"></div>
+
+    <span class="mc-label">Analyse</span>
+    <button class="mc-indicator-btn" data-ind="sr">S/R</button>
+    <button class="mc-indicator-btn" data-ind="triangle">▷ TRI</button>
+    <button class="mc-indicator-btn" data-ind="trend">TREND</button>
+    <button class="mc-indicator-btn" data-ind="fib">FIB</button>
+  </div>
+
+  <!-- Chart -->
+  <div class="mc-chart-wrap">
+    <div class="mc-loading" id="mc-loading">Chargement des données...</div>
+    <div class="mc-legend" id="mc-legend">
+      <div id="mc-legend-name"></div>
+      <div class="mc-legend-ohlc" id="mc-legend-ohlc"></div>
+    </div>
+    <div class="mc-ta-panel hidden" id="mc-ta-panel"></div>
+    <div id="mc-chart"></div>
+  </div>
+
+</div>
+
+<script src="/static/js/economic/market_chart.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    MarketChart.init('{{ symbol }}');
+  });
+</script>
+{% endblock %}

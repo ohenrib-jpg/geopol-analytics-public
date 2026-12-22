@@ -1,0 +1,131 @@
+{% extends "base_emma.html" %}
+{% block title %}Explorateur Tickers — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+.tk-container {
+  padding:16px; max-width:1200px; margin:0 auto;
+}
+.tk-search-wrap {
+  display:flex; gap:8px; margin-bottom:16px;
+}
+.tk-search-input {
+  flex:1; padding:10px 14px; font-size:14px; font-family:var(--mono);
+  background:var(--glass, rgba(255,255,255,.05)); border:1px solid var(--border);
+  border-radius:var(--radius2, 8px); color:var(--text);
+  outline:none; transition:border .2s;
+}
+.tk-search-input:focus { border-color:var(--accent); }
+.tk-search-input::placeholder { color:var(--dim); }
+.tk-catalogue-count {
+  font-size:10px; color:var(--dim); font-family:var(--mono);
+  padding:4px 0;
+}
+.tk-section-title {
+  font-size:11px; font-family:var(--mono); letter-spacing:.12em;
+  color:var(--dim); text-transform:uppercase; margin:20px 0 10px;
+  border-bottom:1px solid var(--border); padding-bottom:6px;
+}
+
+/* Resultats recherche */
+.tk-results {
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));
+  gap:8px; margin-bottom:20px;
+}
+.tk-result-card {
+  background:var(--glass, rgba(255,255,255,.03)); border:1px solid var(--border);
+  border-radius:var(--radius2, 8px); padding:10px 12px;
+  display:flex; justify-content:space-between; align-items:center;
+  transition:border .2s;
+}
+.tk-result-card:hover { border-color:var(--accent); }
+.tk-result-info { flex:1; }
+.tk-result-ticker {
+  font-size:14px; font-weight:700; font-family:var(--mono); color:var(--text);
+}
+.tk-result-name {
+  font-size:10px; color:var(--dim); font-family:var(--mono);
+  margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:200px;
+}
+.tk-result-source {
+  font-size:9px; color:var(--accent); font-family:var(--mono); opacity:.7;
+}
+.tk-btn {
+  padding:5px 12px; font-size:10px; font-family:var(--mono);
+  border:1px solid var(--accent); border-radius:4px;
+  background:transparent; color:var(--accent); cursor:pointer;
+  transition:all .2s; letter-spacing:.05em;
+}
+.tk-btn:hover { background:var(--accent); color:#000; }
+.tk-btn.danger { border-color:#f87171; color:#f87171; }
+.tk-btn.danger:hover { background:#f87171; color:#000; }
+
+/* Watched tickers grid */
+.tk-watched {
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));
+  gap:10px;
+}
+.tk-watched-card {
+  background:var(--glass, rgba(255,255,255,.03)); border:1px solid var(--border);
+  border-radius:var(--radius2, 8px); padding:12px 14px;
+}
+.tk-watched-header {
+  display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
+}
+.tk-watched-ticker {
+  font-size:16px; font-weight:800; font-family:var(--mono); color:var(--text);
+}
+.tk-watched-name {
+  font-size:10px; color:var(--dim); font-family:var(--mono);
+}
+.tk-watched-price {
+  font-size:22px; font-weight:700; font-family:var(--mono); color:var(--text);
+}
+.tk-watched-change {
+  font-size:12px; font-family:var(--mono); margin-left:8px;
+}
+.tk-watched-change.up { color:#4ade80; }
+.tk-watched-change.down { color:#f87171; }
+.tk-watched-change.stable { color:var(--dim); }
+.tk-watched-status {
+  display:inline-block; font-size:9px; font-family:var(--mono);
+  padding:2px 6px; border-radius:3px; letter-spacing:.05em;
+}
+.tk-watched-status.active { background:rgba(74,222,128,.15); color:#4ade80; }
+.tk-watched-status.bootstrapping { background:rgba(250,204,21,.15); color:#facc15; }
+.tk-watched-status.pending { background:rgba(148,163,184,.15); color:#94a3b8; }
+.tk-watched-status.error { background:rgba(248,113,113,.15); color:#f87171; }
+.tk-empty {
+  text-align:center; padding:40px; color:var(--dim); font-family:var(--mono);
+  font-size:12px;
+}
+
+@keyframes spin { to { transform:rotate(360deg); } }
+.tk-spinner {
+  display:inline-block; width:12px; height:12px;
+  border:2px solid var(--dim); border-top-color:var(--accent);
+  border-radius:50%; animation:spin .8s linear infinite;
+  margin-right:6px; vertical-align:middle;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="tk-container">
+  <div class="tk-search-wrap">
+    <input type="text" class="tk-search-input" id="tkSearch"
+           placeholder="Rechercher un ticker (ex: AAPL, NVDA, Tesla...)"
+           autocomplete="off">
+  </div>
+  <div class="tk-catalogue-count" id="tkCatalogueInfo"></div>
+
+  <div id="tkResults" class="tk-results" style="display:none"></div>
+
+  <div class="tk-section-title">Tickers suivis <span id="tkWatchedCount"></span></div>
+  <div id="tkWatched" class="tk-watched">
+    <div class="tk-empty">Aucun ticker suivi. Recherchez et ajoutez des tickers ci-dessus.</div>
+  </div>
+</div>
+
+<script src="/static/js/tickers_explorer.js?v=20261128"></script>
+{% endblock %}

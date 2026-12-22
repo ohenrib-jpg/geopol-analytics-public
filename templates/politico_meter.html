@@ -1,0 +1,790 @@
+{% extends "base_emma.html" %}
+{% block title %}Politico-meter — GEOPOL Analytics{% endblock %}
+
+{% block head %}
+<style>
+/* ── Politico-meter tokens ── */
+:root {
+  --sent-pos:  #64f0c8;
+  --sent-neup: #44ccff;
+  --sent-neun: #ffb84c;
+  --sent-neg:  #ff5f63;
+  --tone-nat:  #64f0c8;
+  --tone-nat-border: rgba(100,240,200,.22);
+  --tone-int:  #bda4ff;
+  --tone-int-border: rgba(189,164,255,.22);
+  --font-mono: "JetBrains Mono","IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+
+/* layout */
+.pm-wrap{max-width:1400px;margin:0 auto;padding:10px 16px 40px}
+.pm-header{display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}
+.pm-title{font-family:var(--font-mono);font-size:14px;font-weight:600;letter-spacing:.08em;color:var(--text)}
+.pm-subtitle{font-size:9px;color:var(--dim);font-family:var(--font-mono);letter-spacing:.06em}
+.pm-nav{display:flex;gap:2px;margin-left:auto}
+.pm-nav a{font-family:var(--font-mono);font-size:9px;letter-spacing:.08em;padding:4px 12px;
+  color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:3px}
+.pm-nav a.active{background:rgba(100,240,200,.12);color:var(--accent);border-color:rgba(100,240,200,.3)}
+.pm-nav a:hover{color:var(--text)}
+
+/* onglets pays */
+.pm-country-tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.pm-ctab{font-family:var(--font-mono);font-size:10px;letter-spacing:.06em;padding:5px 14px;
+  color:var(--dim);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all .15s}
+.pm-ctab:hover{color:var(--text)}
+.pm-ctab.active{color:var(--accent);border-bottom-color:var(--accent);background:rgba(100,240,200,.06)}
+.pm-ctab .ct-count{font-size:8px;opacity:.6;margin-left:3px}
+
+/* toolbar */
+.pm-toolbar{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.pm-search{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:3px;
+  color:var(--text);font-family:var(--font-mono);font-size:10px;padding:4px 10px;width:200px}
+.pm-search:focus{outline:none;border-color:rgba(100,240,200,.3)}
+.pm-seg{display:flex;padding:2px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:3px}
+.pm-seg button{font-family:var(--font-mono);font-size:8px;letter-spacing:.08em;padding:3px 8px;
+  border:none;background:none;color:var(--dim);cursor:pointer;border-radius:2px;white-space:nowrap}
+.pm-seg button.active{background:rgba(100,240,200,.15);color:var(--accent)}
+
+/* strip synthese */
+.pm-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);
+  border:1px solid var(--border);border-radius:4px;margin-bottom:14px}
+.pm-strip-cell{background:var(--panel);padding:10px 14px}
+.pm-strip-cell:first-child{border-radius:4px 0 0 4px}
+.pm-strip-cell:last-child{border-radius:0 4px 4px 0}
+.pm-strip-label{font-family:var(--font-mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.pm-strip-val{font-family:var(--font-mono);font-size:18px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
+.pm-strip-sub{font-family:var(--font-mono);font-size:9px;color:var(--dim);margin-top:2px}
+
+/* ligne personnalite */
+.pm-row{display:flex;gap:10px;margin-bottom:10px;min-height:0}
+.pm-row.col-mode{flex-direction:column}
+
+/* vignette */
+.pm-card{width:360px;flex-shrink:0;border:1px solid var(--border);background:var(--panel);
+  border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.pm-row.col-mode .pm-card{width:100%}
+.pm-card-header{display:flex;gap:10px;align-items:flex-start}
+.pm-avatar{width:44px;height:44px;border-radius:4px;background:rgba(0,0,0,.35);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:14px;
+  font-weight:600;color:var(--accent);flex-shrink:0;overflow:hidden}
+.pm-avatar img{width:100%;height:100%;object-fit:cover}
+.pm-card-name{font-size:14px;font-weight:600;color:var(--text)}
+.pm-card-role{font-size:10px;color:var(--dim);margin-top:1px}
+.pm-card-born{font-family:var(--font-mono);font-size:9px;color:var(--dim);margin-top:2px}
+.pm-tag{font-family:var(--font-mono);font-size:9px;letter-spacing:.06em;color:var(--accent);
+  border:1px solid rgba(100,240,200,.3);background:rgba(100,240,200,.06);padding:1px 6px;border-radius:2px;white-space:nowrap}
+.pm-flag{font-family:var(--font-mono);font-size:9px;font-weight:700;color:var(--text);
+  border:1px solid var(--border);background:rgba(0,0,0,.35);padding:1px 5px;border-radius:2px}
+
+/* wiki resume */
+.pm-wiki{padding:8px 10px;background:rgba(255,255,255,.025);border-left:2px solid rgba(100,240,200,.3);border-radius:2px}
+.pm-wiki-label{font-family:var(--font-mono);font-size:8px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-bottom:4px}
+.pm-wiki-text{font-size:10px;color:var(--text);line-height:1.5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+
+/* volumes 2x2 */
+.pm-volumes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pm-volume{background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:4px;padding:7px 9px;border-left:2px solid}
+.pm-volume.nat{border-left-color:var(--tone-nat)}
+.pm-volume.int{border-left-color:var(--tone-int)}
+.pm-vol-label{font-family:var(--font-mono);font-size:8px;letter-spacing:.1em;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px}
+.pm-volume.nat .pm-vol-label{color:var(--tone-nat)}
+.pm-volume.int .pm-vol-label{color:var(--tone-int)}
+.pm-vol-val{font-family:var(--font-mono);font-size:16px;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums;line-height:1}
+.pm-vol-sub{font-size:8px;color:var(--dim);font-family:var(--font-mono);margin-top:2px}
+.pm-vol-push{font-size:9px;color:#f0a040;font-family:var(--font-mono);margin-top:1px;opacity:.85}
+.pm-delta{font-family:var(--font-mono);font-size:8px}
+.pm-delta.up{color:var(--sent-pos)}
+.pm-delta.down{color:var(--sent-neg)}
+
+/* sentiment bars */
+.pm-sent-section{display:flex;flex-direction:column;gap:6px}
+.pm-sent-row{display:flex;align-items:center;gap:8px}
+.pm-sent-tone{font-family:var(--font-mono);font-size:8px;letter-spacing:.08em;text-transform:uppercase;width:130px;flex-shrink:0}
+.pm-sent-tone.nat{color:var(--tone-nat)}
+.pm-sent-tone.int{color:var(--tone-int)}
+.pm-sent-bar{display:flex;height:6px;flex:1;background:rgba(255,255,255,.04);border-radius:2px;overflow:hidden}
+.pm-sent-bar .seg-pos{background:var(--sent-pos)}
+.pm-sent-bar .seg-neup{background:var(--sent-neup)}
+.pm-sent-bar .seg-neun{background:var(--sent-neun)}
+.pm-sent-bar .seg-neg{background:var(--sent-neg)}
+.pm-sent-nums{display:flex;gap:6px;font-family:var(--font-mono);font-size:8px;font-variant-numeric:tabular-nums}
+
+/* jauges cadran à aiguille NAT / INT */
+.pm-gauges{display:flex;gap:10px;align-items:stretch}
+.pm-gauge{flex:1;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:4px;padding:8px 8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pm-gauge.nat{border-top:2px solid var(--tone-nat)}
+.pm-gauge.int{border-top:2px solid var(--tone-int)}
+.pm-gauge-label{font-family:var(--font-mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.pm-gauge.nat .pm-gauge-label{color:var(--tone-nat)}
+.pm-gauge.int .pm-gauge-label{color:var(--tone-int)}
+.pm-gauge-dial{position:relative;width:90px;height:50px;overflow:visible}
+.pm-gauge-val{font-family:var(--font-mono);font-size:14px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;margin-top:-2px}
+.pm-gauge-na{font-family:var(--font-mono);font-size:9px;color:var(--dim);letter-spacing:.08em}
+
+/* badge push mediatique — centré entre les deux jauges */
+.pm-gauges{position:relative}
+.pm-push-badge{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:5;padding:3px 7px;border-radius:10px;
+  background:rgba(240,160,64,.18);border:1px solid rgba(240,160,64,.45);
+  font-family:var(--font-mono);font-size:7.5px;font-weight:600;letter-spacing:.06em;
+  color:#f0a040;text-transform:uppercase;white-space:nowrap;cursor:help;
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  box-shadow:0 0 12px rgba(240,160,64,.15);animation:pm-push-pulse 2.5s ease-in-out infinite}
+@keyframes pm-push-pulse{0%,100%{box-shadow:0 0 12px rgba(240,160,64,.15)}50%{box-shadow:0 0 20px rgba(240,160,64,.35)}}
+.pm-push-tooltip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);
+  width:260px;padding:8px 10px;border-radius:4px;
+  background:rgba(20,20,30,.95);border:1px solid rgba(240,160,64,.35);
+  font-family:var(--font-mono);font-size:9px;line-height:1.5;color:#ccc;
+  letter-spacing:.02em;text-transform:none;font-weight:400;
+  pointer-events:none;z-index:10;white-space:normal}
+.pm-push-tooltip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);
+  border:5px solid transparent;border-top-color:rgba(240,160,64,.35)}
+.pm-push-badge:hover .pm-push-tooltip{display:block}
+.pm-push-badge.strong{background:rgba(240,100,40,.25);border-color:rgba(240,100,40,.6);color:#ff8833;
+  animation:pm-push-pulse-strong 2s ease-in-out infinite}
+@keyframes pm-push-pulse-strong{0%,100%{box-shadow:0 0 12px rgba(240,100,40,.2)}50%{box-shadow:0 0 24px rgba(240,100,40,.5)}}
+
+/* sparkline */
+.pm-sparkline{margin-top:2px}
+.pm-sparkline-label{font-family:var(--font-mono);font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between}
+
+/* colonnes sentiment (articles) */
+.pm-sent-cols{display:flex;gap:8px;flex:1;min-width:0}
+.pm-row.col-mode .pm-sent-cols{flex-direction:column}
+.pm-sent-col{flex:1;min-width:0;background:rgba(0,0,0,.25);border:1px solid;border-radius:4px;display:flex;flex-direction:column;max-height:500px}
+.pm-sent-col.positive{border-color:rgba(100,240,200,.2)}
+.pm-sent-col.neutral_positive{border-color:rgba(68,204,255,.2)}
+.pm-sent-col.neutral_negative{border-color:rgba(255,184,76,.2)}
+.pm-sent-col.negative{border-color:rgba(255,95,99,.2)}
+.pm-sent-col-header{padding:6px 9px;display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--font-mono);font-size:9px;font-weight:600;letter-spacing:.1em;gap:6px}
+.pm-sent-col.positive .pm-sent-col-header{color:var(--sent-pos);background:linear-gradient(180deg,rgba(100,240,200,.08),transparent);border-bottom:1px solid rgba(100,240,200,.13)}
+.pm-sent-col.neutral_positive .pm-sent-col-header{color:var(--sent-neup);background:linear-gradient(180deg,rgba(68,204,255,.08),transparent);border-bottom:1px solid rgba(68,204,255,.13)}
+.pm-sent-col.neutral_negative .pm-sent-col-header{color:var(--sent-neun);background:linear-gradient(180deg,rgba(255,184,76,.08),transparent);border-bottom:1px solid rgba(255,184,76,.13)}
+.pm-sent-col.negative .pm-sent-col-header{color:var(--sent-neg);background:linear-gradient(180deg,rgba(255,95,99,.08),transparent);border-bottom:1px solid rgba(255,95,99,.13)}
+.pm-articles-list{padding:4px 9px 8px;flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.pm-art{display:block;text-decoration:none;color:inherit;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.pm-art:hover{background:rgba(255,255,255,.025)}
+.pm-art-row{display:flex;align-items:flex-start;gap:5px}
+.pm-art-title{font-size:10px;color:var(--text);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pm-art-meta{display:flex;justify-content:space-between;gap:6px;font-family:var(--font-mono);font-size:8.5px;color:var(--dim);margin-top:3px;padding-left:22px}
+.pm-origin{font-family:var(--font-mono);font-size:7.5px;font-weight:600;letter-spacing:.06em;padding:0 3px;border-radius:2px;line-height:1.5;flex-shrink:0}
+.pm-origin.nat{color:var(--tone-nat);border:1px solid var(--tone-nat-border);background:rgba(100,240,200,.07)}
+.pm-origin.int{color:var(--tone-int);border:1px solid var(--tone-int-border);background:rgba(189,164,255,.07)}
+.pm-confidence{font-variant-numeric:tabular-nums;flex-shrink:0;color:var(--accent)}
+
+/* bridge historique */
+.pm-hist-btn{font-family:var(--font-mono);font-size:8px;letter-spacing:.08em;padding:3px 10px;
+  background:rgba(189,164,255,.1);border:1px solid rgba(189,164,255,.3);border-radius:3px;
+  color:#bda4ff;cursor:pointer;margin-top:4px;transition:all .15s}
+.pm-hist-btn:hover{background:rgba(189,164,255,.2);border-color:rgba(189,164,255,.5)}
+.pm-hist-btn:disabled{opacity:.5;cursor:wait}
+.pm-hist-panel{max-height:0;overflow:hidden;transition:max-height .3s ease;margin-top:0}
+.pm-hist-panel.open{max-height:600px;overflow-y:auto;margin-top:8px}
+.pm-hist-doc{padding:6px 8px;border-left:2px solid rgba(189,164,255,.3);margin-bottom:4px;background:rgba(0,0,0,.2);border-radius:0 3px 3px 0}
+.pm-hist-doc-title{font-size:10px;color:var(--text);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pm-hist-doc-meta{font-family:var(--font-mono);font-size:8px;color:var(--dim);margin-top:2px;display:flex;gap:8px}
+.pm-hist-doc-snippet{font-size:9px;color:var(--dim);margin-top:3px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pm-hist-stats{display:flex;gap:8px;margin-bottom:6px;font-family:var(--font-mono);font-size:8px;letter-spacing:.06em}
+.pm-hist-stats span{padding:2px 6px;border-radius:2px;border:1px solid var(--border)}
+
+/* empty state */
+.pm-empty{text-align:center;padding:60px 20px;color:var(--dim)}
+.pm-empty h3{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.pm-empty p{font-size:13px;color:var(--text);margin-bottom:6px}
+.pm-empty .pm-empty-hint{font-size:11px;color:var(--dim)}
+
+/* loading */
+.pm-loading{text-align:center;padding:40px;font-family:var(--font-mono);font-size:10px;color:var(--dim)}
+
+@media(max-width:1100px){
+  .pm-row{flex-direction:column}
+  .pm-card{width:100%}
+  .pm-sent-cols{flex-direction:column}
+  .pm-strip{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:700px){
+  .pm-strip{grid-template-columns:1fr}
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="pm-wrap">
+
+  <!-- Header -->
+  <div class="pm-header">
+    <div>
+      <div class="pm-title">POLITICO-METER</div>
+      <div class="pm-subtitle">GeopolAnalytics</div>
+    </div>
+    <div class="pm-nav">
+      <a href="/politico-meter/" class="active">AFFICHAGE</a>
+      {% if is_superadmin %}<a href="/politico-meter/config">CONFIGURATION</a>{% endif %}
+    </div>
+    <div style="display:flex;gap:12px;align-items:center;font-family:var(--font-mono);font-size:8px;letter-spacing:.08em;color:var(--dim)">
+      <span><span class="pm-origin nat" style="font-size:7px">NAT</span> opinion interieure</span>
+      <span><span class="pm-origin int" style="font-size:7px">INT</span> presse internationale</span>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:8px;padding:4px 10px;border:1px solid var(--border);border-radius:3px;color:var(--dim)">
+      BERT &middot; <span style="color:var(--sent-pos)">&#9679;</span> XLM-RoBERTa<br>4 classes
+    </div>
+  </div>
+
+  <!-- Note methodologique -->
+  <div style="margin-bottom:10px;padding:7px 14px;background:rgba(189,164,255,.06);border:1px solid rgba(189,164,255,.15);border-radius:4px;font-family:var(--font-mono);font-size:9px;color:var(--dim);line-height:1.6;letter-spacing:.02em">
+    <span style="color:#bda4ff;font-weight:600;letter-spacing:.08em;font-size:8px">NOTE M&Eacute;THODOLOGIQUE</span>
+    &mdash; L'indice 50 correspond au point de neutralit&eacute; &eacute;motionnelle mesur&eacute; par analyse automatique du traitement m&eacute;diatique.
+    Il ne constitue ni un sondage d'opinion, ni un indicateur de popularit&eacute;.
+    Les personnalit&eacute;s sont pr&eacute;sent&eacute;es par ordre alphab&eacute;tique.
+    <br>
+    Les sources analys&eacute;es (presse &eacute;ditoriale et r&eacute;seaux sociaux) se r&eacute;partissent naturellement en trois cat&eacute;gories :
+    les <em style="color:var(--sent-pos)">partisans</em> (lignes &eacute;ditoriales favorables, soutiens affili&eacute;s ou ext&eacute;rieurs),
+    les <em style="color:var(--sent-neg)">opposants</em> (couverture syst&eacute;matiquement critique),
+    et les <em style="color:var(--sent-neup)">observateurs</em> oscillant autour du point de neutralit&eacute; au gr&eacute; de l'actualit&eacute;.
+    L'indice refl&egrave;te la r&eacute;sultante de ces trois dynamiques.
+  </div>
+
+  <!-- Onglets pays -->
+  <div class="pm-country-tabs" id="countryTabs">
+    {% for c in countries %}
+    <button class="pm-ctab{% if c.code == selected_country %} active{% endif %}"
+            data-code="{{ c.code }}" onclick="switchCountry('{{ c.code }}')">
+      <span class="pm-flag" style="margin-right:3px">{{ c.code }}</span>
+      {{ c.label }} <span class="ct-count">[{{ c.n_personalities }}]</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- Toolbar -->
+  <div class="pm-toolbar">
+    <input type="text" class="pm-search" placeholder="rechercher une personnalite..." id="searchInput" oninput="filterPersonalities()">
+    <div class="pm-seg" id="partyFilter"></div>
+    <div style="flex:1"></div>
+    <div class="pm-seg">
+      <button class="active" onclick="setOriginFilter('all',this)">nat + int</button>
+      <button onclick="setOriginFilter('nat',this)">interieur</button>
+      <button onclick="setOriginFilter('int',this)">international</button>
+    </div>
+    <div class="pm-seg">
+      <button class="active" onclick="toggleColMode(false,this)">ligne</button>
+      <button onclick="toggleColMode(true,this)">1 col</button>
+    </div>
+  </div>
+
+  <!-- Strip synthese -->
+  <div class="pm-strip" id="summaryStrip">
+    <div class="pm-strip-cell">
+      <div class="pm-strip-label">PERSONNALITES</div>
+      <div class="pm-strip-val" id="statPersonalities">--</div>
+    </div>
+    <div class="pm-strip-cell">
+      <div class="pm-strip-label">ARTICLES &middot; 30 J</div>
+      <div class="pm-strip-val" id="statArticles">--</div>
+      <div class="pm-strip-sub" id="statArticlesSub"></div>
+    </div>
+    <div class="pm-strip-cell">
+      <div class="pm-strip-label">POSTS SOCIAUX &middot; 30 J</div>
+      <div class="pm-strip-val" id="statSocial">--</div>
+      <div class="pm-strip-sub" id="statSocialSub"></div>
+    </div>
+    <div class="pm-strip-cell" style="cursor:pointer" onclick="document.getElementById('methodoModal').style.display='flex'">
+      <div class="pm-strip-label">METHODOLOGIE</div>
+      <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent)">&#9432; Net Opinion Index</div>
+      <div class="pm-strip-sub">cliquer pour details</div>
+    </div>
+  </div>
+
+  <!-- Modale Methodologie -->
+  <div id="methodoModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+    <div style="background:var(--panel);border:1px solid var(--border);border-radius:8px;max-width:560px;width:90%;max-height:80vh;overflow-y:auto;padding:24px;position:relative">
+      <button onclick="document.getElementById('methodoModal').style.display='none'" style="position:absolute;top:10px;right:14px;background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer">&times;</button>
+      <h3 style="font-family:var(--font-mono);font-size:11px;letter-spacing:.12em;color:var(--accent);margin:0 0 14px">METHODOLOGIE &mdash; NET OPINION INDEX</h3>
+      <div style="font-size:11px;color:var(--text);line-height:1.7">
+        <p style="margin:0 0 10px"><strong>Modele :</strong> XLM-RoBERTa (4 classes sentiment)</p>
+        <p style="margin:0 0 10px"><strong>Classification :</strong> chaque article RSS et post social est classe automatiquement en 4 categories :</p>
+        <ul style="margin:0 0 12px;padding-left:18px;color:var(--dim)">
+          <li><span style="color:var(--sent-pos)">Positif</span> &mdash; signal fort d'adhesion</li>
+          <li><span style="color:var(--sent-neup)">Neutre +</span> &mdash; factuel / leger soutien</li>
+          <li><span style="color:var(--sent-neun)">Neutre &minus;</span> &mdash; leger critique</li>
+          <li><span style="color:var(--sent-neg)">Negatif</span> &mdash; signal fort de rejet</li>
+        </ul>
+        <p style="margin:0 0 10px"><strong>Formule du score (par scope NAT / INT) :</strong></p>
+        <div style="background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:4px;padding:10px 12px;font-family:var(--font-mono);font-size:10px;margin:0 0 12px;color:var(--accent)">
+          avg = (pos &times; 1.0 + neup &times; 0.10 + neun &times; &minus;0.25 + neg &times; &minus;1.0) / total<br>
+          score = (avg + 1) / 2 &times; 100
+        </div>
+        <p style="margin:0 0 10px"><strong>Echelle :</strong> 0 = rejet total &middot; 50 = neutre &middot; 100 = adhesion totale</p>
+        <p style="margin:0 0 10px"><strong>Ponderation :</strong></p>
+        <ul style="margin:0 0 12px;padding-left:18px;color:var(--dim)">
+          <li><em>Positif</em> &times; 1.0 &mdash; poids fort (adhesion reelle)</li>
+          <li><em>Neutre +</em> &times; 0.10 &mdash; poids faible (factuel, pas de l'adhesion)</li>
+          <li><em>Neutre &minus;</em> &times; &minus;0.25 &mdash; leger signal negatif</li>
+          <li><em>Negatif</em> &times; &minus;1.0 &mdash; poids fort (rejet reel)</li>
+        </ul>
+        <p style="margin:0 0 10px"><strong>Anti-spam RSS :</strong> au-dela de 3 articles/source/personnalite/jour, le poids decroit en logarithme (cap &asymp; 7 pour 50 articles). Empeche une source unique de dominer le score.</p>
+        <p style="margin:0 0 10px"><strong>Seuil de fiabilite :</strong> &lt; 10 mentions sur 30 jours = "N/A" (donnees insuffisantes).</p>
+        <p style="margin:0 0 6px"><strong>Scopes :</strong></p>
+        <ul style="margin:0 0 12px;padding-left:18px;color:var(--dim)">
+          <li><span style="color:var(--tone-nat)">NAT</span> &mdash; sources nationales (medias + reseaux sociaux du pays)</li>
+          <li><span style="color:var(--tone-int)">INT</span> &mdash; sources internationales (presse etrangere)</li>
+        </ul>
+        <p style="margin:0;color:var(--dim);font-size:10px">Ce score mesure le <em>ton mediatique</em>, pas un sondage d'opinion. L'ecart avec les sondages est normal : les medias couvrent les faits, les sondages mesurent l'adhesion directe des citoyens.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenu principal -->
+  <div id="personalitiesList">
+    <div class="pm-loading">Chargement...</div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  const API = '/politico-meter/api';
+  let currentCountry = '{{ selected_country }}';
+  let originFilter = 'all';
+  let colMode = false;
+  let allPersonalities = [];
+
+  function escH(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+  function fmtNum(n){return n>=1000?(n/1000).toFixed(1).replace('.0','')+'k':String(n)}
+  function initials(name){return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}
+
+  window.switchCountry = function(code){
+    currentCountry = code;
+    document.querySelectorAll('.pm-ctab').forEach(b=>{
+      b.classList.toggle('active', b.dataset.code===code);
+    });
+    loadData();
+  };
+
+  window.setOriginFilter = function(f,btn){
+    originFilter = f;
+    btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPersonalities();
+  };
+
+  window.toggleColMode = function(on,btn){
+    colMode = on;
+    btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPersonalities();
+  };
+
+  window.filterPersonalities = function(){
+    renderPersonalities();
+  };
+
+  function loadData(){
+    Promise.all([
+      fetch(API+'/personalities?country='+currentCountry).then(r=>r.json()),
+      fetch(API+'/stats?country='+currentCountry).then(r=>r.json()),
+    ]).then(([pRes, sRes])=>{
+      if(pRes.status==='ok') allPersonalities = pRes.personalities;
+      if(sRes.status==='ok') renderStats(sRes);
+      buildPartyFilter();
+      renderPersonalities();
+    }).catch(e=>{
+      document.getElementById('personalitiesList').innerHTML='<div class="pm-loading">Erreur chargement</div>';
+    });
+  }
+
+  function renderStats(s){
+    document.getElementById('statPersonalities').textContent = s.n_personalities;
+    document.getElementById('statArticles').textContent = fmtNum(s.rss_30d_total);
+    document.getElementById('statArticlesSub').innerHTML =
+      '<span style="color:var(--tone-nat)">'+fmtNum(s.rss_30d_nat)+' nat</span> &middot; '+
+      '<span style="color:var(--tone-int)">'+fmtNum(s.rss_30d_int)+' int</span>';
+    document.getElementById('statSocial').textContent = fmtNum(s.social_30d_total);
+    document.getElementById('statSocialSub').innerHTML =
+      '<span style="color:var(--tone-nat)">'+fmtNum(s.social_30d_nat)+' nat</span> &middot; '+
+      '<span style="color:var(--tone-int)">'+fmtNum(s.social_30d_int)+' int</span>';
+  }
+
+  function buildPartyFilter(){
+    const parties = [...new Set(allPersonalities.map(p=>p.affiliation).filter(Boolean))].sort();
+    const el = document.getElementById('partyFilter');
+    let html = '<button class="active" onclick="filterParty(null,this)">tous</button>';
+    parties.forEach(p=>{
+      html += '<button onclick="filterParty(\''+escH(p)+'\',this)">'+escH(p)+'</button>';
+    });
+    el.innerHTML = html;
+  }
+
+  let partyF = null;
+  window.filterParty = function(p,btn){
+    partyF = p;
+    btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPersonalities();
+  };
+
+  function renderPersonalities(){
+    const container = document.getElementById('personalitiesList');
+    const search = (document.getElementById('searchInput').value||'').toLowerCase();
+    let list = allPersonalities.filter(p=>{
+      if(search && !p.name.toLowerCase().includes(search)) return false;
+      if(partyF && p.affiliation !== partyF) return false;
+      return true;
+    });
+
+    if(!list.length){
+      const countryLabel = document.querySelector('.pm-ctab.active')?.textContent?.trim() || currentCountry;
+      container.innerHTML = '<div class="pm-empty"><h3>AUCUNE PERSONNALITE ENREGISTREE</h3>'+
+        '<p>Pays <span style="color:var(--accent)">'+escH(countryLabel)+'</span> &mdash; pas encore de fiche.</p></div>';
+      return;
+    }
+
+    container.innerHTML = list.map(p=>renderRow(p)).join('');
+
+    // Charger les articles pour chaque personnalite
+    list.forEach(p=>loadArticlesForRow(p.id));
+    // Charger les sparklines
+    list.forEach(p=>loadSparkline(p.id));
+  }
+
+  function renderDial(score, scope){
+    // Cadran semi-circulaire SVG avec aiguille
+    // Arc de gauche (0) à droite (100) passant par le haut (50=neutre)
+    // Angle math: 180° = LEFT, 270°(-90°) = UP, 0°(360°) = RIGHT
+    const angle = 180 + (score / 100) * 180; // 180° à 360°
+    const rad = angle * Math.PI / 180;
+    // Couleur de l'aiguille selon le score
+    let needleColor;
+    if(score < 25) needleColor = '#ff4444';
+    else if(score < 40) needleColor = '#ff8844';
+    else if(score < 50) needleColor = '#ffaa33';
+    else if(score < 60) needleColor = '#aacc44';
+    else if(score < 75) needleColor = '#66dd66';
+    else needleColor = '#44ee88';
+
+    // Arc path pour le fond coloré (dégradé par segments)
+    const cx = 45, cy = 44, r = 34;
+    const segments = [
+      {start: 0, end: 25, color: '#ff4444'},
+      {start: 25, end: 40, color: '#ff8844'},
+      {start: 40, end: 50, color: '#ffcc33'},
+      {start: 50, end: 60, color: '#aacc44'},
+      {start: 60, end: 75, color: '#66dd66'},
+      {start: 75, end: 100, color: '#44ee88'},
+    ];
+    let arcs = '';
+    segments.forEach(seg => {
+      const a1 = 180 + (seg.start / 100) * 180;
+      const a2 = 180 + (seg.end / 100) * 180;
+      const r1 = a1 * Math.PI / 180;
+      const r2 = a2 * Math.PI / 180;
+      const x1 = cx + r * Math.cos(r1);
+      const y1 = cy + r * Math.sin(r1);
+      const x2 = cx + r * Math.cos(r2);
+      const y2 = cy + r * Math.sin(r2);
+      const large = (a2 - a1) > 180 ? 1 : 0;
+      arcs += '<path d="M '+cx+' '+cy+' L '+x1+' '+y1+' A '+r+' '+r+' 0 '+large+' 1 '+x2+' '+y2+' Z" fill="'+seg.color+'" opacity="0.15"/>';
+    });
+
+    // Aiguille
+    const needleLen = 28;
+    const nx = cx + needleLen * Math.cos(rad);
+    const ny = cy + needleLen * Math.sin(rad);
+
+    // Marqueurs 0 (gauche), 50 (haut), 100 (droite)
+    const m0x = cx + (r+4) * Math.cos(Math.PI);      // 180° = gauche
+    const m0y = cy + (r+4) * Math.sin(Math.PI);
+    const m50x = cx + (r+4) * Math.cos(-Math.PI/2);  // -90° = haut
+    const m50y = cy + (r+4) * Math.sin(-Math.PI/2);
+    const m100x = cx + (r+4) * Math.cos(0);           // 0° = droite
+    const m100y = cy + (r+4) * Math.sin(0);
+
+    return '<div class="pm-gauge-dial">'+
+      '<svg viewBox="0 0 90 52" width="90" height="52">'+
+        arcs+
+        '<path d="M '+(cx-r)+' '+cy+' A '+r+' '+r+' 0 1 1 '+(cx+r)+' '+cy+'" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>'+
+        '<line x1="'+cx+'" y1="'+cy+'" x2="'+nx+'" y2="'+ny+'" stroke="'+needleColor+'" stroke-width="2" stroke-linecap="round"/>'+
+        '<circle cx="'+cx+'" cy="'+cy+'" r="3" fill="'+needleColor+'"/>'+
+        '<text x="'+(m0x-3)+'" y="'+(m0y+2)+'" font-size="5" fill="rgba(255,255,255,.4)" text-anchor="end" font-family="monospace">0</text>'+
+        '<text x="'+m50x+'" y="'+(m50y-1)+'" font-size="5" fill="rgba(255,255,255,.5)" text-anchor="middle" font-family="monospace">50</text>'+
+        '<text x="'+(m100x+3)+'" y="'+(m100y+2)+'" font-size="5" fill="rgba(255,255,255,.4)" text-anchor="start" font-family="monospace">100</text>'+
+      '</svg>'+
+    '</div>'+
+    '<div class="pm-gauge-val" style="color:'+needleColor+'">'+score+'</div>';
+  }
+
+  function renderRow(p){
+    const s = p.sentiment || {};
+    const sp = p.sentiment_pct || {};
+    const totalSent = (s.positive||0)+(s.neutral_positive||0)+(s.neutral_negative||0)+(s.negative||0) || 1;
+
+    // Sentiment bars
+    const mkBar = (dist,total)=>{
+      if(!total) return '<div class="pm-sent-bar"></div>';
+      const pos=((dist.positive||0)/total*100).toFixed(1);
+      const neup=((dist.neutral_positive||0)/total*100).toFixed(1);
+      const neun=((dist.neutral_negative||0)/total*100).toFixed(1);
+      const neg=((dist.negative||0)/total*100).toFixed(1);
+      return '<div class="pm-sent-bar">'+
+        '<div class="seg-pos" style="width:'+pos+'%"></div>'+
+        '<div class="seg-neup" style="width:'+neup+'%"></div>'+
+        '<div class="seg-neun" style="width:'+neun+'%"></div>'+
+        '<div class="seg-neg" style="width:'+neg+'%"></div></div>';
+    };
+
+    const sentBar = mkBar(s, totalSent);
+    const sentNums = '<div class="pm-sent-nums">'+
+      '<span style="color:var(--sent-pos)">'+(sp.positive||0)+'</span>'+
+      '<span style="color:var(--sent-neup)">'+(sp.neutral_positive||0)+'</span>'+
+      '<span style="color:var(--sent-neun)">'+(sp.neutral_negative||0)+'</span>'+
+      '<span style="color:var(--sent-neg)">'+(sp.negative||0)+'</span></div>';
+
+    const photoHtml = p.wiki_photo_url
+      ? '<img src="'+escH(p.wiki_photo_url)+'" alt="">'
+      : initials(p.name);
+
+    const scoreNat = p.score_nat || 0;
+    const scoreInt = p.score_int || 0;
+
+    return '<div class="pm-row'+(colMode?' col-mode':'')+'" data-pid="'+p.id+'">'+
+      '<div class="pm-card">'+
+        '<div class="pm-card-header">'+
+          '<div class="pm-avatar">'+photoHtml+'</div>'+
+          '<div style="flex:1;min-width:0">'+
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+
+              '<span class="pm-card-name">'+escH(p.name)+'</span>'+
+              (p.affiliation?'<span class="pm-tag">'+escH(p.affiliation)+'</span>':'')+
+              '<span class="pm-flag">'+escH(p.country_code)+'</span>'+
+            '</div>'+
+            '<div class="pm-card-role">'+escH(p.role||'')+'</div>'+
+            (p.born?'<div class="pm-card-born">ne le '+escH(p.born)+'</div>':'')+
+          '</div>'+
+        '</div>'+
+        (p.wiki_summary?'<div class="pm-wiki"><div class="pm-wiki-label">WIKIPEDIA &middot; RESUME</div><div class="pm-wiki-text">'+escH(p.wiki_summary)+'</div></div>':'')+
+        '<button class="pm-hist-btn" onclick="loadTemporalContext('+p.id+',\''+escH(p.name).replace(/'/g,"\\'")+'\',\''+escH(p.country_code||'')+'\',\''+escH(p.role||'').replace(/'/g,"\\'")+'\',this)">&#x1f4c5; CONTEXTE HISTORIQUE</button>'+
+        '<div class="pm-hist-panel" id="hist-'+p.id+'"></div>'+
+        '<div class="pm-volumes">'+
+          '<div class="pm-volume nat"><div class="pm-vol-label">RSS &middot; NAT</div><div class="pm-vol-val">'+fmtNum(p.rss_raw_nat||p.rss_count_nat)+'</div>'+(p.rss_raw_nat&&p.rss_raw_nat>p.rss_count_nat?'<div class="pm-vol-push">&rarr; '+fmtNum(p.rss_count_nat)+' pond.</div>':'')+'<div class="pm-vol-sub">opinion interieure &middot; 30 j</div></div>'+
+          '<div class="pm-volume int"><div class="pm-vol-label">RSS &middot; INT</div><div class="pm-vol-val">'+fmtNum(p.rss_raw_int||p.rss_count_int)+'</div>'+(p.rss_raw_int&&p.rss_raw_int>p.rss_count_int?'<div class="pm-vol-push">&rarr; '+fmtNum(p.rss_count_int)+' pond.</div>':'')+'<div class="pm-vol-sub">presse internationale</div></div>'+
+          '<div class="pm-volume nat"><div class="pm-vol-label">SOCIAL &middot; NAT</div><div class="pm-vol-val">'+fmtNum(p.social_count_nat)+'</div><div class="pm-vol-sub">comptes nationaux</div></div>'+
+          '<div class="pm-volume int"><div class="pm-vol-label">SOCIAL &middot; INT</div><div class="pm-vol-val">'+fmtNum(p.social_count_int)+'</div><div class="pm-vol-sub">audience internationale</div></div>'+
+        '</div>'+
+        '<div class="pm-sent-section">'+
+          '<div class="pm-sent-row"><span class="pm-sent-tone nat">&bull; SENTIMENT NAT</span>'+sentBar+sentNums+'</div>'+
+        '</div>'+
+        (function(){
+          // ── Détection push médiatique — calcul serveur par jour (7j) ──
+          // push_nat_days / push_int_days = nb de jours avec push détecté (7 derniers jours)
+          // Critères évalués côté serveur par jour :
+          //   A) raw≥30 ET ≥20% filtrés  B) ≥15 filtrés absolu  C) raw≥20 ET raw>w*1.5
+          var pushNatDays = p.push_nat_days||0;
+          var pushIntDays = p.push_int_days||0;
+          var hasPush = pushNatDays > 0 || pushIntDays > 0;
+          var pushScope = (pushNatDays > 0 && pushIntDays > 0) ? 'NAT+INT'
+                        : pushNatDays > 0 ? 'NAT' : 'INT';
+          var maxDays = Math.max(pushNatDays, pushIntDays);
+          var isStrong = maxDays >= 3;  // ≥3 jours de push = intensité forte
+
+          var _t = window.i18n && window.i18n.t ? window.i18n.t : function(k,fb){return fb||k};
+
+          var detailLines = [];
+          if (pushNatDays > 0) detailLines.push('NAT : '+pushNatDays+' jour(s) avec push d\u00e9tect\u00e9 (7j)');
+          if (pushIntDays > 0) detailLines.push('INT : '+pushIntDays+' jour(s) avec push d\u00e9tect\u00e9 (7j)');
+
+          return '<div class="pm-gauges">'+
+            '<div class="pm-gauge nat">'+
+              '<div class="pm-gauge-label">NATIONAL</div>'+
+              (scoreNat > 0 ? renderDial(scoreNat, 'nat') : '<div class="pm-gauge-na">N/A</div>')+
+            '</div>'+
+            (hasPush ? '<div class="pm-push-badge'+(isStrong?' strong':'')+'">'+
+              _t('pm.push_badge','PUSH')+' '+pushScope+' &middot; '+maxDays+'j'+
+              '<div class="pm-push-tooltip">'+
+                '<strong style="color:#f0a040">'+_t('pm.push_title','Push m\u00e9diatique d\u00e9tect\u00e9')+'</strong><br>'+
+                '<span style="color:#e0e0e0">'+detailLines.join('<br>')+'</span><br><br>'+
+                _t('pm.push_desc','Couverture anormalement concentr\u00e9e sur cette personnalit\u00e9, pouvant signifier une manoeuvre de communication m\u00e9diatique et/ou sur les r\u00e9seaux sociaux.')+'<br><br>'+
+                '<em style="color:#aaa">'+_t('pm.push_advice','Consultez l\u0027actualit\u00e9 politique et les variations \u00e0 30\u00a0j.')+'</em>'+
+              '</div></div>' : '')+
+            '<div class="pm-gauge int">'+
+              '<div class="pm-gauge-label">INTERNATIONAL</div>'+
+              (scoreInt > 0 ? renderDial(scoreInt, 'int') : '<div class="pm-gauge-na">N/A</div>')+
+            '</div>'+
+          '</div>';
+        })()+
+        '<div class="pm-sparkline" id="spark-'+p.id+'"><div class="pm-sparkline-label"><span>COUVERTURE 30 J</span></div><svg width="100%" height="28"></svg></div>'+
+      '</div>'+
+      '<div class="pm-sent-cols" id="arts-'+p.id+'">'+
+        renderSentColSkeleton('positive','POSITIF')+
+        renderSentColSkeleton('neutral_positive','NEUTRE +')+
+        renderSentColSkeleton('neutral_negative','NEUTRE &minus;')+
+        renderSentColSkeleton('negative','NEGATIF')+
+      '</div>'+
+    '</div>';
+  }
+
+  function renderSentColSkeleton(cls,label){
+    return '<div class="pm-sent-col '+cls+'">'+
+      '<div class="pm-sent-col-header"><span>&bull; '+label+'</span><span class="pm-sent-col-count" title="total / 30 jours">&mdash;</span></div>'+
+      '<div class="pm-articles-list" data-cls="'+cls+'"></div></div>';
+  }
+
+  function loadArticlesForRow(pid){
+    const origin = originFilter === 'all' ? 'all' : originFilter;
+    const sentClasses = ['positive','neutral_positive','neutral_negative','negative'];
+    sentClasses.forEach(sc=>{
+      fetch(API+'/personality/'+pid+'/articles?origin='+origin+'&sentiment='+sc+'&limit=10')
+        .then(r=>r.json()).then(res=>{
+          if(res.status!=='ok') return;
+          const container = document.querySelector('[data-pid="'+pid+'"] .pm-sent-col.'+sc);
+          if(!container) return;
+          const countEl = container.querySelector('.pm-sent-col-count');
+          if(countEl){
+            const total = res.total_count || res.articles.length;
+            const recent = res.count_30d != null ? res.count_30d : res.articles.length;
+            countEl.innerHTML = '<span style="opacity:.6">'+fmtNum(total)+'</span> / '+fmtNum(recent);
+            countEl.title = total+' total — '+recent+' sur 30 jours';
+          }
+          const list = container.querySelector('.pm-articles-list');
+          if(!list) return;
+          list.innerHTML = res.articles.map(a=>{
+            const source = (a.feed_url||'').replace(/https?:\/\/(www\.)?/,'').split('/')[0].slice(0,20);
+            const date = a.pub_date ? a.pub_date.split('T')[0] : '';
+            const score = a.roberta_score ? 'p='+parseFloat(a.roberta_score).toFixed(2) : '';
+            return '<a class="pm-art" href="'+escH(a.link||'#')+'" target="_blank" rel="noopener">'+
+              '<div class="pm-art-row">'+
+                '<span class="pm-origin '+(a.scope||'nat')+'">'+((a.scope||'nat').toUpperCase())+'</span>'+
+                '<span class="pm-art-title">'+escH(a.title||'')+'</span>'+
+              '</div>'+
+              '<div class="pm-art-meta"><span>'+escH(source)+' &middot; '+escH(date)+'</span>'+
+                '<span class="pm-confidence">'+escH(score)+'</span></div></a>';
+          }).join('');
+        }).catch(()=>{});
+    });
+  }
+
+  function loadSparkline(pid){
+    fetch(API+'/personality/'+pid+'/sparkline?days=30')
+      .then(r=>r.json()).then(res=>{
+        if(res.status!=='ok'||!res.data||!res.data.length) return;
+        const svg = document.querySelector('#spark-'+pid+' svg');
+        if(!svg) return;
+        const data = res.data;
+        const vals = data.map(d=>d.total);
+        const max = Math.max(...vals,1);
+        const w = svg.clientWidth || 300;
+        const h = 26;
+        const pts = vals.map((v,i)=>{
+          const x = (i/(vals.length-1||1))*w;
+          const y = h - (v/max)*(h-4) - 2;
+          return x.toFixed(1)+','+y.toFixed(1);
+        });
+        // area
+        const areaPath = 'M'+pts[0]+' L'+pts.join(' L')+' L'+w+','+h+' L0,'+h+' Z';
+        // line
+        const linePath = 'M'+pts.join(' L');
+        svg.innerHTML = '<path d="'+areaPath+'" fill="rgba(100,240,200,.1)" stroke="none"/>'+
+          '<path d="'+linePath+'" fill="none" stroke="#64f0c8" stroke-width="1.5"/>'+
+          '<circle cx="'+pts[pts.length-1].split(',')[0]+'" cy="'+pts[pts.length-1].split(',')[1]+'" r="2.5" fill="#64f0c8"/>';
+        // label count
+        const labelEl = document.querySelector('#spark-'+pid+' .pm-sparkline-label');
+        if(labelEl){
+          const totalSpan = document.createElement('span');
+          totalSpan.style.cssText='font-variant-numeric:tabular-nums';
+          totalSpan.textContent = vals.length+'/'+vals.length;
+          labelEl.appendChild(totalSpan);
+        }
+      }).catch(()=>{});
+  }
+
+  // ── Bridge Archiviste V5 — Contexte Historique ──────────────
+  var _histCache = {};
+  window.loadTemporalContext = function(pid, name, country, role, btn) {
+    var panel = document.getElementById('hist-'+pid);
+    if (!panel) return;
+
+    // Toggle si déjà ouvert
+    if (panel.classList.contains('open')) {
+      panel.classList.remove('open');
+      return;
+    }
+
+    // Cache
+    if (_histCache[pid]) {
+      panel.innerHTML = _histCache[pid];
+      panel.classList.add('open');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'RECHERCHE...';
+
+    var query = name + (country ? ' ' + country : '') + (role ? ' ' + role : '');
+    fetch('/archiviste-v4/api/temporal-query', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({query: query, days: 90, limit: 8, with_sentiment: true})
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      btn.disabled = false;
+      btn.innerHTML = '&#x1f4c5; CONTEXTE HISTORIQUE';
+      if (!d.success) { panel.innerHTML = '<div class="pm-hist-doc" style="color:var(--dim)">Aucun résultat</div>'; panel.classList.add('open'); return; }
+
+      var html = '';
+
+      // Stats sentiment
+      if (d.sentiment_stats && d.sentiment_stats.total > 0) {
+        var s = d.sentiment_stats;
+        html += '<div class="pm-hist-stats">';
+        html += '<span style="color:var(--sent-pos)">+ '+s.positive+'</span>';
+        html += '<span style="color:var(--dim)">~ '+(s.neutral||0)+'</span>';
+        html += '<span style="color:var(--sent-neg)">&minus; '+s.negative+'</span>';
+        html += '<span style="color:var(--dim)">TOTAL '+s.total+'</span>';
+        html += '</div>';
+      }
+
+      // Articles RSS
+      (d.results.rss || []).forEach(function(a){
+        html += '<div class="pm-hist-doc">';
+        html += '<div class="pm-hist-doc-title">'+(a.sentiment_type==='positive'?'<span style="color:var(--sent-pos)">&bull;</span> ':a.sentiment_type==='negative'?'<span style="color:var(--sent-neg)">&bull;</span> ':'')+escH(a.title)+'</div>';
+        html += '<div class="pm-hist-doc-meta"><span>RSS</span><span>'+(a.date||'').split('T')[0]+'</span></div>';
+        if (a.snippet) html += '<div class="pm-hist-doc-snippet">'+escH(a.snippet.substring(0,150))+'</div>';
+        html += '</div>';
+      });
+
+      // Posts sociaux
+      (d.results.social || []).forEach(function(a){
+        html += '<div class="pm-hist-doc" style="border-left-color:rgba(68,204,255,.3)">';
+        html += '<div class="pm-hist-doc-title">'+escH((a.content||'').substring(0,120))+'</div>';
+        html += '<div class="pm-hist-doc-meta"><span>'+escH(a.platform||'SOCIAL')+'</span><span>'+(a.date||'').split('T')[0]+'</span><span>'+escH(a.author||'')+'</span></div>';
+        html += '</div>';
+      });
+
+      // RAG
+      (d.results.rag || []).slice(0,4).forEach(function(a){
+        html += '<div class="pm-hist-doc" style="border-left-color:rgba(255,184,76,.3)">';
+        html += '<div class="pm-hist-doc-title">'+escH(a.title)+'</div>';
+        html += '<div class="pm-hist-doc-meta"><span>RAG</span><span>'+escH(a.domain||'')+'</span><span style="color:#ffb84c">'+a.relevance+'</span></div>';
+        if (a.text) html += '<div class="pm-hist-doc-snippet">'+escH(a.text.substring(0,150))+'</div>';
+        html += '</div>';
+      });
+
+      if (!html) html = '<div class="pm-hist-doc" style="color:var(--dim)">Aucun résultat pour '+escH(name)+'</div>';
+      _histCache[pid] = html;
+      panel.innerHTML = html;
+      panel.classList.add('open');
+    })
+    .catch(function(e){
+      btn.disabled = false;
+      btn.innerHTML = '&#x1f4c5; CONTEXTE HISTORIQUE';
+      panel.innerHTML = '<div class="pm-hist-doc" style="color:var(--sent-neg)">Erreur: '+escH(e.message)+'</div>';
+      panel.classList.add('open');
+    });
+  };
+
+  // Init
+  loadData();
+})();
+</script>
+{% endblock %}

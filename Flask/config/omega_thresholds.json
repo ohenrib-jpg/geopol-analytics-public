@@ -1,0 +1,26 @@
+{
+  "version": "1.0",
+  "last_updated": "2026-03-20T02:40:54.651553Z",
+  "thresholds": {
+    "vix": 6.0,
+    "wti": 3.0,
+    "brent": 3.0,
+    "natgas": 5.0,
+    "usd_index": 1.0,
+    "10y_yield": 3.0,
+    "gold": 2.0,
+    "btc": 5.0,
+    "conflict_events": 3,
+    "conflict_fatalities": 10,
+    "thermal_total": 500,
+    "air_total": 50,
+    "sdr_online": 3,
+    "news_count": 5,
+    "weak_signals": 2,
+    "sources_ok": 1,
+    "social_posts": 20,
+    "sanctions_entries": 100,
+    "osome_propagations": 3,
+    "rag_queries": 5
+  }
+}

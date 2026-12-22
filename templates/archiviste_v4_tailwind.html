@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+    <!-- Leaflet pour cartes -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
+
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+        }
+        
+        .archiviste-header {
+            background: linear-gradient(135deg, var(--primary-color), #34495e);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+        
+        .period-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .period-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .period-card.active {
+            border-left: 4px solid var(--secondary-color);
+            background-color: #f8f9fa;
+        }
+        
+        .result-card {
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .result-card:hover {
+            border-left-color: var(--secondary-color);
+        }
+        
+        .sentiment-positive { border-left-color: var(--success-color) !important; }
+        .sentiment-negative { border-left-color: var(--accent-color) !important; }
+        .sentiment-neutral { border-left-color: #95a5a6 !important; }
+        
+        #loadingIndicator {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1050;
+        }
+        
+        .memory-badge {
+            font-size: 0.7em;
+            margin-left: 5px;
+        }
+        
+        #resultsMap {
+            height: 400px;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        
+        .timeline-item {
+            padding: 1rem;
+            border-left: 3px solid #ddd;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: 1rem;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: var(--secondary-color);
+        }
+    </style>
+{% endblock %}
+
+{% block extra_js %}
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+{% endblock %}
+
+{% block content %}
+
+    <!-- En-tête -->
+    <div class="archiviste-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-archive me-2"></i>Archiviste v4.0</h1>
+                    <p class="lead">Système de recherche historique résiliente multi-sources</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="btn-group">
+                        <button class="btn btn-outline-light" id="memoryStatsBtn">
+                            <i class="fas fa-brain"></i> Statistiques Mémoire
+                        </button>
+                        <button class="btn btn-outline-light" id="sourcesStatusBtn">
+                            <i class="fas fa-server"></i> Status Sources
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar - Périodes et Thèmes -->
+            <div class="col-lg-3">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Périodes Historiques</h5>
+                    </div>
+                    <div class="card-body" id="periodsList">
+                        <!-- Périodes chargées dynamiquement -->
+                    </div>
+                </div>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="fas fa-tags me-2"></i>Thèmes Géopolitiques</h5>
+                    </div>
+                    <div class="card-body" id="themesList">
+                        <!-- Thèmes chargés dynamiquement -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone principale -->
+            <div class="col-lg-9">
+                <!-- Formulaire de recherche -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0"><i class="fas fa-search me-2"></i>Recherche Résiliente</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="researchForm">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Période sélectionnée</label>
+                                    <div id="selectedPeriod" class="form-control bg-light">Aucune période sélectionnée</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Thème sélectionné</label>
+                                    <div id="selectedTheme" class="form-control bg-light">Aucun thème sélectionné</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Mots-clés (optionnels)</label>
+                                <input type="text" class="form-control" id="customKeywords" 
+                                       placeholder="Ajouter des mots-clés supplémentaires...">
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Nombre de résultats</label>
+                                    <select class="form-select" id="maxResults">
+                                        <option value="20">20 résultats</option>
+                                        <option value="50" selected>50 résultats</option>
+                                        <option value="100">100 résultats</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Stratégie de recherche</label>
+                                    <select class="form-select" id="researchStrategy">
+                                        <option value="resilient" selected>Résiliente (avec mémoire)</option>
+                                        <option value="fresh">Nouvelle recherche</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100" id="researchBtn">
+                                <i class="fas fa-play-circle me-2"></i>Lancer l'Analyse Résiliente
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Résultats et visualisations -->
+                <div id="resultsSection" style="display: none;">
+                    <!-- Métadonnées de résilience -->
+                    <div class="card shadow-sm mb-4" id="resilienceMetadataCard">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fas fa-shield-alt me-2"></i>Métadonnées Résilientes</h5>
+                        </div>
+                        <div class="card-body" id="resilienceMetadata">
+                        </div>
+                    </div>
+
+                    <!-- Carte géographique -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0"><i class="fas fa-map me-2"></i>Répartition Géographique</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="resultsMap"></div>
+                        </div>
+                    </div>
+
+                    <!-- Graphique temporel -->
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Évolution Temporelle</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="timelineChart" height="100"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Liste des résultats -->
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-newspaper me-2"></i>Articles Trouvés</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="resultsList"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section vide initiale -->
+                <div id="emptyState" class="text-center py-5">
+                    <i class="fas fa-archive fa-4x text-muted mb-3"></i>
+                    <h3 class="text-muted">Archiviste v4.0 Prêt</h3>
+                    <p class="text-muted">Sélectionnez une période et un thème pour commencer votre recherche historique résiliente.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal pour les statistiques -->
+    <div class="modal fade" id="memoryStatsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-brain me-2"></i>Statistiques de Mémoire</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="memoryStatsContent">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading indicator -->
+    <div id="loadingIndicator" class="card shadow" style="display: none;">
+        <div class="card-body text-center">
+            <div class="spinner-border text-primary mb-3" role="status"></div>
+            <h5>Analyse Résiliente en cours...</h5>
+            <p class="text-muted" id="loadingMessage">Interrogation des sources d'archives</p>
+            <div class="progress mt-3" style="height: 8px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                     style="width: 0%" id="progressBar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+    <script src="{{ url_for('static', filename='js/archiviste_v4.js') }}"></script>
+
+{% endblock %}

@@ -1,0 +1,558 @@
+{% extends "base_emma.html" %}
+{% block title %}Risques d'Approvisionnement — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+.flux-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.flux-tab:hover { color:var(--text); border-color:var(--border); }
+.flux-tab.active { color:#eab308; border-color:rgba(234,179,8,.3); background:rgba(234,179,8,.08); }
+/* @apply → plain CSS */
+.risk-card { background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:6px; padding:12px; transition:border-color .2s; }
+.risk-card:hover { border-color:rgba(234,179,8,.4); }
+.risk-badge { padding:2px 8px; border-radius:99px; font-size:8px; font-weight:700; display:inline-block; font-family:var(--mono); letter-spacing:.04em; }
+.risk-critique { background:rgba(220,38,38,.15); color:#f87171; border:1px solid rgba(220,38,38,.4); }
+.risk-eleve { background:rgba(234,88,12,.15); color:#fb923c; border:1px solid rgba(234,88,12,.4); }
+.risk-moyen { background:rgba(202,138,4,.15); color:#fbbf24; border:1px solid rgba(202,138,4,.4); }
+.risk-faible { background:rgba(22,163,74,.15); color:#4ade80; border:1px solid rgba(22,163,74,.4); }
+.stat-card { background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:6px; padding:16px; }
+.loading-spinner { border:3px solid rgba(234,179,8,.2); border-top-color:#eab308; border-radius:50%; width:32px; height:32px; animation:supply-spin 1s linear infinite; }
+@keyframes supply-spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+/* Dark overrides pour classes Tailwind */
+.bg-gray-800 { background:rgba(255,255,255,.04) !important; border:1px solid var(--border); }
+.bg-gray-700 { background:rgba(255,255,255,.06) !important; }
+.text-gray-400,.text-gray-300,.text-gray-500 { color:var(--dim) !important; }
+.text-white { color:var(--text) !important; }
+.text-amber-500 { color:#eab308 !important; }
+.text-amber-400 { color:#fbbf24 !important; }
+.text-red-400,.text-red-500 { color:#f87171 !important; }
+.text-orange-400,.text-orange-500 { color:#fb923c !important; }
+.text-green-400,.text-green-500 { color:#4ade80 !important; }
+.text-blue-400 { color:var(--accent) !important; }
+.rounded-lg { border-radius:6px !important; }
+.bg-gradient-to-r,.bg-gradient-to-br { background:rgba(255,255,255,.02) !important; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>RISQUES D'APPROVISIONNEMENT</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/flux-strategiques/"            class="flux-tab">ACCUEIL</a>
+      <a href="/flux-strategiques/supply-risk" class="flux-tab active">RISQUES APPRO.</a>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <button onclick="refreshDashboard()" class="btn-emma" style="padding:3px 8px;font-size:9px" title="Actualiser">↺</button>
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+  <div style="flex:1;overflow:auto">
+<div class="text-white" style="padding:8px">
+
+    <!-- Loading State -->
+    <div id="loading" class="flex items-center justify-center" style="min-height:200px">
+        <div class="text-center">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p class="text-gray-400">Chargement des données de risques...</p>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="dashboard-content" class="container mx-auto px-4 py-8 hidden">
+
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-gray-400 text-sm">Métaux Analysés</span>
+                    <i class="fas fa-gem text-amber-500"></i>
+                </div>
+                <div class="text-3xl font-bold" id="stat-total-metals">-</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-gray-400 text-sm">Risque Critique</span>
+                    <i class="fas fa-exclamation-circle text-red-500"></i>
+                </div>
+                <div class="text-3xl font-bold text-red-400" id="stat-critical-count">-</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-gray-400 text-sm">Risque Élevé</span>
+                    <i class="fas fa-triangle-exclamation text-orange-500"></i>
+                </div>
+                <div class="text-3xl font-bold text-orange-400" id="stat-high-risk-count">-</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-gray-400 text-sm">Alertes Actives</span>
+                    <i class="fas fa-bell text-amber-500"></i>
+                </div>
+                <div class="text-3xl font-bold text-amber-400" id="stat-alerts-count">-</div>
+            </div>
+        </div>
+
+        <!-- Economic Data Integration (Bridge to Economic Module) -->
+        <div style="background:rgba(30,27,75,.3);border:1px solid rgba(99,102,241,.3);border-radius:6px;padding:16px;margin-bottom:20px">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-blue-400 flex items-center">
+                    <i class="fas fa-chart-line mr-2"></i>
+                    Données Économiques & Prix
+                </h2>
+                <a href="/economic/strategic-metals" style="background:rgba(59,130,246,.2);color:var(--accent);border:1px solid rgba(59,130,246,.4);padding:4px 12px;border-radius:4px;font-size:10px;text-decoration:none">
+                    <i class="fas fa-external-link-alt mr-2"></i>Vue Économique Complète
+                </a>
+            </div>
+            <p class="text-gray-300 text-sm mb-4">
+                <i class="fas fa-info-circle mr-2 text-blue-400"></i>
+                Intégration avec le module Indicateurs Économiques pour l'analyse prix et spéculation
+            </p>
+            <div id="economic-data" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Populated by JS with price data from economic module -->
+            </div>
+        </div>
+
+        <!-- Critical Metals & Supply Chains -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+
+            <!-- Critical Metals -->
+            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                <h2 class="text-xl font-bold text-amber-500 mb-4 flex items-center">
+                    <i class="fas fa-atom mr-2"></i>
+                    Métaux Critiques
+                </h2>
+                <div id="critical-metals-list" class="space-y-3 max-h-96 overflow-y-auto">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Vulnerable Supply Chains -->
+            <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                <h2 class="text-xl font-bold text-amber-500 mb-4 flex items-center">
+                    <i class="fas fa-network-wired mr-2"></i>
+                    Chaînes d'Approvisionnement Vulnérables
+                </h2>
+                <div id="supply-chains-list" class="space-y-3 max-h-96 overflow-y-auto">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Geopolitical Tensions Map -->
+        <div class="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-8">
+            <h2 class="text-xl font-bold text-amber-500 mb-4 flex items-center">
+                <i class="fas fa-globe mr-2"></i>
+                Tensions Géopolitiques Actives
+            </h2>
+            <div id="tensions-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Active Alerts -->
+        <div class="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <h2 class="text-xl font-bold text-amber-500 mb-4 flex items-center">
+                <i class="fas fa-bell-exclamation mr-2"></i>
+                Alertes Actives
+            </h2>
+            <div id="alerts-list" class="space-y-3">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+    </div>
+</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+let dashboardData = null;
+
+// Load dashboard data
+async function loadDashboard() {
+    try {
+        console.log('[SUPPLY_RISK] Chargement du dashboard...');
+
+        const response = await fetch('/flux-strategiques/api/supply-risk/dashboard');
+        const data = await response.json();
+
+        if (!data.success) {
+            throw new Error(data.error || 'Erreur de chargement');
+        }
+
+        dashboardData = data;
+        console.log('[SUPPLY_RISK] Données chargées:', data);
+
+        renderDashboard(data);
+
+    } catch (error) {
+        console.error('[SUPPLY_RISK] Erreur:', error);
+        showError(error.message);
+    }
+}
+
+// Render dashboard
+function renderDashboard(data) {
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('dashboard-content').classList.remove('hidden');
+
+    // Update summary stats
+    document.getElementById('stat-total-metals').textContent = data.summary.total_metals || 0;
+    document.getElementById('stat-critical-count').textContent = data.summary.critical_count || 0;
+    document.getElementById('stat-high-risk-count').textContent = data.summary.high_risk_chains || 0;
+    document.getElementById('stat-alerts-count').textContent = data.summary.active_alerts || 0;
+
+    // Render critical metals
+    renderCriticalMetals(data.critical_metals || []);
+
+    // Render supply chains
+    renderSupplyChains(data.supply_chains || []);
+
+    // Render geopolitical tensions
+    renderTensions(data.geopolitical_tensions || []);
+
+    // Render alerts
+    renderAlerts(data.alerts || []);
+}
+
+// Render critical metals list
+function renderCriticalMetals(metals) {
+    const container = document.getElementById('critical-metals-list');
+
+    if (metals.length === 0) {
+        container.innerHTML = '<p class="text-gray-400 text-center py-4">Aucun métal critique détecté</p>';
+        return;
+    }
+
+    container.innerHTML = metals.map(metal => {
+        const riskClass = getRiskClass(metal.risk_score);
+        const riskLabel = getRiskLabel(metal.risk_score);
+
+        return `
+            <div class="risk-card">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-lg">${metal.nom}</span>
+                        <span class="risk-badge ${riskClass}">${riskLabel}</span>
+                    </div>
+                    <div class="text-2xl font-bold ${getRiskColor(metal.risk_score)}">
+                        ${metal.risk_score.toFixed(0)}<span class="text-sm text-gray-400">/100</span>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <div class="w-full bg-gray-700 rounded-full h-2">
+                        <div class="${getRiskBgColor(metal.risk_score)} h-2 rounded-full transition-all"
+                             style="width: ${metal.risk_score}%"></div>
+                    </div>
+                </div>
+
+                ${metal.principales_menaces && metal.principales_menaces.length > 0 ? `
+                    <div class="text-sm text-gray-400 mt-2">
+                        <span class="font-semibold">Menaces:</span>
+                        <ul class="list-disc list-inside mt-1">
+                            ${metal.principales_menaces.slice(0, 3).map(m => `<li>${m}</li>`).join('')}
+                        </ul>
+                    </div>
+                ` : ''}
+
+                ${metal.regions_a_risque && metal.regions_a_risque.length > 0 ? `
+                    <div class="text-sm text-gray-400 mt-2">
+                        <span class="font-semibold">Régions à risque:</span>
+                        <div class="flex flex-wrap gap-2 mt-1">
+                            ${metal.regions_a_risque.map(r => `
+                                <span class="bg-gray-700 px-2 py-1 rounded text-xs">
+                                    ${r.pays} (${r.pourcentage_production}%)
+                                </span>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }).join('');
+}
+
+// Render supply chains
+function renderSupplyChains(chains) {
+    const container = document.getElementById('supply-chains-list');
+
+    if (chains.length === 0) {
+        container.innerHTML = '<p class="text-gray-400 text-center py-4">Aucune chaîne vulnérable détectée</p>';
+        return;
+    }
+
+    container.innerHTML = chains.map(chain => `
+        <div class="risk-card">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-amber-400">${chain.nom}</h3>
+                <span class="risk-badge ${getRiskClass(chain.score_risque)}">
+                    Score: ${chain.score_risque}/100
+                </span>
+            </div>
+
+            <div class="mb-3">
+                <span class="text-sm text-gray-400 font-semibold">Métaux critiques:</span>
+                <div class="flex flex-wrap gap-2 mt-1">
+                    ${(chain.metaux_details || []).map(m => `
+                        <span class="bg-gray-700 px-2 py-1 rounded text-xs">
+                            ${m.nom}
+                        </span>
+                    `).join('')}
+                </div>
+            </div>
+
+            ${chain.points_de_blocage && chain.points_de_blocage.length > 0 ? `
+                <div class="text-sm">
+                    <span class="text-gray-400 font-semibold">Points de blocage:</span>
+                    <ul class="list-disc list-inside mt-1 text-gray-300">
+                        ${chain.points_de_blocage.map(p => `<li>${p}</li>`).join('')}
+                    </ul>
+                </div>
+            ` : ''}
+
+            ${chain.secteurs_impactes && chain.secteurs_impactes.length > 0 ? `
+                <div class="text-sm mt-2">
+                    <span class="text-gray-400 font-semibold">Secteurs impactés:</span>
+                    <span class="text-gray-300"> ${chain.secteurs_impactes.join(', ')}</span>
+                </div>
+            ` : ''}
+        </div>
+    `).join('');
+}
+
+// Render geopolitical tensions
+function renderTensions(tensions) {
+    const container = document.getElementById('tensions-list');
+
+    if (tensions.length === 0) {
+        container.innerHTML = '<p class="text-gray-400 text-center py-4 col-span-2">Aucune tension géopolitique active</p>';
+        return;
+    }
+
+    container.innerHTML = tensions.map(tension => {
+        const severityClass = {
+            'tres_elevee': 'risk-critique',
+            'elevee': 'risk-eleve',
+            'moyenne': 'risk-moyen',
+            'faible': 'risk-faible'
+        }[tension.severite] || 'risk-moyen';
+
+        return `
+            <div class="risk-card">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="font-bold text-white">${tension.zone}</h3>
+                    <span class="risk-badge ${severityClass}">${tension.type}</span>
+                </div>
+
+                <p class="text-sm text-gray-300 mb-3">${tension.description}</p>
+
+                <div class="text-sm">
+                    <span class="text-gray-400 font-semibold">Métaux impactés:</span>
+                    <div class="flex flex-wrap gap-2 mt-1">
+                        ${(tension.metaux_impactes || []).map(m => `
+                            <span style="background:rgba(120,53,15,.3);color:#fbbf24;border:1px solid rgba(234,179,8,.3);padding:1px 6px;border-radius:3px;font-size:9px">
+                                ${m.charAt(0).toUpperCase() + m.slice(1).replace('_', ' ')}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+
+                ${tension.date_debut ? `
+                    <div class="text-xs text-gray-500 mt-2">
+                        Depuis: ${new Date(tension.date_debut).toLocaleDateString('fr-FR')}
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }).join('');
+}
+
+// Render alerts
+function renderAlerts(alerts) {
+    const container = document.getElementById('alerts-list');
+
+    if (alerts.length === 0) {
+        container.innerHTML = '<p class="text-gray-400 text-center py-4">Aucune alerte active</p>';
+        return;
+    }
+
+    container.innerHTML = alerts.map(alert => {
+        const severityClass = {
+            'critique': 'risk-critique',
+            'tres_elevee': 'risk-eleve',
+            'elevee': 'risk-eleve',
+            'moyenne': 'risk-moyen'
+        }[alert.severite] || 'risk-moyen';
+
+        const typeIcon = {
+            'CRITIQUE': 'fa-exclamation-circle',
+            'GEOPOLITIQUE': 'fa-globe',
+            'ECONOMIC': 'fa-chart-line'
+        }[alert.type] || 'fa-bell';
+
+        return `
+            <div class="risk-card">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i class="fas ${typeIcon} text-amber-500"></i>
+                            <span class="risk-badge ${severityClass}">${alert.type}</span>
+                            ${alert.metal ? `<span class="text-sm text-gray-400">${alert.metal}</span>` : ''}
+                            ${alert.zone ? `<span class="text-sm text-gray-400">${alert.zone}</span>` : ''}
+                        </div>
+
+                        <p class="text-white mb-2">${alert.message}</p>
+
+                        ${alert.recommandations && alert.recommandations.length > 0 ? `
+                            <div class="text-sm mt-2">
+                                <span class="text-gray-400 font-semibold">Recommandations:</span>
+                                <ul class="list-disc list-inside mt-1 text-gray-300">
+                                    ${alert.recommandations.map(r => `<li>${r}</li>`).join('')}
+                                </ul>
+                            </div>
+                        ` : ''}
+
+                        ${alert.metaux_impactes ? `
+                            <div class="text-sm text-gray-400 mt-2">
+                                <span class="font-semibold">Métaux concernés:</span> ${alert.metaux_impactes}
+                            </div>
+                        ` : ''}
+                    </div>
+
+                    <div class="text-xs text-gray-500">
+                        ${new Date(alert.timestamp).toLocaleString('fr-FR')}
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+// Helper functions
+function getRiskClass(score) {
+    if (score >= 80) return 'risk-critique';
+    if (score >= 60) return 'risk-eleve';
+    if (score >= 40) return 'risk-moyen';
+    return 'risk-faible';
+}
+
+function getRiskLabel(score) {
+    if (score >= 80) return 'CRITIQUE';
+    if (score >= 60) return 'ÉLEVÉ';
+    if (score >= 40) return 'MODÉRÉ';
+    return 'FAIBLE';
+}
+
+function getRiskColor(score) {
+    if (score >= 80) return 'text-red-400';
+    if (score >= 60) return 'text-orange-400';
+    if (score >= 40) return 'text-yellow-400';
+    return 'text-green-400';
+}
+
+function getRiskBgColor(score) {
+    if (score >= 80) return 'bg-red-500';
+    if (score >= 60) return 'bg-orange-500';
+    if (score >= 40) return 'bg-yellow-500';
+    return 'bg-green-500';
+}
+
+function showError(message) {
+    document.getElementById('loading').innerHTML = `
+        <div class="text-center">
+            <i class="fas fa-exclamation-triangle text-red-500 text-4xl mb-4"></i>
+            <p class="text-red-400 mb-2">Erreur de chargement</p>
+            <p class="text-gray-400">${message}</p>
+            <button onclick="location.reload()" class="mt-4 bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded">
+                Réessayer
+            </button>
+        </div>
+    `;
+}
+
+function refreshDashboard() {
+    document.getElementById('loading').classList.remove('hidden');
+    document.getElementById('dashboard-content').classList.add('hidden');
+    loadDashboard();
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('[SUPPLY_RISK] Initialisation du dashboard...');
+    loadDashboard();
+    loadEconomicData();
+});
+
+// Charge les données économiques AkShare dans le panneau dédié
+async function loadEconomicData() {
+    const container = document.getElementById('economic-data');
+    if (!container) return;
+
+    container.innerHTML = '<p class="text-gray-400 col-span-3 text-center py-4"><i class="fas fa-spinner fa-spin mr-2"></i>Chargement des prix asiatiques...</p>';
+
+    try {
+        const response = await fetch('/flux-strategiques/api/akshare/summary');
+        if (!response.ok) {
+            container.innerHTML = '<p class="text-gray-500 col-span-3 text-center py-4"><i class="fas fa-exclamation-circle mr-2"></i>AkShare indisponible</p>';
+            return;
+        }
+        const result = await response.json();
+        if (!result.success || !result.data) {
+            container.innerHTML = '<p class="text-gray-500 col-span-3 text-center py-4"><i class="fas fa-exclamation-circle mr-2"></i>Données Asia indisponibles</p>';
+            return;
+        }
+
+        const data = result.data;
+        const indices = data.indices?.indices || {};
+        const futures = data.futures_snapshot || [];
+
+        // Construire les cartes d'indices principaux
+        let html = '';
+        const mainCodes = ['sh000001', 'sz399001', 'sh000300', 'sh000905', 'HSI'];
+        for (const code of mainCodes) {
+            const idx = indices[code];
+            if (!idx || !idx.success) continue;
+            const change = idx.change_percent || 0;
+            const cls = change >= 0 ? 'text-green-400' : 'text-red-400';
+            const arrow = change >= 0 ? '▲' : '▼';
+            html += `
+                <div style="background:rgba(15,23,42,.6);border:1px solid rgba(99,102,241,.2);border-radius:6px;padding:12px">
+                    <div class="text-xs text-gray-400 mb-1">${idx.name || code}</div>
+                    <div class="text-xl font-bold text-white">${idx.current_price ?? '-'}</div>
+                    <div class="${cls} text-sm">${arrow} ${change.toFixed(2)}%</div>
+                </div>`;
+        }
+
+        // Ajouter les 3 premiers futures
+        for (const fut of futures.slice(0, 3)) {
+            const change = fut.change_percent || 0;
+            const cls = change >= 0 ? 'text-green-400' : 'text-red-400';
+            const arrow = change >= 0 ? '▲' : '▼';
+            html += `
+                <div style="background:rgba(15,23,42,.6);border:1px solid rgba(245,158,11,.2);border-radius:6px;padding:12px">
+                    <div class="text-xs text-gray-400 mb-1">${fut.name || fut.commodity}</div>
+                    <div class="text-xl font-bold text-white">${fut.price ?? '-'}</div>
+                    <div class="${cls} text-sm">${arrow} ${change.toFixed(2)}%</div>
+                </div>`;
+        }
+
+        container.innerHTML = html || '<p class="text-gray-500 col-span-3 text-center py-4">Aucune donnée disponible</p>';
+
+    } catch (err) {
+        console.error('[SUPPLY_RISK] Erreur loadEconomicData:', err);
+        container.innerHTML = '<p class="text-red-400 col-span-3 text-center py-4">Erreur de chargement</p>';
+    }
+}
+</script>
+{% endblock %}

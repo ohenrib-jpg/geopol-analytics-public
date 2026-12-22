@@ -1,0 +1,1503 @@
+{% extends "base_emma.html" %}
+{% block title %}Trade-Bot P0 — GEOPOL Analytics{% endblock %}
+
+{% block head %}
+<style>
+:root {
+  --tb-bg: #080c0a;
+  --tb-bg2: #0c1210;
+  --tb-accent: #64f0c8;
+  --tb-text: #e4ece8;
+  --tb-dim: #6a8a82;
+  --tb-warn: #ffb84c;
+  --tb-danger: #ff5f63;
+  --tb-up: #64f0c8;
+  --tb-down: #ff5f63;
+  --tb-panel: rgba(20,28,24,.72);
+  --tb-border: rgba(255,255,255,.08);
+  --tb-mono: "JetBrains Mono","IBM Plex Mono",ui-monospace,monospace;
+  --tb-sans: "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+}
+body { background: var(--tb-bg); color: var(--tb-text); font-family: var(--tb-sans); }
+
+.tb-container { max-width: 1600px; margin: 0 auto; padding: 16px 20px; }
+
+/* ── Header ── */
+.tb-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.tb-header h1 { font-size: 20px; font-weight: 600; margin: 0; font-family: var(--tb-mono); letter-spacing: .06em; }
+.tb-ghost-badge {
+  background: rgba(255,95,99,.12); color: var(--tb-danger); border: 1px solid rgba(255,95,99,.25);
+  padding: 3px 10px; border-radius: 3px; font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+  font-family: var(--tb-mono); text-transform: uppercase;
+}
+.tb-status-pill {
+  background: rgba(100,240,200,.08); border: 1px solid rgba(100,240,200,.15);
+  padding: 3px 10px; border-radius: 3px; font-size: 10px; font-family: var(--tb-mono); color: var(--tb-accent);
+}
+
+/* ── KPI strip ── */
+.tb-kpi-strip { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.tb-kpi {
+  background: var(--tb-panel); border: 1px solid var(--tb-border); border-radius: 4px;
+  padding: 10px 14px; min-width: 120px; flex: 1;
+}
+.tb-kpi-label { font-size: 10px; font-family: var(--tb-mono); letter-spacing: .15em; color: var(--tb-dim); text-transform: uppercase; margin-bottom: 4px; }
+.tb-kpi-value { font-size: 18px; font-weight: 600; font-family: var(--tb-mono); font-variant-numeric: tabular-nums; }
+.tb-kpi-sub { font-size: 9px; color: var(--tb-dim); font-family: var(--tb-mono); margin-top: 2px; }
+
+/* ── Layer sections ── */
+.tb-layer { margin-bottom: 20px; }
+.tb-layer-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  padding-bottom: 6px; border-bottom: 1px solid var(--tb-border);
+}
+.tb-layer-tag {
+  font-size: 10px; font-family: var(--tb-mono); letter-spacing: .15em; font-weight: 700;
+  padding: 2px 8px; border-radius: 2px; text-transform: uppercase;
+}
+.tb-layer-tag.fast { background: rgba(255,95,99,.12); color: var(--tb-danger); border: 1px solid rgba(255,95,99,.2); }
+.tb-layer-tag.medium { background: rgba(255,184,76,.12); color: var(--tb-warn); border: 1px solid rgba(255,184,76,.2); }
+.tb-layer-tag.slow { background: rgba(100,240,200,.1); color: var(--tb-accent); border: 1px solid rgba(100,240,200,.2); }
+.tb-layer-info { font-size: 10px; color: var(--tb-dim); font-family: var(--tb-mono); }
+
+/* ── Asset grid ── */
+.tb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+
+/* ── Asset card ── */
+.tb-card {
+  background: var(--tb-panel); border: 1px solid var(--tb-border); border-radius: 6px;
+  padding: 12px; transition: border-color .2s, box-shadow .2s; cursor: pointer;
+}
+.tb-card:hover { border-color: rgba(100,240,200,.25); }
+.tb-card.triggered { border-color: var(--tb-warn); box-shadow: 0 0 8px rgba(255,184,76,.1); }
+.tb-card.critical { border-color: var(--tb-danger); box-shadow: 0 0 12px rgba(255,95,99,.15); }
+.tb-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.tb-card-title { font-size: 13px; font-weight: 600; font-family: var(--tb-mono); }
+.tb-card-class { font-size: 10px; color: var(--tb-dim); text-transform: uppercase; letter-spacing: .8px; font-family: var(--tb-mono); }
+.tb-card-price { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
+.tb-card-price-val { font-size: 15px; font-weight: 500; font-family: var(--tb-mono); font-variant-numeric: tabular-nums; }
+.tb-card-price-chg { font-size: 10px; font-family: var(--tb-mono); font-weight: 600; }
+
+/* Tension gauge */
+.tb-tension { margin: 6px 0; }
+.tb-tension-bar { height: 4px; background: rgba(255,255,255,.04); border-radius: 2px; overflow: hidden; }
+.tb-tension-fill { height: 100%; border-radius: 2px; transition: width .6s ease; }
+.tb-tension-labels { display: flex; justify-content: space-between; margin-top: 3px; font-size: 10px; font-family: var(--tb-mono); }
+
+/* Components mini */
+.tb-comps { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; margin-top: 6px; font-size: 9px; font-family: var(--tb-mono); }
+.tb-comp { display: flex; justify-content: space-between; }
+.tb-comp-k { color: var(--tb-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Decision badge */
+.tb-decision-badge {
+  display: inline-block; padding: 2px 6px; border-radius: 2px; font-size: 9px;
+  font-family: var(--tb-mono); font-weight: 700; letter-spacing: .5px; margin-top: 6px;
+}
+.tb-decision-badge.BUY { background: rgba(100,240,200,.15); color: var(--tb-up); }
+.tb-decision-badge.SELL { background: rgba(255,95,99,.15); color: var(--tb-down); }
+.tb-decision-badge.HOLD { background: rgba(255,184,76,.15); color: var(--tb-warn); }
+.tb-decision-badge.WATCH { background: rgba(106,138,130,.15); color: var(--tb-dim); }
+
+/* ── Analysis panel ── */
+.tb-analysis-panel {
+  background: var(--tb-panel); border: 1px solid var(--tb-border); border-radius: 6px;
+  padding: 16px; margin-top: 16px; display: none;
+}
+.tb-analysis-panel h3 { font-size: 14px; margin: 0 0 10px; font-family: var(--tb-mono); }
+.tb-analysis-text { font-size: 12px; line-height: 1.6; white-space: pre-wrap; max-height: 350px; overflow-y: auto; color: var(--tb-text); }
+
+/* ── Recommendation card ── */
+.tb-rec {
+  background: rgba(100,240,200,.04); border: 1px solid rgba(100,240,200,.15); border-radius: 6px;
+  padding: 14px; margin-top: 12px; display: none;
+}
+.tb-rec.BUY { border-color: rgba(100,240,200,.3); }
+.tb-rec.SELL { border-color: rgba(255,95,99,.3); }
+.tb-rec.HOLD { border-color: rgba(255,184,76,.3); }
+.tb-rec.WATCH { border-color: rgba(106,138,130,.2); }
+.tb-rec-action { font-size: 22px; font-weight: 700; font-family: var(--tb-mono); }
+.tb-rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 10px; font-size: 11px; }
+.tb-rec-field label { color: var(--tb-dim); display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; font-family: var(--tb-mono); }
+
+/* ── Bottom panels ── */
+.tb-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+@media (max-width: 900px) { .tb-bottom { grid-template-columns: 1fr; } }
+
+.tb-panel-box {
+  background: var(--tb-panel); border: 1px solid var(--tb-border); border-radius: 6px; padding: 14px;
+}
+.tb-panel-title {
+  font-size: 9px; font-family: var(--tb-mono); letter-spacing: .15em; color: var(--tb-dim);
+  text-transform: uppercase; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--tb-border);
+}
+
+/* ── History table ── */
+.tb-hist-table { width: 100%; border-collapse: collapse; font-size: 10px; font-family: var(--tb-mono); }
+.tb-hist-table th { color: var(--tb-dim); font-weight: 500; text-align: left; padding: 4px 6px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.tb-hist-table td { padding: 4px 6px; border-top: 1px solid var(--tb-border); }
+
+/* ── Watchlist log ── */
+.tb-wl-entry { padding: 6px 0; border-bottom: 1px solid var(--tb-border); font-size: 10px; font-family: var(--tb-mono); }
+.tb-wl-entry:last-child { border-bottom: none; }
+.tb-wl-action { font-weight: 700; }
+.tb-wl-action.ADD { color: var(--tb-up); }
+.tb-wl-action.REMOVE { color: var(--tb-down); }
+
+/* ── Redis health ── */
+.tb-redis-strip { display: flex; gap: 6px; flex-wrap: wrap; }
+.tb-redis-key { font-size: 10px; font-family: var(--tb-mono); padding: 2px 6px; border-radius: 2px; }
+.tb-redis-key.alive { background: rgba(100,240,200,.1); color: var(--tb-accent); }
+.tb-redis-key.dead { background: rgba(255,95,99,.1); color: var(--tb-danger); }
+
+/* ── Episodes panel ── */
+.tb-episode {
+  padding: 8px; border-bottom: 1px solid var(--tb-border); font-size: 10px; font-family: var(--tb-mono);
+}
+.tb-episode:last-child { border-bottom: none; }
+.tb-episode-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.tb-episode-ticker { font-weight: 700; color: var(--tb-accent); }
+.tb-episode-status { font-size: 9px; padding: 1px 6px; border-radius: 2px; }
+.tb-episode-status.open { background: rgba(100,240,200,.12); color: var(--tb-up); }
+.tb-episode-status.closed { background: rgba(106,138,130,.12); color: var(--tb-dim); }
+.tb-episode-conf { display: flex; gap: 8px; font-size: 9px; color: var(--tb-dim); }
+
+/* ── Intelligence Health ── */
+.tb-health-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tb-health-item { padding: 8px; background: rgba(255,255,255,.02); border-radius: 4px; font-size: 10px; font-family: var(--tb-mono); }
+.tb-health-label { color: var(--tb-dim); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+.tb-health-val { font-weight: 600; }
+.tb-health-val.ok { color: var(--tb-up); }
+.tb-health-val.warn { color: var(--tb-warn); }
+.tb-health-val.err { color: var(--tb-danger); }
+
+/* ── Badge CACHED ── */
+.tb-cached-badge {
+  font-size: 8px; padding: 1px 5px; border-radius: 2px; font-family: var(--tb-mono);
+  background: rgba(255,184,76,.1); color: var(--tb-warn); letter-spacing: .5px; font-weight: 700;
+  margin-left: 4px; vertical-align: middle;
+}
+
+/* ── Pagination ── */
+.tb-pagination { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.tb-pagination .tb-btn { font-size: 9px; padding: 3px 10px; }
+
+/* ── Buttons ── */
+.tb-btn {
+  background: rgba(100,240,200,.08); color: var(--tb-accent); border: 1px solid rgba(100,240,200,.2);
+  padding: 6px 16px; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 500;
+  font-family: var(--tb-mono); transition: all .2s;
+}
+.tb-btn:hover { background: rgba(100,240,200,.15); }
+
+/* ── Portfolio section ── */
+.tb-portfolio-strip { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.tb-metrics-alert { font-family: var(--tb-mono); font-size: 10px; color: var(--tb-danger); margin: -6px 0 10px; }
+.tb-metrics-note { font-family: var(--tb-mono); font-size: 9px; color: var(--tb-dim); margin-top: 4px; }
+.tb-card-meta { font-family: var(--tb-mono); font-size: 8px; color: var(--tb-dim); margin-top: 4px; }
+.tb-v2-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 4px; }
+.tb-v2-list { list-style: none; margin: 0; padding: 0; font-family: var(--tb-mono); font-size: 10px; }
+.tb-v2-list li { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.04); display: flex; justify-content: space-between; gap: 8px; }
+.tb-v2-list .ok { color: var(--tb-up); }
+.tb-v2-list .ko { color: var(--tb-warn); }
+/* v2.2 A1 : inertie mesuree et modele organisationnel */
+.tb-in-charts { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 10px 0; }
+.tb-in-charts figure { margin: 0; }
+.tb-in-charts figcaption { font-size: 10px; font-family: var(--tb-mono); color: var(--tb-dim); margin-bottom: 4px; }
+.tb-in-charts svg { width: 100%; height: 120px; display: block; cursor: crosshair; }
+.tb-in-tip { position: absolute; pointer-events: none; background: var(--tb-bg2); border: 1px solid var(--tb-border); border-radius: 3px;
+  padding: 5px 8px; font-size: 10px; font-family: var(--tb-mono); color: var(--tb-text); min-width: 130px; z-index: 5; }
+.tb-in-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; font-size: 10px; font-family: var(--tb-mono); color: var(--tb-dim); }
+.tb-in-filters select, .tb-in-filters input, .tb-in-pin { background: var(--tb-bg2); color: var(--tb-text); border: 1px solid var(--tb-border);
+  border-radius: 3px; padding: 3px 6px; font-size: 10px; font-family: var(--tb-mono); }
+.tb-in-tablewrap { max-height: 520px; overflow: auto; }
+.tb-in-tablewrap td { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.04); vertical-align: top; }
+.tb-in-sub { font-size: 9px; color: var(--tb-dim); }
+.tb-in-warn { color: var(--tb-warn); }
+.tb-in-details { margin-top: 8px; font-size: 10px; font-family: var(--tb-mono); color: var(--tb-dim); }
+.tb-in-details summary { cursor: pointer; }
+.tb-portfolio-strip .tb-kpi { border-left: 3px solid var(--tb-accent); }
+.tb-portfolio-strip .tb-kpi.cb-active { border-left-color: var(--tb-danger); }
+.tb-positions-table { width: 100%; border-collapse: collapse; font-size: 10px; font-family: var(--tb-mono); margin-top: 8px; }
+.tb-positions-table th { color: var(--tb-dim); font-weight: 500; text-align: left; padding: 4px 6px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+.tb-positions-table td { padding: 5px 6px; border-top: 1px solid var(--tb-border); }
+.tb-positions-table .pnl-pos { color: var(--tb-up); }
+.tb-positions-table .pnl-neg { color: var(--tb-down); }
+.tb-equity-chart { height: 180px; margin-top: 10px; }
+.tb-trades-section { margin-top: 12px; max-height: 250px; overflow-y: auto; }
+.tb-btn-csv { font-size: 9px; padding: 4px 10px; text-decoration: none; display: inline-flex; align-items: center; }
+.tb-btn:disabled { opacity: .35; cursor: not-allowed; }
+/* emma.css definit une barre de jauge .sm (hauteur 4 px, debordement masque) : sans ces deux proprietes, les petits
+   boutons du tableau de bord (mark-to-market, Fermer, pagination, candidats) etaient ecrases a 4 px */
+.tb-btn.sm { padding: 3px 10px; font-size: 9px; height: auto; overflow: visible; }
+.tb-btn.danger { color: var(--tb-danger); border-color: rgba(255,95,99,.2); background: rgba(255,95,99,.08); }
+
+.tb-profile-select {
+  background: var(--tb-bg2); color: var(--tb-text); border: 1px solid var(--tb-border);
+  padding: 5px 10px; border-radius: 3px; font-size: 10px; font-family: var(--tb-mono);
+}
+
+.tb-loading { text-align: center; padding: 30px; color: var(--tb-dim); font-size: 11px; font-family: var(--tb-mono); }
+.tb-error { color: var(--tb-danger); padding: 10px; background: rgba(255,95,99,.06); border-radius: 4px; font-size: 11px; font-family: var(--tb-mono); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="tb-container">
+  <!-- Header -->
+  <div class="tb-header">
+    <h1>TRADE-BOT</h1>
+    <span class="tb-ghost-badge">MODE FANTOME</span>
+    <span class="tb-status-pill" id="tb-status">chargement...</span>
+    <div style="flex:1"></div>
+    <!-- Profil des deux carnets (addendum 105) : un seul controle, bascule journalisee ; l'analyse manuelle du LLM le suit -->
+    <select class="tb-profile-select" id="risk-profile" title="Profil de capacite des carnets v1 et v2 (bascule journalisee)">
+      <option value="prudent">Prudent</option>
+      <option value="equilibre" selected>Equilibre</option>
+      <option value="offensif:haussiere">Offensif, vague haussiere</option>
+    </select>
+    <button class="tb-btn" id="btn-scan" onclick="doScan()">Scanner</button>
+    <div class="tb-export-group" style="display:flex;gap:4px;margin-left:8px;">
+      <a href="/tradebot/api/export/decisions.csv" class="tb-btn tb-btn-csv" title="Export CSV decisions">CSV Decisions</a>
+      <a href="/tradebot/api/export/audit.csv" class="tb-btn tb-btn-csv" title="Export CSV audit trail">CSV Audit</a>
+    </div>
+  </div>
+
+  <!-- KPI strip -->
+  <div class="tb-kpi-strip">
+    <div class="tb-kpi">
+      <div class="tb-kpi-label">Stress global</div>
+      <div class="tb-kpi-value" id="kpi-stress">--</div>
+      <div class="tb-kpi-sub" id="kpi-stress-sub"></div>
+    </div>
+    <div class="tb-kpi">
+      <div class="tb-kpi-label">Actifs suivis</div>
+      <div class="tb-kpi-value" id="kpi-assets">--</div>
+      <div class="tb-kpi-sub" id="kpi-triggered"></div>
+    </div>
+    <div class="tb-kpi">
+      <div class="tb-kpi-label">Budget LLM</div>
+      <div class="tb-kpi-value" id="kpi-llm">--</div>
+      <div class="tb-kpi-sub" id="kpi-llm-sub">appels restants aujourd'hui</div>
+    </div>
+    <div class="tb-kpi">
+      <div class="tb-kpi-label">Redis</div>
+      <div class="tb-kpi-value" id="kpi-redis">--</div>
+      <div class="tb-kpi-sub" id="kpi-redis-sub">cles actives</div>
+    </div>
+    <div class="tb-kpi">
+      <div class="tb-kpi-label">Dernier scan</div>
+      <div class="tb-kpi-value" id="kpi-scan-time" style="font-size:14px">--</div>
+      <div class="tb-kpi-sub" id="kpi-scan-sub"></div>
+    </div>
+    <div class="tb-kpi">
+      <div class="tb-kpi-label">Auto-refresh</div>
+      <div class="tb-kpi-value" id="auto-refresh-ts" style="font-size:11px">--</div>
+      <div class="tb-kpi-sub">30s cycle</div>
+    </div>
+  </div>
+
+  <!-- Portfolio Phase E -->
+  <div class="tb-panel-box" id="portfolio-section" style="margin-bottom:16px">
+    <div class="tb-panel-title">Portefeuille virtuel (GHOST MODE)</div>
+    <div class="tb-metrics-note" id="pf-costs"></div>
+    <div class="tb-metrics-note tb-in-warn" id="pf-marks" hidden></div>
+    <div class="tb-portfolio-strip">
+      <div class="tb-kpi" id="pf-total-kpi">
+        <div class="tb-kpi-label">Valeur totale</div>
+        <div class="tb-kpi-value" id="pf-total">--</div>
+        <div class="tb-kpi-sub" id="pf-return">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Cash disponible</div>
+        <div class="tb-kpi-value" id="pf-cash">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Positions ouvertes</div>
+        <div class="tb-kpi-value" id="pf-positions-count">0</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Drawdown</div>
+        <div class="tb-kpi-value" id="pf-drawdown">0%</div>
+        <div class="tb-kpi-sub" id="pf-cb-status"></div>
+      </div>
+    </div>
+    <!-- Positions ouvertes -->
+    <div id="pf-positions-container"></div>
+    <!-- Equity curve -->
+    <div class="tb-equity-chart">
+      <canvas id="equity-chart"></canvas>
+    </div>
+    <!-- Trades clos recents -->
+    <div class="tb-trades-section" id="pf-trades-container">
+      <div class="tb-panel-title" style="margin-top:8px">Trades clos (recents)</div>
+      <div class="tb-loading">--</div>
+    </div>
+    <div style="margin-top:8px">
+      <button class="tb-btn sm" onclick="triggerMarkToMarket()">Forcer mark-to-market</button>
+    </div>
+  </div>
+
+  <!-- Mesure (arbitrage 2026-10-01) : paris, abstentions, part LLM -->
+  <div class="tb-panel-box" id="metrics-section" style="margin-bottom:16px">
+    <div class="tb-panel-title">Mesure &middot; <span id="mx-engine">--</span></div>
+    <div class="tb-metrics-alert" id="mx-alert" hidden></div>
+    <div class="tb-portfolio-strip">
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Part LLM (14 j)</div>
+        <div class="tb-kpi-value" id="mx-llm">--</div>
+        <div class="tb-kpi-sub" id="mx-llm-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Trades clos</div>
+        <div class="tb-kpi-value" id="mx-trades">--</div>
+        <div class="tb-kpi-sub" id="mx-trades-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Esperance / PF</div>
+        <div class="tb-kpi-value" id="mx-exp">--</div>
+        <div class="tb-kpi-sub" id="mx-exp-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Drawdown max / Sharpe</div>
+        <div class="tb-kpi-value" id="mx-dd">--</div>
+        <div class="tb-kpi-sub" id="mx-dd-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Paris BUY/SELL</div>
+        <div class="tb-kpi-value" id="mx-calls">--</div>
+        <div class="tb-kpi-sub" id="mx-calls-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Abstentions HOLD</div>
+        <div class="tb-kpi-value" id="mx-abst">--</div>
+        <div class="tb-kpi-sub" id="mx-abst-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Prix / evaluation</div>
+        <div class="tb-kpi-value" id="mx-priced">--</div>
+        <div class="tb-kpi-sub" id="mx-priced-sub">--</div>
+      </div>
+    </div>
+    <div class="tb-metrics-note" id="mx-note"></div>
+  </div>
+
+  <!-- Moteur v2 (PR 2) : periode fantome et criteres de bascule -->
+  <div class="tb-panel-box" id="v2-section" style="margin-bottom:16px">
+    <div class="tb-panel-title">Moteur v2 &middot; <span id="v2-mode">--</span></div>
+    <div class="tb-portfolio-strip">
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Periode fantome</div>
+        <div class="tb-kpi-value" id="v2-days">--</div>
+        <div class="tb-kpi-sub" id="v2-days-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Part LLM (v2)</div>
+        <div class="tb-kpi-value" id="v2-llm">--</div>
+        <div class="tb-kpi-sub" id="v2-llm-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Decisions v2</div>
+        <div class="tb-kpi-value" id="v2-dec">--</div>
+        <div class="tb-kpi-sub" id="v2-dec-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Portefeuille v2</div>
+        <div class="tb-kpi-value" id="v2-pf">--</div>
+        <div class="tb-kpi-sub" id="v2-pf-sub">--</div>
+      </div>
+      <div class="tb-kpi">
+        <div class="tb-kpi-label">Strates (scan)</div>
+        <div class="tb-kpi-value" id="v2-strata">--</div>
+        <div class="tb-kpi-sub">A nette &middot; B conflit &middot; C faible</div>
+      </div>
+      <div class="tb-kpi" title="v2.2 : l'appreciation directionnelle d'OMEGA pese 25 % de la conviction (sans veto). Absente, perimee ou muette sur l'actif, la conviction se calcule sur les tables seules et l'evaluation est marquee degradee.">
+        <div class="tb-kpi-label">OMEGA dans la conviction</div>
+        <div class="tb-kpi-value" id="v2-omega">--</div>
+        <div class="tb-kpi-sub" id="v2-omega-sub">--</div>
+      </div>
+      <div class="tb-kpi" title="Lectures brutes archivees a chaque scan : elles servent a juger, sur ce qui s'est passe ensuite, les appreciations du moteur d'intelligence et celles du moteur analytique v2">
+        <div class="tb-kpi-label">Archive des lectures</div>
+        <div class="tb-kpi-value" id="v2-archive">--</div>
+        <div class="tb-kpi-sub" id="v2-archive-sub">--</div>
+      </div>
+    </div>
+    <div class="tb-v2-grid">
+      <div>
+        <div class="tb-metrics-note" style="margin-bottom:4px">Criteres de bascule (fixes a l'avance)</div>
+        <ul class="tb-v2-list" id="v2-criteria"></ul>
+      </div>
+      <div>
+        <div class="tb-metrics-note" style="margin-bottom:4px">Convictions les plus nettes (lissees au rythme de l'actif ; &Omega; = OMEGA)</div>
+        <ul class="tb-v2-list" id="v2-top"></ul>
+      </div>
+      <div>
+        <div class="tb-metrics-note" style="margin-bottom:4px" title="Protocole fixe le 14 octobre 2026 avant tout resultat : par couche OMEGA, au moins 60 appreciations notees a l'horizon de l'actif, reussite significativement superieure a 50 % (p &lt; 0,05) et meilleure que celle des tables du v2 sur les memes appreciations">Bulletin d'OMEGA (critere fixe a l'avance)</div>
+        <ul class="tb-v2-list" id="v2-bulletin"></ul>
+      </div>
+      <div>
+        <div class="tb-metrics-note" style="margin-bottom:4px">Angles morts (moins de 2 couches renseignees)</div>
+        <ul class="tb-v2-list" id="v2-blind"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- v2.2 A1 : inertie mesuree et modele organisationnel (Mintzberg), observation seule -->
+  <div class="tb-panel-box" id="inertia-section" style="margin-bottom:16px">
+    <div class="tb-panel-title">Inertie et organisation &middot; <span id="in-status">--</span></div>
+    <div class="tb-portfolio-strip">
+      <div class="tb-kpi" title="Asymetrie d'avance-retard entre les secteurs et le marche sur 104 semaines : descendant, le systeme mene les groupes (H1) ; ascendant, les groupes menent le systeme (fin de cycle schumpeterien ou rupture, H2)">
+        <div class="tb-kpi-label">Sens des flux</div>
+        <div class="tb-kpi-value" id="in-flow">--</div>
+        <div class="tb-kpi-sub" id="in-flow-sub">--</div>
+      </div>
+      <div class="tb-kpi" title="R2 moyen des secteurs sur le marche : part des mouvements que le systeme impose aux groupes">
+        <div class="tb-kpi-label">Part commune</div>
+        <div class="tb-kpi-value" id="in-common">--</div>
+        <div class="tb-kpi-sub" id="in-common-sub">--</div>
+      </div>
+      <div class="tb-kpi" title="Couche d'inertie mesuree sur la serie de l'actif (horizon de persistance significatif depuis 2025), sinon declaree, ou epinglee a la main">
+        <div class="tb-kpi-label">Couches mesurees</div>
+        <div class="tb-kpi-value" id="in-sources">--</div>
+        <div class="tb-kpi-sub" id="in-sources-sub">--</div>
+      </div>
+      <div class="tb-kpi" title="Actifs dont la vitesse change : volatilite, Facteur Z du secteur, flambee de presse, appreciation OMEGA">
+        <div class="tb-kpi-label">Accelerations</div>
+        <div class="tb-kpi-value" id="in-accel">--</div>
+        <div class="tb-kpi-sub" id="in-accel-sub">--</div>
+      </div>
+      <div class="tb-kpi" title="Ajustement a l'environnement en chute : R2 des 63 dernieres seances inferieur d'au moins 0,25 a celui de la base">
+        <div class="tb-kpi-label">Decouplages</div>
+        <div class="tb-kpi-value" id="in-decoupled">--</div>
+        <div class="tb-kpi-sub">ajustement en chute</div>
+      </div>
+      <div class="tb-kpi" title="Coherence interne : accord des familles de l'organisation sur chaque actif (0 elles s'annulent, 1 meme sens)">
+        <div class="tb-kpi-label">Coherence mediane</div>
+        <div class="tb-kpi-value" id="in-coherence">--</div>
+        <div class="tb-kpi-sub" id="in-system">--</div>
+      </div>
+    </div>
+    <div class="tb-metrics-note">Observation seule (v2.2, etape A1) : le moteur v2 decide encore sur la couche declaree. Ces mesures servent de base d'etude et a valider la couche de chaque actif avant l'etape A2.</div>
+    <div class="tb-in-charts">
+      <figure>
+        <figcaption>Asymetrie d'avance-retard depuis 1999 (au-dessus de 0 : les groupes menent le systeme ; episodes d'inversion grises)</figcaption>
+        <svg id="in-chart-asym" role="img" aria-label="Asymetrie d'avance-retard entre les secteurs et le marche, par semaine"></svg>
+      </figure>
+      <figure>
+        <figcaption>Part commune (R2 moyen des secteurs sur le marche)</figcaption>
+        <svg id="in-chart-common" role="img" aria-label="Part commune des mouvements des secteurs, par semaine"></svg>
+      </figure>
+      <div id="in-tip" class="tb-in-tip" hidden></div>
+    </div>
+    <div class="tb-metrics-note" id="in-flow-note"></div>
+    <div class="tb-in-filters">
+      <label for="in-filter">Afficher</label>
+      <select id="in-filter">
+        <option value="all">tous les actifs</option>
+        <option value="accel">acceleres</option>
+        <option value="decoupled">decouples</option>
+        <option value="diverge">couche mesuree differente de la declaree</option>
+        <option value="measured">couche mesuree</option>
+        <option value="declared">couche declaree</option>
+        <option value="pin">couche epinglee</option>
+      </select>
+      <input id="in-query" type="search" placeholder="actif, secteur" aria-label="Filtrer les actifs">
+      <span id="in-count"></span>
+    </div>
+    <div class="tb-in-tablewrap">
+      <table class="tb-positions-table">
+        <thead><tr><th>Actif</th><th>Declaree</th><th>Mesuree</th><th>Retenue</th><th>Effective</th><th>Niveau dominant</th><th>Ajustement R2</th><th>Coherence</th><th>Epingler</th></tr></thead>
+        <tbody id="in-tbody"></tbody>
+      </table>
+    </div>
+    <details class="tb-in-details"><summary>Les familles de l'organisation (Mintzberg)</summary><ul class="tb-v2-list" id="in-families"></ul></details>
+    <details class="tb-in-details"><summary>Journal des epinglages</summary><ul class="tb-v2-list" id="in-pinlog"></ul></details>
+  </div>
+
+  <!-- Profils de capacite des deux carnets (addendum 105) : bascule par l'administrateur, journalisee -->
+  <div class="tb-panel-box" id="profile-section" style="margin-bottom:16px">
+    <div class="tb-panel-title">Profil des carnets &middot; <span id="pf-status">--</span></div>
+    <div class="tb-portfolio-strip">
+      <div class="tb-kpi" title="Profil de capacite en vigueur pour les deux carnets (v1 et v2)">
+        <div class="tb-kpi-label">En vigueur</div>
+        <div class="tb-kpi-value" id="pf-current">--</div>
+        <div class="tb-kpi-sub" id="pf-since">--</div>
+      </div>
+      <div class="tb-kpi" title="Nombre de positions et part du capital investie du profil en vigueur">
+        <div class="tb-kpi-label">Capacite</div>
+        <div class="tb-kpi-value" id="pf-capacity">--</div>
+        <div class="tb-kpi-sub" id="pf-capacity-sub">--</div>
+      </div>
+      <div class="tb-kpi" title="Vague du detecteur (S&amp;P 500 et ACWI, moyenne de 200 seances) : observation seule, aucune bascule n'en depend">
+        <div class="tb-kpi-label">Vague (observation)</div>
+        <div class="tb-kpi-value" id="pf-wave">--</div>
+        <div class="tb-kpi-sub" id="pf-wave-sub">--</div>
+      </div>
+    </div>
+    <p class="tb-in-sub" style="margin-top:8px">Bascule : menu de l'en-tete. La capacite offensive ne sert qu'aux paris
+      dans le sens de la vague et exploitables (cours du bon cote de sa SMA20, ratio S/R suffisant) ; les autres gardent
+      l'equilibre. L'analyse manuelle du LLM prend le profil en vigueur.</p>
+  </div>
+
+  <!-- F-1 : recherches de l'Investo-Meter, 7 jours de quarantaine puis candidates a valider (arbitrage du 15/10/2026) -->
+  <div class="tb-panel-box" id="registry-section" style="margin-bottom:16px">
+    <div class="tb-panel-title">Candidats du registre &middot; <span id="rg-status">--</span></div>
+    <div class="tb-portfolio-strip">
+      <div class="tb-kpi" title="Recherches sorties de quarantaine, avec un prix et une classification : elles n'entrent dans le Trade-Bot que validees">
+        <div class="tb-kpi-label">Eligibles</div>
+        <div class="tb-kpi-value" id="rg-eligible">--</div>
+        <div class="tb-kpi-sub">a valider ou ecarter</div>
+      </div>
+      <div class="tb-kpi" title="Recherches sorties de quarantaine auxquelles il manque un prix ou une classification">
+        <div class="tb-kpi-label">Incompletes</div>
+        <div class="tb-kpi-value" id="rg-incomplete">--</div>
+        <div class="tb-kpi-sub">prix ou classification</div>
+      </div>
+      <div class="tb-kpi" title="Recherches inscrites depuis moins de 7 jours : invisibles du Trade-Bot">
+        <div class="tb-kpi-label">En quarantaine</div>
+        <div class="tb-kpi-value" id="rg-quarantine">--</div>
+        <div class="tb-kpi-sub" id="rg-quarantine-sub">--</div>
+      </div>
+      <div class="tb-kpi" title="Recherches ecartees : toujours suivies par l'Investo-Meter, plus proposees au Trade-Bot">
+        <div class="tb-kpi-label">Ecartees</div>
+        <div class="tb-kpi-value" id="rg-rejected">--</div>
+        <div class="tb-kpi-sub">suivies par l'Investo-Meter</div>
+      </div>
+    </div>
+    <div class="tb-metrics-note">Un ticker ajoute depuis la recherche de l'Investo-Meter passe 7 jours en quarantaine, invisible du Trade-Bot. Il devient candidat s'il a un prix et une classification (secteur, classe, couche). Il n'entre dans l'univers du bot que valide ici ; une decouverte du bot qui le propose avec sa propre chaine causale le reprend aussi a son compte.</div>
+    <div class="tb-in-tablewrap">
+      <table class="tb-positions-table">
+        <thead><tr><th>Ticker</th><th>Demandes</th><th>Inscrit le</th><th>Prix</th><th>Secteur &middot; classe</th><th>Couche</th><th>Exposition</th><th>Decision</th></tr></thead>
+        <tbody id="rg-tbody"></tbody>
+      </table>
+    </div>
+    <details class="tb-in-details"><summary>Incompletes (<span id="rg-incomplete-n">0</span>)</summary><ul class="tb-v2-list" id="rg-incomplete-list"></ul></details>
+    <details class="tb-in-details"><summary>En quarantaine (<span id="rg-quarantine-n">0</span>)</summary><ul class="tb-v2-list" id="rg-quarantine-list"></ul></details>
+    <details class="tb-in-details"><summary>Inscriptions manuelles sans classification manuelle, a revoir (<span id="rg-manual-n">0</span>)</summary><ul class="tb-v2-list" id="rg-manual-list"></ul></details>
+  </div>
+
+  <!-- Asset layers -->
+  <div id="layers-container">
+    <div class="tb-loading">Chargement des signaux...</div>
+  </div>
+
+  <!-- Analysis panel (hidden) -->
+  <div class="tb-analysis-panel" id="analysis-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 id="analysis-title">Analyse</h3>
+      <div>
+        <span style="font-size:10px;color:var(--tb-dim);margin-right:8px" id="analysis-model"></span>
+        <button class="tb-btn sm" onclick="document.getElementById('analysis-panel').style.display='none';document.getElementById('rec-panel').style.display='none'">Fermer</button>
+      </div>
+    </div>
+    <div class="tb-analysis-text" id="analysis-text"></div>
+  </div>
+
+  <!-- Recommendation (hidden) -->
+  <div class="tb-rec" id="rec-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="tb-rec-action" id="rec-action">--</div>
+      <span style="font-size:9px;color:var(--tb-dim);font-family:var(--tb-mono)" id="rec-ghost">FANTOME — aucun ordre reel</span>
+    </div>
+    <div class="tb-rec-grid" id="rec-details"></div>
+  </div>
+
+  <!-- Bottom panels -->
+  <div class="tb-bottom">
+    <!-- Decision history -->
+    <div class="tb-panel-box">
+      <div class="tb-panel-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Historique decisions</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <select id="hist-filter-action" class="tb-profile-select" style="font-size:9px;padding:2px 6px" onchange="renderHistory(window._historyData||[])">
+            <option value="">Toutes actions</option>
+            <option value="BUY">BUY</option>
+            <option value="SELL">SELL</option>
+            <option value="HOLD">HOLD</option>
+            <option value="WATCH">WATCH</option>
+          </select>
+        </div>
+      </div>
+      <div id="history-content" style="max-height:320px;overflow-y:auto">
+        <div class="tb-loading">--</div>
+      </div>
+      <div class="tb-pagination" id="hist-pagination"></div>
+    </div>
+
+    <!-- Watchlist log + Redis health -->
+    <div class="tb-panel-box">
+      <div class="tb-panel-title">Journal watchlist autonome</div>
+      <div id="watchlist-content" style="max-height:200px;overflow-y:auto">
+        <div class="tb-loading">--</div>
+      </div>
+      <div class="tb-panel-title" style="margin-top:14px">Sante Redis</div>
+      <div id="redis-detail" class="tb-redis-strip"></div>
+    </div>
+  </div>
+
+  <!-- Episodes + Intelligence Health -->
+  <div class="tb-bottom" style="margin-top:14px">
+    <!-- Episodes panel -->
+    <div class="tb-panel-box">
+      <div class="tb-panel-title">Episodes en cours</div>
+      <div id="episodes-content" style="max-height:300px;overflow-y:auto">
+        <div class="tb-loading">--</div>
+      </div>
+    </div>
+
+    <!-- Intelligence Health -->
+    <div class="tb-panel-box">
+      <div class="tb-panel-title">Sante Intelligence</div>
+      <div id="health-content">
+        <div class="tb-loading">--</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/tradebot_inertia.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/tradebot_registry.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/tradebot_profile.js') }}" defer></script>
+<script>
+const API = '/tradebot/api';
+let lastScan = null;
+let currentDecisions = {};
+
+function tensionColor(v) {
+  if (v >= 80) return 'var(--tb-danger)';
+  if (v >= 55) return 'var(--tb-warn)';
+  if (v >= 35) return 'var(--tb-accent)';
+  return 'var(--tb-dim)';
+}
+function chgColor(v) { return v > 0 ? 'var(--tb-up)' : v < 0 ? 'var(--tb-down)' : 'var(--tb-dim)'; }
+function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// ── Auto-load ──────────────────────────────────────────────────
+var _autoRefreshTimer = null;
+window.addEventListener('DOMContentLoaded', function() {
+  loadAll();
+  // Auto-refresh toutes les 30s pour un dashboard de trading
+  _autoRefreshTimer = setInterval(function() {
+    loadAll();
+    var ts = document.getElementById('auto-refresh-ts');
+    if (ts) ts.textContent = 'MAJ: ' + new Date().toLocaleTimeString();
+  }, 30000);
+});
+
+async function loadAll() {
+  // Parallel: status + decisions + scan + watchlist
+  var [statusR, decisionsR, scanR] = await Promise.allSettled([
+    fetch(API + '/status').then(r => r.json()),
+    fetch(API + '/decisions').then(r => r.json()),
+    fetch(API + '/scan').then(r => r.json()),
+  ]);
+
+  // Status
+  if (statusR.status === 'fulfilled') {
+    var st = statusR.value;
+    document.getElementById('kpi-redis').textContent = st.redis_keys_alive || '--';
+    renderRedisHealth(st.redis_health || {});
+  }
+
+  // Decisions
+  if (decisionsR.status === 'fulfilled') {
+    var dec = decisionsR.value;
+    currentDecisions = dec.current_decisions || {};
+    var budget = dec.llm_budget || {};
+    document.getElementById('kpi-llm').textContent = (budget.remaining != null ? budget.remaining : '--') + '/' + (budget.max_per_day || 12);
+    document.getElementById('kpi-llm-sub').textContent = budget.used_today + ' utilises aujourd\'hui';
+    renderHistory(dec.decision_history || []);
+  }
+
+  // Scan
+  if (scanR.status === 'fulfilled') {
+    lastScan = scanR.value;
+    renderScan(lastScan);
+  } else {
+    document.getElementById('layers-container').innerHTML = '<div class="tb-error">Erreur scan: ' + (scanR.reason || 'inconnu') + '</div>';
+  }
+
+  // Watchlist log (via omega tool endpoint or direct redis)
+  loadWatchlistLog();
+
+  // Portfolio Phase E
+  loadPortfolio();
+  loadMetrics();
+  loadV2();
+
+  // Episodes + Intelligence Health
+  loadEpisodes();
+  loadIntelligenceHealth();
+}
+
+async function loadWatchlistLog() {
+  try {
+    var r = await fetch('/economic/api/tickers/watched');
+    if (r.ok) {
+      var data = await r.json();
+      var wlDiv = document.getElementById('watchlist-content');
+      if (data.tickers && data.tickers.length) {
+        wlDiv.innerHTML = '<div style="font-size:10px;color:var(--tb-dim);font-family:var(--tb-mono);margin-bottom:8px">' +
+          data.count + ' tickers actifs / ' + data.total_registered + ' enregistres</div>' +
+          data.tickers.slice(0, 15).map(function(t) {
+            return '<div class="tb-wl-entry">' +
+              '<span style="color:var(--tb-accent)">' + esc(t.ticker) + '</span> ' +
+              '<span style="color:var(--tb-dim)">' + esc(t.name || '') + '</span> ' +
+              '<span style="color:var(--tb-dim);font-size:8px">' + esc(t.status || '') + '</span>' +
+              '</div>';
+          }).join('');
+      } else {
+        wlDiv.innerHTML = '<div style="color:var(--tb-dim);font-size:10px;font-family:var(--tb-mono)">Aucun ticker enregistre</div>';
+      }
+    }
+  } catch(e) {
+    document.getElementById('watchlist-content').innerHTML = '<div style="color:var(--tb-dim);font-size:10px">--</div>';
+  }
+}
+
+// ── Scan ────────────────────────────────────────────────────────
+async function doScan() {
+  var btn = document.getElementById('btn-scan');
+  btn.disabled = true; btn.textContent = 'Scan...';
+  try {
+    var r = await fetch(API + '/scan');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    lastScan = await r.json();
+    renderScan(lastScan);
+  } catch(e) {
+    document.getElementById('layers-container').innerHTML = '<div class="tb-error">' + esc(e.message) + '</div>';
+  }
+  btn.disabled = false; btn.textContent = 'Scanner';
+}
+
+function renderScan(data) {
+  var assets = data.assets || {};
+  var keys = Object.keys(assets);
+  var triggered = keys.filter(function(k) { return assets[k].triggered; }).length;
+  var critical = keys.filter(function(k) { return assets[k].tension >= 80; }).length;
+
+  // KPIs
+  var stressEl = document.getElementById('kpi-stress');
+  stressEl.textContent = data.global_stress || 0;
+  stressEl.style.color = tensionColor(data.global_stress || 0);
+  document.getElementById('kpi-stress-sub').textContent = critical + ' critique' + (critical > 1 ? 's' : '') + ', ' + triggered + ' declenche' + (triggered > 1 ? 's' : '');
+  document.getElementById('kpi-assets').textContent = keys.length;
+  document.getElementById('kpi-triggered').textContent = triggered + ' en tension';
+  var scanTime = data.scanned_at ? data.scanned_at.slice(11, 19) : '--';
+  document.getElementById('kpi-scan-time').textContent = scanTime;
+  document.getElementById('kpi-scan-sub').textContent = data.scanned_at ? data.scanned_at.slice(0, 10) : '';
+  document.getElementById('tb-status').textContent = 'Stress: ' + (data.global_stress || 0) + ' | ' + scanTime;
+
+  // Redis health from scan
+  var rh = data.redis_health || {};
+  var alive = 0, total = 0;
+  for (var k in rh) { if (rh[k]) alive++; total++; }
+  document.getElementById('kpi-redis').textContent = alive + '/' + total;
+
+  // Group by layer
+  var layers = { fast: [], medium: [], slow: [] };
+  keys.forEach(function(id) {
+    var a = assets[id];
+    a._id = id;
+    var layer = a.layer || 'medium';
+    if (!layers[layer]) layers[layer] = [];
+    layers[layer].push(a);
+  });
+
+  // Sort by tension desc within each layer
+  Object.keys(layers).forEach(function(l) {
+    layers[l].sort(function(a, b) { return (b.tension || 0) - (a.tension || 0); });
+  });
+
+  var layerMeta = {
+    fast:   { label: 'RAPIDE', horizon: 'jours', cls: 'fast' },
+    medium: { label: 'MEDIUM', horizon: 'semaines', cls: 'medium' },
+    slow:   { label: 'LENT', horizon: 'mois', cls: 'slow' },
+  };
+
+  var html = '';
+  ['fast', 'medium', 'slow'].forEach(function(layerKey) {
+    var items = layers[layerKey];
+    if (!items || !items.length) return;
+    var meta = layerMeta[layerKey];
+
+    html += '<div class="tb-layer">';
+    html += '<div class="tb-layer-header">';
+    html += '<span class="tb-layer-tag ' + meta.cls + '">' + meta.label + '</span>';
+    html += '<span class="tb-layer-info">horizon ' + meta.horizon + ' &middot; ' + items.length + ' actifs</span>';
+    html += '</div>';
+    html += '<div class="tb-grid">';
+
+    items.forEach(function(a) {
+      var cls = a.tension >= 80 ? 'critical' : a.triggered ? 'triggered' : '';
+      var delta = a.delta >= 0 ? '+' + a.delta : '' + a.delta;
+      var deltaColor = Math.abs(a.delta) >= 20 ? 'var(--tb-warn)' : 'var(--tb-dim)';
+      var decision = currentDecisions[a._id];
+
+      // Price from scan data
+      var priceHtml = '';
+      if (a.price != null) {
+        var priceVal = typeof a.price === 'number' ? (a.price < 10 ? a.price.toFixed(3) : a.price.toFixed(2)) : a.price;
+        var chgVal = a.price_change != null ? a.price_change : 0;
+        var chgStr = chgVal >= 0 ? '+' + chgVal.toFixed(2) + '%' : chgVal.toFixed(2) + '%';
+        priceHtml = '<div class="tb-card-price">' +
+          '<span class="tb-card-price-val">' + priceVal + '</span>' +
+          '<span class="tb-card-price-chg" style="color:' + chgColor(chgVal) + '">' + chgStr + '</span>' +
+          '</div>';
+      }
+
+      html += '<div class="tb-card ' + cls + '" onclick="doAnalyze(\'' + esc(a._id) + '\')">';
+      html += '<div class="tb-card-top">';
+      html += '<div><div class="tb-card-title">' + esc(a.label) + '</div>';
+      html += '<div class="tb-card-class">' + esc(a._id) + ' &middot; ' + esc(a.asset_class || '') + '</div></div>';
+      if (decision) {
+        var act = (decision.action || 'HOLD').toUpperCase();
+        html += '<span class="tb-decision-badge ' + act + '">' + act + '</span>';
+      }
+      html += '</div>';
+
+      html += priceHtml;
+
+      // Tension gauge
+      html += '<div class="tb-tension">';
+      html += '<div class="tb-tension-bar"><div class="tb-tension-fill" style="width:' + (a.tension || 0) + '%;background:' + tensionColor(a.tension) + '"></div></div>';
+      html += '<div class="tb-tension-labels">';
+      html += '<span style="color:' + tensionColor(a.tension) + '">' + (a.tension || 0) + '</span>';
+      html += '<span style="color:' + deltaColor + '">' + delta + '</span>';
+      html += '</div></div>';
+
+      // Components
+      if (a.components) {
+        html += '<div class="tb-comps">';
+        Object.entries(a.components).forEach(function(kv) {
+          var v = kv[1] == null ? '<span style="color:var(--tb-dim)" title="donnee absente">&mdash;</span>' : esc(String(kv[1]));
+          html += '<div class="tb-comp"><span class="tb-comp-k">' + esc(kv[0].replace(/_/g, ' ')) + '</span><span>' + v + '</span></div>';
+        });
+        html += '</div>';
+      }
+      var metaParts = [];
+      if (a.coverage != null) metaParts.push('couverture ' + Math.round(a.coverage * 100) + '%');
+      if (a.z != null) metaParts.push('z ' + a.z);
+      if (a.decisions_today) metaParts.push(a.decisions_today + ' decision(s) auj.');
+      if (a.v2 && a.v2.conviction != null) metaParts.push('v2 ' + (a.v2.conviction > 0 ? '+' : '') + a.v2.conviction.toFixed(2) + ' (' + a.v2.stratum + ')');
+      if (a.blocked_by) metaParts.push({low_coverage: 'donnees insuffisantes', warmup: 'calibrage en cours',
+        no_change_since_last_decision: 'rien de neuf depuis la derniere decision', daily_cap: 'plafond journalier atteint',
+        not_tradable: 'observé, jamais négocié (taux ou volatilité)'}[a.blocked_by] || a.blocked_by);
+      if (metaParts.length) html += '<div class="tb-card-meta">' + esc(metaParts.join(' · ')) + '</div>';
+
+      html += '</div>';
+    });
+
+    html += '</div></div>';
+  });
+
+  document.getElementById('layers-container').innerHTML = html || '<div class="tb-loading">Aucun actif</div>';
+}
+
+// ── Analysis formatting ──────────────────────────────────────────
+function formatAnalysis(raw) {
+  if (!raw) return '<span style="color:var(--tb-dim)">Pas de reponse</span>';
+  // Retirer les blocs ```json ... ``` (deja affiches dans le panel recommendation)
+  var text = raw.replace(/```json[\s\S]*?```/g, '').trim();
+  // Retirer les blocs ``` restants
+  text = text.replace(/```[\s\S]*?```/g, '').trim();
+  if (!text) return '<span style="color:var(--tb-dim)">Analyse disponible dans le panel recommandation</span>';
+  // Markdown minimal : headers, bold, bullet points
+  text = esc(text);
+  // Headers ## et ###
+  text = text.replace(/^###\s+(.+)$/gm, '<h4 style="color:var(--tb-accent);margin:12px 0 4px;font-size:12px;font-family:var(--tb-mono)">$1</h4>');
+  text = text.replace(/^##\s+(.+)$/gm, '<h3 style="color:var(--tb-accent);margin:16px 0 6px;font-size:13px;font-family:var(--tb-mono)">$1</h3>');
+  // Bold **text**
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong style="color:var(--tb-text)">$1</strong>');
+  // Bullet points
+  text = text.replace(/^\*\s+(.+)$/gm, '<div style="padding-left:12px;margin:2px 0">&#8226; $1</div>');
+  text = text.replace(/^-\s+(.+)$/gm, '<div style="padding-left:12px;margin:2px 0">&#8226; $1</div>');
+  // Line breaks
+  text = text.replace(/\n\n/g, '<br><br>');
+  text = text.replace(/\n/g, '<br>');
+  return '<div style="font-size:11px;line-height:1.6;color:var(--tb-dim)">' + text + '</div>';
+}
+
+// ── Analysis ─────────────────────────────────────────────────────
+async function doAnalyze(assetId) {
+  var panel = document.getElementById('analysis-panel');
+  var recPanel = document.getElementById('rec-panel');
+  panel.style.display = 'block';
+  recPanel.style.display = 'none';
+  document.getElementById('analysis-title').textContent = 'Analyse : ' + assetId + '...';
+  document.getElementById('analysis-text').textContent = 'Convocation du LLM en cours...';
+  document.getElementById('analysis-model').textContent = '';
+
+  // Scroll to panel
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  try {
+    var r = await fetch(API + '/analyze/' + assetId, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var data = await r.json();
+
+    document.getElementById('analysis-title').textContent = 'Analyse : ' + assetId;
+    document.getElementById('analysis-model').textContent = data.model_used || '';
+
+    if (data.error) {
+      document.getElementById('analysis-text').innerHTML = '<div class="tb-error">' + esc(data.error) + '</div>';
+      return;
+    }
+
+    var rawText = data.analysis || 'Pas de reponse';
+    document.getElementById('analysis-text').innerHTML = formatAnalysis(rawText);
+
+    // Recommendation
+    if (data.recommendation) {
+      var rec = data.recommendation;
+      var act = (rec.action || 'HOLD').toUpperCase();
+      recPanel.style.display = 'block';
+      recPanel.className = 'tb-rec ' + act;
+      var recAction = document.getElementById('rec-action');
+      recAction.textContent = act;
+      recAction.style.color = act === 'BUY' ? 'var(--tb-up)' : act === 'SELL' ? 'var(--tb-down)' : act === 'HOLD' ? 'var(--tb-warn)' : 'var(--tb-dim)';
+
+      var fields = [
+        ['Confiance', ((rec.confidence || 0) * 100).toFixed(0) + '%'],
+        ['Horizon', rec.horizon || '--'],
+        ['Risque', rec.risk_level || '--'],
+        ['Alignement', ((rec.alignment_score || 0) * 100).toFixed(0) + '%'],
+        ['Stop-loss', rec.stop_loss_pct ? rec.stop_loss_pct + '%' : '--'],
+        ['Take-profit', rec.take_profit_pct ? rec.take_profit_pct + '%' : '--'],
+      ];
+      document.getElementById('rec-details').innerHTML = fields.map(function(f) {
+        return '<div class="tb-rec-field"><label>' + f[0] + '</label><span>' + f[1] + '</span></div>';
+      }).join('');
+
+      if (rec.filter_reason) {
+        document.getElementById('rec-details').innerHTML +=
+          '<div class="tb-rec-field" style="grid-column:1/-1"><label>Filtre</label><span style="color:var(--tb-warn)">' + esc(rec.filter_reason) + '</span></div>';
+      }
+    }
+  } catch(e) {
+    document.getElementById('analysis-text').innerHTML = '<div class="tb-error">' + esc(e.message) + '</div>';
+  }
+}
+
+// ── History (avec pagination + filtre + badge CACHED) ────────────
+var _histPage = 0;
+var _histPageSize = 20;
+window._historyData = [];
+
+function renderHistory(history) {
+  window._historyData = history;
+  var div = document.getElementById('history-content');
+  var pagDiv = document.getElementById('hist-pagination');
+
+  // Filtre par action
+  var filterAction = (document.getElementById('hist-filter-action') || {}).value || '';
+  var filtered = filterAction ? history.filter(function(h) {
+    return (h.action || '').toUpperCase() === filterAction;
+  }) : history;
+
+  if (!filtered.length) {
+    div.innerHTML = '<div style="color:var(--tb-dim);font-size:10px;font-family:var(--tb-mono);padding:8px 0">Aucune decision enregistree</div>';
+    if (pagDiv) pagDiv.innerHTML = '';
+    return;
+  }
+
+  // Pagination
+  var totalPages = Math.ceil(filtered.length / _histPageSize);
+  if (_histPage >= totalPages) _histPage = totalPages - 1;
+  if (_histPage < 0) _histPage = 0;
+  var start = _histPage * _histPageSize;
+  var page = filtered.slice(start, start + _histPageSize);
+
+  var html = '<table class="tb-hist-table"><thead><tr><th>Date</th><th>Actif</th><th>Action</th><th>Confiance</th><th>Tension</th><th>Source</th></tr></thead><tbody>';
+  page.forEach(function(h) {
+    var act = (h.action || 'HOLD').toUpperCase();
+    var actColor = act === 'BUY' ? 'var(--tb-up)' : act === 'SELL' ? 'var(--tb-down)' : act === 'HOLD' ? 'var(--tb-warn)' : 'var(--tb-dim)';
+    var date = h.timestamp || h.created_at || '';
+    if (date.length > 16) date = date.slice(5, 16);
+    var isCached = h.decision_path === 'cached' || h.from_cache;
+    var cachedBadge = isCached ? '<span class="tb-cached-badge">CACHE</span>' : '';
+    var source = esc(h.decision_path || h.risk_profile || '');
+    html += '<tr>';
+    html += '<td style="color:var(--tb-dim)">' + esc(date) + '</td>';
+    html += '<td>' + esc(h.asset_id || '') + '</td>';
+    html += '<td style="color:' + actColor + ';font-weight:600">' + act + cachedBadge + '</td>';
+    html += '<td>' + (h.confidence != null ? (h.confidence * 100).toFixed(0) + '%' : '--') + '</td>';
+    html += '<td>' + (h.tension != null ? h.tension : '--') + '</td>';
+    html += '<td style="color:var(--tb-dim)">' + source + '</td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  div.innerHTML = html;
+
+  // Pagination controls
+  if (pagDiv && totalPages > 1) {
+    pagDiv.innerHTML =
+      '<button class="tb-btn sm" onclick="_histPage=0;renderHistory(window._historyData)" ' + (_histPage === 0 ? 'disabled' : '') + '>&laquo;</button>' +
+      '<button class="tb-btn sm" onclick="_histPage--;renderHistory(window._historyData)" ' + (_histPage === 0 ? 'disabled' : '') + '>&lsaquo;</button>' +
+      '<span style="font-size:10px;font-family:var(--tb-mono);color:var(--tb-dim);padding:0 6px">' + (_histPage + 1) + '/' + totalPages + '</span>' +
+      '<button class="tb-btn sm" onclick="_histPage++;renderHistory(window._historyData)" ' + (_histPage >= totalPages - 1 ? 'disabled' : '') + '>&rsaquo;</button>' +
+      '<button class="tb-btn sm" onclick="_histPage=' + (totalPages - 1) + ';renderHistory(window._historyData)" ' + (_histPage >= totalPages - 1 ? 'disabled' : '') + '>&raquo;</button>';
+  } else if (pagDiv) {
+    pagDiv.innerHTML = '';
+  }
+}
+
+// ── Episodes ────────────────────────────────────────────────────
+async function loadEpisodes() {
+  try {
+    var r = await fetch(API + '/episodes');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var data = await r.json();
+    var episodes = data.episodes || [];
+    var div = document.getElementById('episodes-content');
+
+    if (!episodes.length) {
+      div.innerHTML = '<div style="color:var(--tb-dim);font-size:10px;font-family:var(--tb-mono);padding:8px 0">Aucun episode</div>';
+      return;
+    }
+
+    var html = '<div style="font-size:9px;color:var(--tb-dim);font-family:var(--tb-mono);margin-bottom:6px">' +
+      (data.summary ? data.summary.open + ' ouverts / ' + data.summary.total + ' total' : episodes.length + ' episodes') + '</div>';
+
+    episodes.slice(0, 15).forEach(function(ep) {
+      var isOpen = ep.status === 'open' || !ep.closed_at;
+      var confPct = ep.confidence != null ? (ep.confidence * 100).toFixed(0) + '%' : '--';
+      var confTrend = ep.confidence_trend || '';
+      var trendIcon = confTrend === 'rising' ? '&#x25B2;' : confTrend === 'falling' ? '&#x25BC;' : '&#x25CF;';
+      var trendColor = confTrend === 'rising' ? 'var(--tb-up)' : confTrend === 'falling' ? 'var(--tb-down)' : 'var(--tb-dim)';
+
+      html += '<div class="tb-episode">';
+      html += '<div class="tb-episode-header">';
+      html += '<span class="tb-episode-ticker">' + esc(ep.ticker || ep.asset_id || '') + '</span>';
+      html += '<span class="tb-episode-status ' + (isOpen ? 'open' : 'closed') + '">' + (isOpen ? 'OUVERT' : 'CLOS') + '</span>';
+      html += '</div>';
+      html += '<div class="tb-episode-conf">';
+      html += '<span>Confiance: ' + confPct + '</span>';
+      html += '<span style="color:' + trendColor + '">' + trendIcon + ' ' + esc(confTrend || 'stable') + '</span>';
+      html += '<span>Decisions: ' + (ep.decision_count || 0) + '</span>';
+      if (ep.opened_at) {
+        var ago = Math.round((Date.now() - new Date(ep.opened_at).getTime()) / 3600000);
+        html += '<span>' + (ago < 24 ? ago + 'h' : Math.round(ago / 24) + 'j') + '</span>';
+      }
+      html += '</div></div>';
+    });
+
+    div.innerHTML = html;
+  } catch(e) {
+    document.getElementById('episodes-content').innerHTML =
+      '<div style="color:var(--tb-dim);font-size:10px;font-family:var(--tb-mono)">Episodes indisponibles</div>';
+  }
+}
+
+// ── Intelligence Health ─────────────────────────────────────────
+async function loadIntelligenceHealth() {
+  try {
+    var r = await fetch(API + '/intelligence/health');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var data = await r.json();
+    var div = document.getElementById('health-content');
+    var html = '<div class="tb-health-grid">';
+
+    // LLM Budget
+    var budget = data.llm_budget || {};
+    var budgetClass = (budget.remaining || 0) > 3 ? 'ok' : (budget.remaining || 0) > 0 ? 'warn' : 'err';
+    html += '<div class="tb-health-item"><div class="tb-health-label">Budget LLM</div>';
+    html += '<div class="tb-health-val ' + budgetClass + '">' + (budget.remaining != null ? budget.remaining : '--') + '/' + (budget.max_per_day || 12) + ' restants</div></div>';
+
+    // API Quotas
+    var quotas = data.api_quotas || {};
+    if (quotas.error) {
+      html += '<div class="tb-health-item"><div class="tb-health-label">Quotas API</div><div class="tb-health-val err">' + esc(quotas.error) + '</div></div>';
+    } else {
+      var qSummary = Object.keys(quotas).length + ' APIs monitorees';
+      html += '<div class="tb-health-item"><div class="tb-health-label">Quotas API</div><div class="tb-health-val ok">' + qSummary + '</div></div>';
+    }
+
+    // Cache Health
+    var cache = data.cache_health || {};
+    if (cache.error) {
+      html += '<div class="tb-health-item"><div class="tb-health-label">Cache</div><div class="tb-health-val err">' + esc(cache.error) + '</div></div>';
+    } else {
+      var healthPct = cache.health_pct || 0;
+      var cClass = healthPct >= 80 ? 'ok' : healthPct >= 50 ? 'warn' : 'err';
+      html += '<div class="tb-health-item"><div class="tb-health-label">Cache Redis</div>';
+      html += '<div class="tb-health-val ' + cClass + '">' + healthPct + '% (' + (cache.present || 0) + '/' + (cache.total || 0) + ')</div></div>';
+    }
+
+    // Decision Cache
+    var dcache = data.decision_cache || {};
+    html += '<div class="tb-health-item"><div class="tb-health-label">Cache decisions</div>';
+    html += '<div class="tb-health-val ok">' + (dcache.cached_count || 0) + ' en cache</div></div>';
+
+    // Calibration
+    var cal = data.calibration || {};
+    if (cal.status === 'not_yet_computed') {
+      html += '<div class="tb-health-item"><div class="tb-health-label">Calibration</div><div class="tb-health-val warn">Pas encore calcule</div></div>';
+    } else if (cal.error) {
+      html += '<div class="tb-health-item"><div class="tb-health-label">Calibration</div><div class="tb-health-val err">' + esc(cal.error) + '</div></div>';
+    } else {
+      html += '<div class="tb-health-item"><div class="tb-health-label">Calibration</div><div class="tb-health-val ok">Actif</div></div>';
+    }
+
+    // Causal Learning
+    var causal = data.causal_learning || {};
+    if (causal.error) {
+      html += '<div class="tb-health-item"><div class="tb-health-label">Apprentissage causal</div><div class="tb-health-val err">' + esc(causal.error) + '</div></div>';
+    } else {
+      html += '<div class="tb-health-item"><div class="tb-health-label">Apprentissage causal</div>';
+      html += '<div class="tb-health-val ok">' + (causal.total_chains || 0) + ' chaines</div></div>';
+    }
+
+    html += '</div>';
+    div.innerHTML = html;
+  } catch(e) {
+    document.getElementById('health-content').innerHTML =
+      '<div style="color:var(--tb-dim);font-size:10px;font-family:var(--tb-mono)">Sante indisponible</div>';
+  }
+}
+
+// ── Redis health detail ─────────────────────────────────────────
+function renderRedisHealth(health) {
+  var div = document.getElementById('redis-detail');
+  var html = '';
+  for (var name in health) {
+    var info = health[name];
+    var alive = info && info.exists;
+    var ttl = info ? info.ttl : -2;
+    var ttlStr = ttl > 0 ? Math.round(ttl / 60) + 'min' : alive ? 'persist' : 'miss';
+    html += '<span class="tb-redis-key ' + (alive ? 'alive' : 'dead') + '" title="TTL: ' + ttlStr + '">' + esc(name) + '</span>';
+  }
+  div.innerHTML = html;
+}
+
+// ── Mesure (arbitrage 2026-10-01) ──────────────────────────────
+function fmt(v, d, suffix) {
+  if (v === null || v === undefined || isNaN(v)) return 'n/d';
+  return Number(v).toLocaleString('fr-FR', {minimumFractionDigits: d, maximumFractionDigits: d}) + (suffix || '');
+}
+function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
+
+async function loadMetrics() {
+  try {
+    var r = await fetch(API + '/metrics');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var m = await r.json();
+    var t = m.trades || {}, eq = m.equity || {}, d = m.decisions || {}, d14 = m.decisions_14d || {};
+    var calls = d.directional_calls || {}, abst = d.abstentions || {};
+    var cur = m.current_engine || {};
+    setText('mx-engine', 'moteur ' + (cur.version || '?') + ' depuis le deploiement : ' +
+      ((cur.decisions || {}).decisions || 0) + ' decisions, ' + ((cur.trades || {}).closed_trades || 0) + ' trades clos');
+    var alert = document.getElementById('mx-alert');
+    if (m.llm_alert) { alert.textContent = m.llm_alert; alert.hidden = false; } else { alert.hidden = true; }
+    setText('mx-llm', fmt(d14.llm_share_pct, 0, '%'));
+    document.getElementById('mx-llm').style.color = (d14.llm_share_pct != null && d14.llm_share_pct > (m.llm_target_pct || 25)) ? 'var(--tb-danger)' : '';
+    setText('mx-llm-sub', 'cible ' + fmt(m.llm_target_pct, 0, '%') + ' · ' + (d14.decisions || 0) + ' decisions');
+    setText('mx-trades', fmt(t.win_rate_pct, 1, '%'));
+    setText('mx-trades-sub', (t.wins || 0) + ' gagnants / ' + (t.losses || 0) + ' perdants sur ' + (t.closed_trades || 0));
+    setText('mx-exp', (t.expectancy > 0 ? '+' : '') + fmt(t.expectancy, 0, ' EUR'));
+    setText('mx-exp-sub', 'PF ' + fmt(t.profit_factor, 2) + ' · total ' + fmt(t.total_pnl, 0, ' EUR'));
+    setText('mx-dd', fmt(eq.max_drawdown_pct, 2, '%'));
+    setText('mx-dd-sub', eq.sharpe == null ? 'Sharpe apres ' + (eq.sharpe_min_days || 20) + ' j (' + (eq.days_observed || 0) + ')' : 'Sharpe ' + fmt(eq.sharpe, 2));
+    setText('mx-calls', fmt(calls.hit_rate_pct, 1, '%'));
+    setText('mx-calls-sub', (calls.wins || 0) + ' justes / ' + (calls.losses || 0) + ' faux / ' + (calls.neutral || 0) + ' neutres');
+    setText('mx-abst', fmt(abst.justified_pct, 1, '%'));
+    setText('mx-abst-sub', (abst.stable || 0) + ' stables / ' + (abst.missed || 0) + ' mouvements manques');
+    setText('mx-priced', fmt(d14.priced_pct, 0, '%'));
+    setText('mx-priced-sub', 'avec prix (14 j) · ' + (d14.pending_evaluation || 0) + ' en attente');
+    setText('mx-note', 'Calcule le ' + (m.computed_at || '').replace('T', ' ').substring(0, 16) +
+      ' UTC. Un HOLD est une abstention, jamais un gain ; les metriques de trade portent sur les positions closes.');
+  } catch (e) {
+    setText('mx-note', 'Metriques indisponibles (' + e.message + ')');
+  }
+}
+
+// ── Moteur v2 (PR 2) ───────────────────────────────────────────
+function li(left, right, cls) {
+  var el = document.createElement('li');
+  var a = document.createElement('span'); a.textContent = left;
+  var b = document.createElement('span'); b.textContent = right; if (cls) b.className = cls;
+  el.append(a, b);
+  return el;
+}
+
+async function loadV2() {
+  try {
+    var r = await fetch(API + '/v2/status');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var v = await r.json();
+    var dec = v.decisions || {}, pf = v.portfolio || {}, st = v.strata || {};
+    setText('v2-mode', v.engine === 'v2' ? 'en service sur le portefeuille' : 'mode fantome (carnet separe, sans effet sur le portefeuille)');
+    setText('v2-days', (v.trading_days || 0) + ' j');
+    setText('v2-days-sub', v.ready_to_switch ? 'criteres remplis : bascule possible' : (v.shadow_since ? 'depuis le ' + v.shadow_since.substring(0, 10) : 'aucune decision v2'));
+    setText('v2-llm', fmt(dec.llm_share_pct, 0, '%'));
+    setText('v2-llm-sub', 'cible 25% · ' + ((dec.by_path || {}).llm || 0) + ' arbitrages');
+    var ba = dec.by_action || {};
+    setText('v2-dec', String(dec.decisions || 0));
+    setText('v2-dec-sub', (ba.BUY || 0) + ' BUY · ' + (ba.SELL || 0) + ' SELL · ' + (ba.HOLD || 0) + ' HOLD · ' + (ba.WATCH || 0) + ' WATCH');
+    var total = pf.total_value || 100000;
+    setText('v2-pf', total.toLocaleString('fr-FR', {maximumFractionDigits: 0}) + ' EUR');
+    setText('v2-pf-sub', ((total - 100000) / 1000).toFixed(2) + '% · ' + (v.positions || []).length + ' position(s)');
+    setText('v2-strata', (st.A || 0) + ' / ' + (st.B || 0) + ' / ' + (st.C || 0));
+    var ar = v.archive || {};
+    setText('v2-archive', String(ar.observations || 0));
+    setText('v2-archive-sub', ar.since ? 'scans depuis le ' + ar.since.substring(0, 10) : 'aucun scan archive');
+    var crit = document.getElementById('v2-criteria');
+    crit.replaceChildren(...(v.criteria || []).map(function(c) {
+      return li(c.label, (c.ok ? 'OK ' : '… ') + (c.value == null ? 'n/d' : c.value), c.ok ? 'ok' : 'ko');
+    }));
+    var os = v.omega_states || {}, counted = (os.directed || 0) + (os.neutral || 0);
+    var degraded = (os.absent || 0) + (os.stale || 0) + (os.uncovered || 0);
+    setText('v2-omega', counted + ' / ' + (counted + degraded));
+    setText('v2-omega-sub', 'poids ' + Math.round((v.omega_weight || 0) * 100) + ' % · ' + (os.directed || 0) + ' avec un sens · ' + degraded + ' degrade(s)');
+    var top = document.getElementById('v2-top');
+    top.replaceChildren(...(v.top_convictions || []).slice(0, 8).map(function(t) {
+      var cv = t.conviction == null ? 'n/d' : signed(t.conviction);
+      var om = t.omega == null ? ' Ω n/d' : ' Ω ' + signed(t.omega);
+      var el = li(t.asset_id + ' · ' + (t.label || ''), cv + ' ' + t.stratum + ' ' + t.action + om, t.conviction > 0 ? 'ok' : 'ko');
+      el.title = 'instantanee ' + (t.raw == null ? 'n/d' : signed(t.raw)) + ' · tables ' + (t.tables == null ? 'n/d' : signed(t.tables))
+        + ' · OMEGA ' + (t.omega_status || 'n/d') + ' · coherence ' + fmt(t.coherence, 2) + ' · ignorance ' + fmt(t.ignorance, 2)
+        + ' · couche ' + (t.layer || 'n/d') + ', horizon ' + (t.sessions || 'n/d') + ' seance(s) · ' + (t.reason || '')
+        + ((t.degraded || []).length ? ' · degrade : ' + t.degraded.join(', ') : '');
+      return el;
+    }));
+    loadBulletin();
+    var blind = document.getElementById('v2-blind');
+    var spots = v.blind_spots || [];
+    blind.replaceChildren(...(spots.length ? spots.slice(0, 10).map(function(b) {
+      return li(b.asset_id, (b.sector || b['class'] || '') + ' · ' + b.layers_available + ' couche(s)');
+    }) : [li('Aucun', '')]));
+  } catch (e) {
+    setText('v2-mode', 'statut indisponible (' + e.message + ')');
+  }
+}
+
+function signed(x) { return (x > 0 ? '+' : '') + Number(x).toFixed(2); }
+
+async function loadBulletin() {
+  var ul = document.getElementById('v2-bulletin');
+  if (!ul) return;
+  try {
+    var r = await fetch(API + '/omega/bulletin');
+    var b = await r.json();
+    if (r.status === 404) {
+      ul.replaceChildren(li('Pas encore calcule', 'chaque dimanche, 4 h 20 UTC'));
+      return;
+    }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var labels = {fast: 'Couche rapide', medium: 'Couche moyenne', slow: 'Couche lente'};
+    var rows = ['fast', 'medium', 'slow'].map(function(k) {
+      var s = (b.layers || {})[k] || {};
+      var rate = s.rate == null ? 'n/d' : Math.round(s.rate * 100) + ' %';
+      var el = li(labels[k] + ' (' + (s.n || 0) + ')', rate + (s.p_value == null ? '' : ' p=' + fmt(s.p_value, 3)), s.verdict === 'passed' ? 'ok' : 'ko');
+      el.title = (s.verdict_label || '') + ' · tables du v2 : ' + (s.tables_rate == null ? 'n/d' : Math.round(s.tables_rate * 100) + ' %')
+        + ' sur ' + (s.tables_n || 0) + ' · en attente : ' + (s.pending || 0);
+      return el;
+    });
+    var cf = b.counterfactual || {}, d = cf.decisions || {};
+    var w = cf.bets_with_omega || {}, wo = cf.bets_without_omega || {};
+    rows.push(li('Paris avec / sans OMEGA', (w.rate == null ? 'n/d' : Math.round(w.rate * 100) + ' %') + ' / '
+      + (wo.rate == null ? 'n/d' : Math.round(wo.rate * 100) + ' %')));
+    rows.push(li('Desaccords (scan × actif)', (d.opposite_bet || 0) + ' opposes · ' + (d.bet_only_with_omega || 0) + ' / ' + (d.bet_only_without_omega || 0) + ' seuls'));
+    ul.replaceChildren(...rows);
+  } catch (e) {
+    ul.replaceChildren(li('Bulletin indisponible', e.message));
+  }
+}
+
+// ── Portfolio Phase E ──────────────────────────────────────────
+var equityChart = null;
+
+async function loadPortfolio() {
+  try {
+    var [pfR, eqR, trR] = await Promise.allSettled([
+      fetch(API + '/portfolio').then(function(r) { return r.json(); }),
+      fetch(API + '/equity-curve').then(function(r) { return r.json(); }),
+      fetch(API + '/trades?limit=20').then(function(r) { return r.json(); }),
+    ]);
+
+    // Portfolio state + positions
+    if (pfR.status === 'fulfilled') {
+      var pf = pfR.value.portfolio || {};
+      var positions = pfR.value.positions || [];
+      var initCap = pf.initial_capital || 100000;
+      var total = pf.total_value || initCap;
+      var cash = pf.cash || total;
+      var retPct = ((total - initCap) / initCap * 100);
+      if (pfR.value.cost_basis) document.getElementById('pf-costs').textContent = 'Valeurs nettes de couts : ' + pfR.value.cost_basis;
+      // A04 : positions marquees sans cours frais ; au-dela de la moitie, la valeur n'est pas portee sur la courbe
+      var ms = pfR.value.mark_status, marks = document.getElementById('pf-marks');
+      if (ms && ms.stale && ms.stale.length) {
+        marks.textContent = 'Cours perime pour ' + ms.stale.length + ' position(s) sur ' + ms.positions + ' (' + ms.stale.join(', ') +
+          ') : dernier marquage conserve' + (ms.excluded ? ', valeur du carnet non recalculee ni portee sur la courbe.' : '.');
+        marks.hidden = false;
+      } else {
+        marks.hidden = true;
+      }
+
+      document.getElementById('pf-total').textContent = total.toLocaleString('fr-FR', {maximumFractionDigits: 0}) + ' EUR';
+      document.getElementById('pf-total').style.color = retPct >= 0 ? 'var(--tb-up)' : 'var(--tb-down)';
+      document.getElementById('pf-return').textContent = (retPct >= 0 ? '+' : '') + retPct.toFixed(2) + '% depuis inception';
+      document.getElementById('pf-cash').textContent = cash.toLocaleString('fr-FR', {maximumFractionDigits: 0}) + ' EUR';
+      document.getElementById('pf-positions-count').textContent = positions.length;
+      document.getElementById('pf-drawdown').textContent = (pf.drawdown_pct || 0).toFixed(1) + '%';
+      document.getElementById('pf-drawdown').style.color = (pf.drawdown_pct || 0) > 5 ? 'var(--tb-danger)' : 'var(--tb-dim)';
+
+      if (pf.circuit_breaker) {
+        document.getElementById('pf-cb-status').innerHTML = '<span style="color:var(--tb-danger);font-weight:700">CIRCUIT BREAKER ACTIF</span>';
+        document.getElementById('pf-total-kpi').classList.add('cb-active');
+      } else {
+        document.getElementById('pf-cb-status').textContent = '';
+        document.getElementById('pf-total-kpi').classList.remove('cb-active');
+      }
+
+      renderPositions(positions);
+    }
+
+    // Equity curve
+    if (eqR.status === 'fulfilled') {
+      renderEquityCurve(eqR.value.equity_curve || []);
+    }
+
+    // Closed trades
+    if (trR.status === 'fulfilled') {
+      renderClosedTrades((trR.value.trades || []).filter(function(t) { return !t.is_open; }));
+    }
+  } catch(e) {
+    console.warn('[PORTFOLIO] load error:', e);
+  }
+}
+
+function renderPositions(positions) {
+  var div = document.getElementById('pf-positions-container');
+  if (!positions.length) {
+    div.innerHTML = '<div style="color:var(--tb-dim);font-size:10px;font-family:var(--tb-mono);padding:4px 0">Aucune position ouverte</div>';
+    return;
+  }
+  var html = '<table class="tb-positions-table"><thead><tr>';
+  html += '<th>Actif</th><th>Action</th><th>Entree</th><th>Actuel</th><th>Qty</th><th>PnL</th><th>PnL%</th><th>Layer</th><th>Duree</th>';
+  html += '</tr></thead><tbody>';
+  positions.forEach(function(p) {
+    var pnl = p.pnl_latent || 0;
+    var pnlPct = p.pnl_latent_pct || 0;
+    var cls = pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+    var mark = p.last_mark_price || p.entry_price;
+    var opened = p.opened_at || '';
+    var dur = '';
+    if (opened) {
+      var h = (Date.now() - new Date(opened).getTime()) / 3600000;
+      dur = h < 24 ? h.toFixed(0) + 'h' : (h / 24).toFixed(1) + 'j';
+    }
+    html += '<tr>';
+    html += '<td style="font-weight:600">' + esc(p.asset_id) + '</td>';
+    html += '<td style="color:' + (p.action === 'BUY' ? 'var(--tb-up)' : 'var(--tb-down)') + ';font-weight:700">' + p.action + '</td>';
+    html += '<td>' + (p.entry_price || 0).toFixed(2) + '</td>';
+    html += '<td>' + (mark || 0).toFixed(2) + (p.mark_stale ? ' <span class="tb-in-warn" title="Cours perime : dernier marquage conserve">&#9888;</span>' : '') + '</td>';
+    html += '<td>' + (p.quantity || 0).toFixed(4) + '</td>';
+    html += '<td class="' + cls + '">' + (pnl >= 0 ? '+' : '') + pnl.toFixed(2) + '</td>';
+    html += '<td class="' + cls + '">' + (pnlPct >= 0 ? '+' : '') + pnlPct.toFixed(1) + '%</td>';
+    html += '<td style="color:var(--tb-dim)">' + (p.layer || '') + '</td>';
+    html += '<td style="color:var(--tb-dim)">' + dur + '</td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  div.innerHTML = html;
+}
+
+function renderEquityCurve(points) {
+  if (!points.length) return;
+  var canvas = document.getElementById('equity-chart');
+  if (!canvas) return;
+  var ctx2d = canvas.getContext('2d');
+  if (typeof Chart === 'undefined') return;
+
+  var labels = points.map(function(p) {
+    var d = p.timestamp || '';
+    return d.length > 16 ? d.slice(5, 16) : d;
+  });
+  var values = points.map(function(p) { return p.total_value; });
+
+  if (equityChart) equityChart.destroy();
+  equityChart = new Chart(ctx2d, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: values,
+        borderColor: '#64f0c8',
+        backgroundColor: 'rgba(100,240,200,0.05)',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0,
+        borderWidth: 1.5,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          display: true,
+          ticks: { color: '#6a8a82', font: { size: 8, family: 'JetBrains Mono' }, maxTicksLimit: 8 },
+          grid: { color: 'rgba(255,255,255,0.03)' }
+        },
+        y: {
+          display: true,
+          ticks: { color: '#6a8a82', font: { size: 9, family: 'JetBrains Mono' }, callback: function(v) { return v.toLocaleString('fr-FR'); } },
+          grid: { color: 'rgba(255,255,255,0.03)' }
+        }
+      }
+    }
+  });
+}
+
+function renderClosedTrades(trades) {
+  var div = document.getElementById('pf-trades-container');
+  if (!trades.length) {
+    div.innerHTML = '<div class="tb-panel-title" style="margin-top:8px">Trades clos (recents)</div><div style="color:var(--tb-dim);font-size:10px;font-family:var(--tb-mono)">Aucun trade clos</div>';
+    return;
+  }
+  var html = '<div class="tb-panel-title" style="margin-top:8px">Trades clos (recents)</div>';
+  html += '<table class="tb-positions-table"><thead><tr>';
+  html += '<th>Actif</th><th>Action</th><th>Entree</th><th>Sortie</th><th>PnL</th><th>PnL%</th><th>Raison</th><th>Duree</th>';
+  html += '</tr></thead><tbody>';
+  trades.slice(0, 15).forEach(function(t) {
+    var pnl = t.pnl || 0;
+    var cls = pnl >= 0 ? 'pnl-pos' : 'pnl-neg';
+    var dur = '';
+    if (t.opened_at && t.closed_at) {
+      var h = (new Date(t.closed_at) - new Date(t.opened_at)) / 3600000;
+      dur = h < 24 ? h.toFixed(0) + 'h' : (h / 24).toFixed(1) + 'j';
+    }
+    html += '<tr>';
+    html += '<td style="font-weight:600">' + esc(t.asset_id) + '</td>';
+    html += '<td style="color:' + (t.action === 'BUY' ? 'var(--tb-up)' : 'var(--tb-down)') + '">' + t.action + '</td>';
+    html += '<td>' + (t.entry_price || 0).toFixed(2) + '</td>';
+    html += '<td>' + (t.exit_price || 0).toFixed(2) + '</td>';
+    html += '<td class="' + cls + '">' + (pnl >= 0 ? '+' : '') + pnl.toFixed(2) + '</td>';
+    html += '<td class="' + cls + '">' + ((t.pnl_pct || 0) >= 0 ? '+' : '') + (t.pnl_pct || 0).toFixed(1) + '%</td>';
+    html += '<td style="color:var(--tb-dim)">' + esc(t.exit_reason || '') + '</td>';
+    html += '<td style="color:var(--tb-dim)">' + dur + '</td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  div.innerHTML = html;
+}
+
+async function triggerMarkToMarket() {
+  try {
+    var r = await fetch('/tradebot/api/portfolio');
+    if (r.ok) {
+      loadPortfolio();
+    }
+  } catch(e) {
+    console.warn('Mark-to-market trigger error:', e);
+  }
+}
+</script>
+{% endblock %}

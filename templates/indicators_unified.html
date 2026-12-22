@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Indicateurs Économiques - GEOPOL{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/indicators-unified.css') }}">
+<style>
+    .indicator-card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        transition: all 0.2s ease;
+        color: #f8fafc;
+    }
+
+        .indicator-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+            border-color: #475569;
+        }
+
+    .indicator-change.up {
+        color: #10b981;
+    }
+
+    .indicator-change.down {
+        color: #ef4444;
+    }
+
+    .loading-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem;
+        color: #94a3b8;
+    }
+
+    .spinner {
+        width: 3rem;
+        height: 3rem;
+        border: 4px solid rgba(59, 130, 246, 0.3);
+        border-top: 4px solid #3b82f6;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 1rem;
+    }
+
+    @keyframes spin {
+        0% {
+            transform: rotate(0deg);
+        }
+
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+
+    .tab-btn {
+        background: transparent;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 0.5rem;
+        font-weight: 500;
+        color: #94a3b8;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+        .tab-btn:hover {
+            color: #f8fafc;
+            background: #334155;
+        }
+
+        .tab-btn.active {
+            color: #f8fafc;
+            background: #3b82f6;
+        }
+
+    .status-online {
+        color: #10b981;
+    }
+
+    .status-warning {
+        color: #f59e0b;
+    }
+
+    .status-error {
+        color: #ef4444;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="indicators-app" class="indicators-container">
+
+    <!-- Header -->
+    <header class="indicators-header">
+        <div class="header-content">
+            <div class="header-title">
+                <i class="fas fa-chart-line"></i>
+                <h1>Indicateurs Économiques</h1>
+            </div>
+            <div class="header-subtitle">
+                Données Eurostat, INSEE & Marchés Financiers
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button id="refreshBtn" class="btn btn-primary" title="Actualiser les données">
+                <i class="fas fa-sync-alt"></i>
+                <span>Actualiser</span>
+            </button>
+            <button id="exportBtn" class="btn btn-secondary" title="Exporter les données">
+                <i class="fas fa-download"></i>
+                <span>Exporter</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Navigation par onglets -->
+    <nav class="indicators-tabs">
+        <button class="tab-btn active" data-tab="france">
+            <i class="fas fa-flag"></i>
+            <span>France</span>
+        </button>
+        <button class="tab-btn" data-tab="international">
+            <i class="fas fa-globe"></i>
+            <span>International</span>
+        </button>
+        <button class="tab-btn" data-tab="markets">
+            <i class="fas fa-chart-area"></i>
+            <span>Marchés</span>
+        </button>
+        <button class="tab-btn" data-tab="settings">
+            <i class="fas fa-cog"></i>
+            <span>Paramètres</span>
+        </button>
+    </nav>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+        <div class="status-item">
+            <i class="fas fa-circle status-online" id="connectionStatusIcon"></i>
+            <span id="connectionStatus">Connecté</span>
+        </div>
+        <div class="status-item">
+            <i class="fas fa-clock"></i>
+            <span id="lastUpdate">Dernière MAJ: --</span>
+        </div>
+        <div class="status-item">
+            <i class="fas fa-database"></i>
+            <span id="dataCount">0 indicateurs</span>
+        </div>
+    </div>
+
+    <!-- Container principal (contenu dynamique) -->
+    <main id="indicators-content" class="indicators-content">
+        <!-- Le contenu sera chargé dynamiquement par JavaScript -->
+        <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Chargement des données...</p>
+        </div>
+    </main>
+
+    <!-- Alerts Container -->
+    <div id="alertsContainer" class="alerts-container"></div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Modules JavaScript -->
+<script type="module" src="{{ url_for('static', filename='js/indicators/core.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/indicators/france.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/indicators/international.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/indicators/markets.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/indicators/settings.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/indicators/app.js') }}"></script>
+{% endblock %}

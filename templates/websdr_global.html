@@ -1,0 +1,1188 @@
+{% extends "base_emma.html" %}
+{% block title %}SDR Global — EMMA Intelligence{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+/* ── Layout ──────────────────────────────────────────────── */
+.sdr-layout {
+  display: flex;
+  height: calc(100vh - 44px - 24px);
+  overflow: hidden;
+}
+.sdr-sidebar {
+  width: 360px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sdr-sidebar.collapsed { display: none; }
+.sdr-map { flex: 1; position: relative; }
+#map { width: 100%; height: 100%; }
+
+/* ── Section title ───────────────────────────────────────── */
+.sdr-section {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--accent);
+  letter-spacing: 1px;
+  padding: 4px 0 6px 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Info banner ─────────────────────────────────────────── */
+.sdr-info {
+  background: rgba(68,204,255,0.06);
+  border: 1px solid rgba(68,204,255,0.15);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 11px;
+  color: var(--dim);
+  line-height: 1.5;
+}
+
+/* ── Form ────────────────────────────────────────────────── */
+.sdr-form { display: flex; flex-direction: column; gap: 6px; }
+.sdr-form label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 2px;
+}
+.sdr-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 11px;
+  font-family: var(--mono);
+  outline: none;
+}
+.sdr-input:focus { border-color: var(--accent2); }
+.sdr-input option { background: #0a0e1a; color: var(--text); }
+.form-actions { display: flex; gap: 6px; }
+.form-actions .btn-emma { flex: 1; text-align: center; font-size: 10px; padding: 6px 4px; }
+
+/* ── Geocoding status ────────────────────────────────────── */
+.geo-status {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  display: none;
+}
+.geo-status.ok  { display:block; background:rgba(105,240,174,0.07); color:var(--safe);   border:1px solid rgba(105,240,174,0.2); }
+.geo-status.err { display:block; background:rgba(255,95,99,0.07);   color:var(--danger); border:1px solid rgba(255,95,99,0.2); }
+
+/* ── Server list ─────────────────────────────────────────── */
+.server-list { display:flex; flex-direction:column; gap:5px; }
+.server-item {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent2);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.server-item:hover { background: rgba(255,255,255,0.05); }
+.server-item.active   { border-left-color: var(--safe); }
+.server-item.inactive { border-left-color: var(--danger); }
+.server-item.custom   { border-left-color: var(--warn); }
+.srv-name {
+  font-size: 11px; font-weight: 600; color: var(--text);
+  display: flex; align-items: center; gap: 5px; margin-bottom: 3px;
+}
+.srv-meta { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-bottom: 2px; }
+.srv-meta i { width: 12px; }
+.srv-actions { display: flex; gap: 4px; margin-top: 6px; }
+.srv-actions .btn-emma { font-size: 9px; padding: 3px 8px; }
+
+/* ── Info panels (sidebar droite) ───────────────────────── */
+.stat-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.stat-row:last-child { border-bottom: none; }
+.stat-lbl { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.stat-val { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--text); }
+
+/* ── Sidebar droite rétractable ──────────────────────────── */
+.sdr-right-sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  overflow-y: auto; overflow-x: hidden;
+  padding: 10px;
+  display: flex; flex-direction: column; gap: 10px;
+  transition: width .2s, padding .2s;
+}
+.sdr-right-sidebar.collapsed { width: 0; padding: 0; overflow: hidden; }
+.sdr-right-block {
+  background: rgba(68,204,255,0.03);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+
+/* ── Toggle btns (gauche + droite) ──────────────────────── */
+.toggle-btn {
+  position: absolute; left: 10px; top: 10px; z-index: 1001;
+  background: rgba(8,11,24,0.85); border: 1px solid var(--border2);
+  color: var(--accent); padding: 7px 10px; border-radius: var(--radius);
+  font-size: 12px; cursor: pointer; backdrop-filter: blur(6px);
+}
+.toggle-btn:hover { border-color: var(--accent); }
+.toggle-btn-right {
+  position: absolute; right: 10px; top: 10px; z-index: 1001;
+  background: rgba(8,11,24,0.85); border: 1px solid var(--border2);
+  color: var(--accent); padding: 7px 10px; border-radius: var(--radius);
+  font-size: 12px; cursor: pointer; backdrop-filter: blur(6px);
+}
+.toggle-btn-right:hover { border-color: var(--accent); }
+
+/* ── Leaflet popup ───────────────────────────────────────── */
+.leaflet-popup-content-wrapper {
+  background: #111526; color: var(--text);
+  border: 1px solid var(--border2); border-radius: var(--radius);
+  padding: 0; box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+}
+.leaflet-popup-tip { background: #111526; }
+.leaflet-popup-content { margin: 0; padding: 12px 14px; }
+.pop-title {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  color: var(--accent); margin-bottom: 8px; letter-spacing: 0.5px;
+}
+.pop-info { font-size: 11px; color: var(--dim); margin-bottom: 3px; }
+.pop-actions { display: flex; gap: 4px; margin-top: 8px; }
+.pop-actions .btn-emma { font-size: 10px; padding: 4px 10px; }
+
+/* ── Toast ───────────────────────────────────────────────── */
+#sdr-toast {
+  position: fixed; bottom: 36px; left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: rgba(8,11,24,0.95); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 9px 18px;
+  font-family: var(--mono); font-size: 11px; color: var(--text);
+  z-index: 9999; opacity: 0; transition: opacity .2s, transform .2s;
+  pointer-events: none; white-space: nowrap;
+}
+#sdr-toast.show  { opacity: 1; transform: translateX(-50%) translateY(0); }
+#sdr-toast.tok   { border-color: rgba(105,240,174,0.4); color: var(--safe); }
+#sdr-toast.twarn { border-color: rgba(255,184,76,0.4);  color: var(--warn); }
+#sdr-toast.terr  { border-color: rgba(255,95,99,0.4);   color: var(--danger); }
+
+/* ── Loading overlay ─────────────────────────────────────── */
+#sdr-loading {
+  position: fixed; inset: 0;
+  background: rgba(6,9,20,0.7);
+  display: none; justify-content: center; align-items: center; z-index: 8000;
+}
+#sdr-loading.active { display: flex; }
+.sdr-spinner {
+  width: 34px; height: 34px;
+  border: 3px solid var(--border2); border-top-color: var(--accent);
+  border-radius: 50%; animation: sdr-spin .8s linear infinite;
+}
+@keyframes sdr-spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block header_actions %}
+<a href="/sdr/dashboard" class="btn-emma" style="font-size:10px;padding:3px 10px;" data-i18n="sdr.btn_dashboard">DASHBOARD</a>
+<button class="btn-emma" onclick="scanAllServers()" style="font-size:10px;padding:3px 10px;">
+  <i class="fas fa-sync-alt"></i> <span data-i18n="sdr.btn_scan">SCANNER</span>
+</button>
+{% endblock %}
+
+{% block body %}
+<div id="sdr-loading"><div class="sdr-spinner"></div></div>
+<div id="sdr-toast"></div>
+
+<div class="sdr-layout">
+
+  <!-- ── Sidebar ── -->
+  <div class="sdr-sidebar" id="sidebar">
+
+    <div class="sdr-section">
+      <i class="fas fa-radio"></i> <span data-i18n="sdr.section_waves">LE BRUIT DES ONDES</span>
+    </div>
+
+    <div class="sdr-info">
+      <i class="fas fa-info-circle"></i>
+      <span data-i18n="sdr.info_add">Ajoutez vos serveurs SDR préférés. Les coordonnées GPS sont déduites automatiquement depuis la localisation.</span>
+    </div>
+
+    <!-- Méthode expérimentale -->
+    <div class="sdr-section" style="margin-top:6px;">
+      <i class="fas fa-flask"></i> <span data-i18n="sdr.section_method">MÉTHODE EXPÉRIMENTALE</span>
+    </div>
+    <div class="sdr-info" style="font-size:10px;line-height:1.6;">
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_detection">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ DÉTECTION</span><br>
+        Analyse FFT passive des variations d'activité radio sur les fréquences civiles, militaires et d'urgence (2–30 MHz) via récepteurs KiwiSDR publics distribués. Comptage de pics spectraux au-dessus du plancher de bruit. Aucune émission.
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_ionosphere">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ VÉRITÉ TERRAIN IONOSPHÉRIQUE</span><br>
+        L'état réel de l'ionosphère est ingéré depuis trois sources hiérarchiques : <em>(1)</em> réseau DIAS/TechTIDE (NOA Athènes) — 9 ionosondes Europe, foF2 autoscalée horaire, sans émission ; <em>(2)</em> GIRO/DIDBase UML — 13 ionosondes mondiales ; <em>(3)</em> formule empirique CCIR (F10.7 solaire + latitude + heure locale) en fallback universel. La fréquence critique foF2 détermine la MUF par la relation de Martyn : MUF = foF2 × sec(θ).
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_space_weather">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ MÉTÉO SPATIALE (NOAA SWPC)</span><br>
+        Kp, flux F10.7, rayonnement X (GOES) et échelles G/S/R ingérés toutes les 15 min. État ionosphérique classifié : <span style="color:#4caf50">normal</span> / <span style="color:#ff9800">disturbed</span> (Kp ≥ 5) / <span style="color:#f44336">blackout</span> (classe X1+ ou R≥3). Un blackout annule les liaisons HF sur les trajectoires illuminées.
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_calibration">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ CALIBRATION PASSIVE (channel sounding)</span><br>
+        17 signaux de référence de position connue servent de vérité terrain. <em>Signaux horaires</em> (haute puissance, 24h/24) : WWV·WWVH (US), CHU (CA), RWM·UVB-76 (RU), BPM (CN), LOL (AR), BSF (TW), HLA (KR), YVTO (VE). <em>Balises NCDXF/IARU</em> (100 W, rotation 3 min, 14-28 MHz) : LU4AA·VK6RBP·JA2IGY·ZL6B·4X6TU·CS3B·OA4B — couverture mondiale tous continents. La distance orthodromique comparée au skip F2 produit un facteur de correction par bande, pondéré par la qualité du signal normalisée par puissance TX et par la fraîcheur temporelle (décroissance exponentielle, demi-vie 90 min — une mesure récente pèse plus qu'une ancienne). Aucune émission.
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_propagation">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ MODÈLE DE PROPAGATION (Davies/Martyn + foF2)</span><br>
+        Le skip distance F2 est calculé par la formule physique d = 2h &times; &radic;(sec&sup2;&theta; &minus; 1), où sec(&theta;) = f / foF2. La foF2 utilisée provient de la couche 1 (ionosondes réelles ou empirique). Quand la fréquence dépasse la MUF (foF2 &times; 3.5), le signal pénètre l'ionosphère — fallback vers un angle empirique. Les trajets longs sont détectés comme multi-hop (n sauts) avec un seuil par bande : 2 500 km (HF-Low, couche E/F1), 3 500 km (HF-Mid, couche F2), 4 000 km (HF-High, couche F2 haute).
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_muf">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ MUF PASSIVE (observation)</span><br>
+        La MUF est estimée par deux voies indépendantes : <em>(1)</em> observation directe — plus haute fréquence reçue avec SNR &ge; 10 dB sur les trajets station-référence ; <em>(2)</em> modèle Davies/Martyn — foF2 &times; sec(&theta;) ajustée par Kp. Le ratio observé/théorique quantifie la fiabilité du modèle et l'état de propagation en temps réel.
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_triangulation">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ TRIANGULATION (intersection skip-distance)</span><br>
+        Chaque station définit un cercle géodésique de rayon <em>skip</em> (couche F2, ~300 km altitude). L'intersection (algèbre ECEF) localise la source probable. Contrainte cross-zone si stations en zones solaires opposées. Confiance réduite si ionosphère perturbée (Kp élevé). Précision typique : &plusmn;100-300 km.
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_gps_multilateration">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ GPS POWER MULTILATERATION (Phase 5B)</span><br>
+        Quand 3+ stations KiwiSDR (GPS-disciplinées) détectent le même signal, la différence de SNR entre stations contraint la distance relative à l'émetteur. Modèle : Free Space Loss ionosphérique (FSL oblique + perte par hop F2 de 7 dB). Résolution par moindres carrés pondérés sur grille puis affinement. Si le résultat est compatible (&lt; 500 km) avec la triangulation par cercles, il la remplace. Précision typique : <span style="color:#4cff88;">&plusmn;25-80 km</span>. Marqué <span style="background:#1a6b3a;color:#4cff88;padding:1px 4px;border-radius:2px;font-size:8px;">GPS</span> dans le panel radar.
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_oracle_events">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ ÉVÉNEMENTS ORACLE</span><br>
+        Les anomalies radio détectées et les transitions ionosphériques (normal → disturbed/blackout) sont injectées dans le pipeline Oracle pour corrélation avec les événements géopolitiques. Historique consultable via le bouton <i class="fas fa-history"></i>.
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_radiation_monitors">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ RADIATION SPATIALE (Phase 5G)</span><br>
+        Flux de particules (protons + électrons) collectés toutes les 30 min depuis 9 satellites via l'API HAPI d'ESA SWE Portal 3.16.0 :
+        <em>(1)</em> <strong>NGRM</strong> (ESA) — 5 satellites : MTG-I1, MTG-S1 (GEO 0°), EDRS-C (GEO 142.5°E), Sentinel-6 MF &amp; 6B (LEO 1336 km, 66°) — capteur Bow-Tie, flux intégral électrons (feio) + différentiel protons (fpdo) ;
+        <em>(2)</em> <strong>ICARE-NG²</strong> (CNES/ONERA) — HotBird-13F &amp; 13G (GEO 13°E) — position magnétique (L, L*, B) + flux multicanaux ;
+        <em>(3)</em> <strong>GK2A/KSEM</strong> (KMA, Corée) — GEO 128.2°E Asie-Pacifique — protons &amp; électrons séparés.
+        <br><br>
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">  ▸ DISCRIMINATION D'ÉVÉNEMENTS</span><br>
+        Algorithme géométrique de ligne de visée : un événement solaire (SPE) irradie <em>simultanément</em> tous les satellites GEO (≥4/7 en anomalie). Une source localisée (test nucléaire atmosphérique, accident industriel, débris activé) n'affecte que les satellites ayant une visibilité directe sur la zone — signature géographiquement contrainte (1-3 satellites proches en longitude).
+        Critères de discrimination : <em>(a)</em> nombre de GEO en spike, <em>(b)</em> corrélation avec le flux X-ray GOES et les prévisions SEP NOAA, <em>(c)</em> profil temporel (onset impulsif &lt; 5 min → suspect). Les satellites LEO traversant la SAA (Anomalie Sud-Atlantique) sont masqués pour éviter les faux positifs.
+        <br><br>
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">  ▸ SEUILS (préliminaires, Phase 5G-4 → apprentissage statistique)</span><br>
+        Classification par canal principal (premier canal énergétique, le plus représentatif) :
+        <span style="color:#4caf50">nominal</span> (bruit cosmique) /
+        <span style="color:#ff9800">elevated</span> (enhancement mineur) /
+        <span style="color:#ff5722">spike</span> (événement significatif) /
+        <span style="color:#f44336">extreme</span> (événement majeur).
+        Seuils calibrés sur les premières observations MTG-I1 (feio_1 ≈ 2.7×10⁵ en conditions calmes). Les seuils définitifs seront remplacés par mean + 3σ après 2 semaines de baseline (Phase 5G-4).
+      </div>
+      <div style="margin-bottom:6px;" data-i18n-html="sdr.method_hp60_sep">
+        <span style="color:var(--accent);font-family:var(--mono);font-size:10px;">■ Hp60 + PRÉVISION SEP (Phase 5F)</span><br>
+        <em>Hp60</em> (GFZ Potsdam) : indice géomagnétique résolution 1h (3× plus fin que Kp/3h), parsé depuis le fichier nowcast ASCII GFZ. Prioritaire sur Kp pour la classification ionosphérique.
+        <em>SEP NOAA</em> : prévision probabiliste de protons solaires >10 MeV à J+1/J+2/J+3. Seuil ≥30 % → ionosphère perturbée ; ≥60 % → blackout polaire. Cross-validé avec les moniteurs de radiation 5G pour confirmer ou infirmer les alertes.
+      </div>
+      <div style="color:rgba(255,200,80,0.7);font-size:9px;border-top:1px solid rgba(255,255,255,0.05);padding-top:5px;" data-i18n-html="sdr.method_disclaimer">
+        ⚠ Approche expérimentale. Précision variable selon conditions ionosphériques, nombre de stations GPS disponibles et spread de puissance. Pattern &ne; causalité. Les résultats sont des indicateurs de corrélation, non des preuves.
+      </div>
+    </div>
+
+    <div class="sdr-section" style="margin-top:6px;">
+      <i class="fas fa-plus-circle"></i> <span data-i18n="sdr.section_add">AJOUTER UN SERVEUR</span>
+    </div>
+
+    <form id="serverConfigForm" class="sdr-form">
+      <div>
+        <label><i class="fas fa-tag"></i> <span data-i18n="sdr.form_name">NOM *</span></label>
+        <input type="text" class="sdr-input" id="serverName" placeholder="Ex: WebSDR Twente" data-i18n-placeholder="sdr.form_name_placeholder" required>
+      </div>
+      <div>
+        <label><i class="fas fa-link"></i> <span data-i18n="sdr.form_url">URL *</span></label>
+        <input type="url" class="sdr-input" id="serverUrl" placeholder="http://websdr.example.com" data-i18n-placeholder="sdr.form_url_placeholder" required>
+      </div>
+      <div>
+        <label><i class="fas fa-map-marker-alt"></i> <span data-i18n="sdr.form_location">LOCALISATION *</span></label>
+        <input type="text" class="sdr-input" id="serverLocation" placeholder="Ex: Twente, Netherlands" data-i18n-placeholder="sdr.form_location_placeholder" required>
+        <div class="geo-status" id="geocodingStatus"></div>
+      </div>
+      <div>
+        <label><i class="fas fa-wave-square"></i> <span data-i18n="sdr.form_freq">PLAGE DE FRÉQUENCES</span></label>
+        <input type="text" class="sdr-input" id="serverFreqRange" placeholder="Ex: 0-30 MHz" data-i18n-placeholder="sdr.form_freq_placeholder">
+      </div>
+      <div>
+        <label><i class="fas fa-broadcast-tower"></i> <span data-i18n="sdr.form_type">TYPE</span></label>
+        <select class="sdr-input" id="serverType">
+          <option value="websdr">WebSDR</option>
+          <option value="kiwisdr">KiwiSDR</option>
+          <option value="openwebrx">OpenWebRX</option>
+          <option value="other">Autre</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn-emma"><i class="fas fa-plus"></i> <span data-i18n="sdr.btn_add">AJOUTER</span></button>
+        <button type="button" class="btn-emma btn-warn" onclick="testServerConnection()">
+          <i class="fas fa-vial"></i> <span data-i18n="sdr.btn_test">TESTER</span>
+        </button>
+      </div>
+    </form>
+
+    <div class="sdr-section" style="margin-top:2px;">
+      <i class="fas fa-list"></i> <span data-i18n="sdr.section_servers">SERVEURS</span> (<span id="serverCount">0</span>)
+    </div>
+    <div class="server-list" id="serverList"></div>
+
+  </div>
+
+  <!-- ── Map ── -->
+  <div class="sdr-map">
+    <button class="toggle-btn" id="toggleSidebarBtn" onclick="toggleSidebar()">
+      <i class="fas fa-bars"></i>
+    </button>
+    <button class="toggle-btn-right" id="toggleRightBtn" onclick="toggleRightSidebar()" title="Panneau données">
+      <i class="fas fa-sliders-h"></i>
+    </button>
+    <button class="toggle-btn-right" style="top:46px;" onclick="openSdrEventsModal()" title="Historique événements SDR">
+      <i class="fas fa-history"></i>
+    </button>
+
+    <!-- Radar par Opportunité — overlay géospatial (reste sur la carte) -->
+    <div id="radarPanel" style="
+        position:absolute;top:50px;left:14px;z-index:999;
+        background:rgba(10,12,20,0.92);border:1px solid var(--accent,#00e5ff);
+        border-radius:6px;padding:10px 12px;min-width:240px;max-width:300px;
+        display:none;font-family:monospace;font-size:11px;
+        box-shadow:0 0 14px rgba(0,229,255,0.15);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="color:var(--accent,#00e5ff);font-weight:700;letter-spacing:.06em;">
+          <i class="fas fa-crosshairs"></i> <span data-i18n="sdr.radar_title">RADAR OPPORTUNISTE</span>
+        </span>
+        <span id="radarTs" style="color:var(--dim,#5a6a7a);font-size:9px">--</span>
+      </div>
+      <div id="radarList" style="max-height:220px;overflow-y:auto;"></div>
+      <div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #1e2a38;padding-top:4px;">
+        <span style="color:var(--dim,#5a6a7a);font-size:9px;" data-i18n="sdr.radar_footer">FFT */10 min · triangulation ECEF</span>
+        <button onclick="openSdrEventsModal()" style="
+          background:rgba(0,229,255,0.12);border:1px solid rgba(0,229,255,0.3);
+          color:var(--accent,#00e5ff);font-size:9px;font-family:monospace;
+          padding:2px 8px;border-radius:3px;cursor:pointer;letter-spacing:.04em;">
+          <i class="fas fa-history"></i> <span data-i18n="sdr.radar_history">HISTORIQUE</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="map"></div>
+  </div>
+
+  <!-- ── Sidebar droite — Données temps réel ── -->
+  <div class="sdr-right-sidebar" id="rightSidebar">
+
+    <!-- STATISTIQUES -->
+    <div class="sdr-section"><i class="fas fa-chart-bar"></i> <span data-i18n="sdr.section_stats">STATISTIQUES</span></div>
+    <div class="sdr-right-block">
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.stat_total">TOTAL</span>
+        <span class="stat-val" id="totalServers">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.stat_active">ACTIFS</span>
+        <span class="stat-val" style="color:var(--safe)" id="activeServers">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.stat_inactive">INACTIFS</span>
+        <span class="stat-val" style="color:var(--danger)" id="inactiveServers">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.stat_custom">PERSONNALISÉS</span>
+        <span class="stat-val" style="color:var(--warn)" id="customServers">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.stat_update">MAJ</span>
+        <span class="stat-val" id="lastUpdate" style="font-size:9px">--</span>
+      </div>
+    </div>
+
+    <!-- MÉTÉO SPATIALE -->
+    <div class="sdr-section"><i class="fas fa-sun"></i> <span data-i18n="sdr.section_space_weather">MÉTÉO SPATIALE</span></div>
+    <div class="sdr-right-block" id="swBlock">
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.sw_state">ÉTAT IONO</span>
+        <span class="stat-val" id="swState">--</span>
+      </div>
+      <div class="stat-row" title="Indice Kp — perturbation géomagnétique 3h (0-9)">
+        <span class="stat-lbl">Kp</span>
+        <span class="stat-val" id="swKp">--</span>
+      </div>
+      <div class="stat-row" title="Indice Hp60 — perturbation géomagnétique 1h (GFZ Potsdam)">
+        <span class="stat-lbl">Hp60</span>
+        <span class="stat-val" id="swHp60">--</span>
+      </div>
+      <div class="stat-row" title="Flux solaire F10.7 cm (sfu) — ROSIE si disponible, sinon NOAA">
+        <span class="stat-lbl">F10.7</span>
+        <span class="stat-val" id="swF107">--</span>
+        <span class="stat-val" id="swF107Src" style="font-size:7px;color:var(--dim);margin-left:2px"></span>
+      </div>
+      <div class="stat-row" title="Classe éruption X-ray GOES">
+        <span class="stat-lbl">X-RAY</span>
+        <span class="stat-val" id="swXray">--</span>
+      </div>
+      <div class="stat-row" title="Probabilité protons >10 MeV J+1 (NOAA SEP)">
+        <span class="stat-lbl">SEP 10MeV</span>
+        <span class="stat-val" id="swSep">--</span>
+      </div>
+      <div class="stat-row" title="Stations ionosondes actives (EIS/GIRO)">
+        <span class="stat-lbl">IONOSONDES</span>
+        <span class="stat-val" id="swIono">--</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.stat_update">MAJ</span>
+        <span class="stat-val" id="swAge" style="font-size:9px">--</span>
+      </div>
+    </div>
+
+    <!-- CALIBRATION HF -->
+    <div class="sdr-section"><i class="fas fa-satellite-dish"></i> <span data-i18n="sdr.section_calibration">CALIBRATION HF</span></div>
+    <div class="sdr-right-block" id="calBlock">
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.cal_status">ÉTAT</span>
+        <span class="stat-val" id="calStatus">--</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-lbl" data-i18n="sdr.cal_stations">STATIONS</span>
+        <span class="stat-val" id="calStations">--</span>
+      </div>
+      <div class="stat-row" title="Nombre d'émetteurs de référence détectés (sur 17)">
+        <span class="stat-lbl" data-i18n="sdr.cal_refs">ÉMETTEURS</span>
+        <span class="stat-val" id="calRefs">--</span>
+      </div>
+      <div class="stat-row" title="Facteur correction HF-Low (1.7–7 MHz)">
+        <span class="stat-lbl">HF-LOW</span>
+        <span class="stat-val" id="calLow">--</span>
+      </div>
+      <div class="stat-row" title="Facteur correction HF-Mid (7–14 MHz)">
+        <span class="stat-lbl">HF-MID</span>
+        <span class="stat-val" id="calMid">--</span>
+      </div>
+      <div class="stat-row" title="Facteur correction HF-High (14–30 MHz)">
+        <span class="stat-lbl">HF-HIGH</span>
+        <span class="stat-val" id="calHigh">--</span>
+      </div>
+      <div class="stat-row" title="Condition ionosphérique au dernier scan (Kp≥5 = perturbé)">
+        <span class="stat-lbl">ION.COND</span>
+        <span class="stat-val" id="calIonCond">--</span>
+      </div>
+      <div class="stat-row" title="Source foF2 dominante et couverture">
+        <span class="stat-lbl">foF2</span>
+        <span class="stat-val" id="calFof2" style="font-size:9px">--</span>
+      </div>
+    </div>
+
+    <!-- MUF PASSIVE (Phase 5D) -->
+    <div class="sdr-section"><i class="fas fa-wave-square"></i> <span data-i18n="sdr.section_muf">MUF PASSIVE</span></div>
+    <div class="sdr-right-block" id="mufBlock">
+      <div class="stat-row" title="MUF observée — plus haute fréquence reçue avec SNR≥10dB">
+        <span class="stat-lbl" data-i18n="sdr.muf_obs">MUF OBS</span>
+        <span class="stat-val" id="mufObs">--</span>
+      </div>
+      <div class="stat-row" title="MUF théorique Davies/Martyn (foF2 × sec θ, ajustée Kp)">
+        <span class="stat-lbl" data-i18n="sdr.muf_theo">MUF THÉO</span>
+        <span class="stat-val" id="mufTheo">--</span>
+      </div>
+      <div class="stat-row" title="Ratio MUF observée / théorique (>1 = propagation meilleure)">
+        <span class="stat-lbl" data-i18n="sdr.muf_ratio">RATIO</span>
+        <span class="stat-val" id="mufRatio">--</span>
+      </div>
+      <div class="stat-row" title="Nombre de trajets station→émetteur analysés">
+        <span class="stat-lbl" data-i18n="sdr.muf_paths">TRAJETS</span>
+        <span class="stat-val" id="mufPaths">--</span>
+      </div>
+      <div class="stat-row" title="Qualité propagation globale">
+        <span class="stat-lbl" data-i18n="sdr.muf_propag">PROPAG.</span>
+        <span class="stat-val" id="mufPropag">--</span>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Modale Historique Événements SDR -->
+<div id="sdrEventsModal" style="
+  display:none;position:fixed;inset:0;z-index:9999;
+  background:rgba(0,0,0,0.7);align-items:center;justify-content:center;">
+  <div style="
+    background:#0d1117;border:1px solid var(--accent,#00e5ff);border-radius:8px;
+    width:700px;max-width:92vw;max-height:80vh;display:flex;flex-direction:column;
+    box-shadow:0 0 30px rgba(0,229,255,0.2);">
+    <div style="display:flex;justify-content:space-between;align-items:center;
+      padding:12px 16px;border-bottom:1px solid #1e2a38;">
+      <span style="color:var(--accent,#00e5ff);font-family:monospace;font-weight:700;font-size:12px;letter-spacing:.08em;">
+        <i class="fas fa-satellite-dish"></i> <span data-i18n="sdr.events_title">HISTORIQUE ÉVÉNEMENTS SDR</span>
+      </span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select id="sdrEvtDays" onchange="loadSdrEvents()" style="
+          background:#161b22;border:1px solid #30363d;color:#c9d1d9;font-size:10px;
+          font-family:monospace;padding:3px 6px;border-radius:3px;">
+          <option value="1" data-i18n="sdr.events_24h">24h</option>
+          <option value="3" data-i18n="sdr.events_3d">3 jours</option>
+          <option value="7" selected data-i18n="sdr.events_7d">7 jours</option>
+          <option value="14" data-i18n="sdr.events_14d">14 jours</option>
+          <option value="30" data-i18n="sdr.events_30d">30 jours</option>
+        </select>
+        <button onclick="closeSdrEventsModal()" style="
+          background:none;border:none;color:#8b949e;font-size:18px;cursor:pointer;padding:0 4px;">&times;</button>
+      </div>
+    </div>
+    <div id="sdrEvtList" style="overflow-y:auto;padding:10px 16px;flex:1;font-family:monospace;font-size:11px;">
+      <div style="color:var(--dim,#5a6a7a);text-align:center;padding:30px;" data-i18n="sdr.events_loading">Chargement...</div>
+    </div>
+    <div id="sdrEvtFooter" style="padding:8px 16px;border-top:1px solid #1e2a38;
+      font-size:9px;color:var(--dim,#5a6a7a);font-family:monospace;text-align:right;"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/lib/protomaps-leaflet.js"></script>
+<script>
+let map, markers = [], servers = [];
+
+// ── i18n helper ───────────────────────────────────────────
+function _t(key, fallback, params) {
+  let s = (window.i18n && window.i18n.t) ? window.i18n.t(key) : fallback;
+  if (params) Object.keys(params).forEach(k => { s = s.replace(`{${k}}`, params[k]); });
+  return s;
+}
+
+// ── Toast ──────────────────────────────────────────────────
+let _toastTimer;
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('sdr-toast');
+  el.textContent = msg;
+  el.className = `show t${type}`;
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { el.className = ''; }, 3500);
+}
+
+// ── Loading ────────────────────────────────────────────────
+function showLoading(v) {
+  document.getElementById('sdr-loading').classList.toggle('active', v);
+}
+
+// ── Escape HTML ────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Map init ───────────────────────────────────────────────
+function initMap() {
+  map = L.map('map', { zoomControl: false }).setView([30, 0], 2);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  var bp = map.createPane('basemapPane');
+  bp.style.zIndex = 100; bp.style.pointerEvents = 'none';
+  protomapsL.leafletLayer({
+    url: '/static/data/basemap.pmtiles',
+    flavor: 'dark',
+    attribution: '© OpenStreetMap | Protomaps',
+    pane: 'basemapPane',
+  }).addTo(map);
+  loadServers();
+}
+
+// ── Load servers ───────────────────────────────────────────
+async function loadServers() {
+  showLoading(true);
+  try {
+    const data = await fetch('/api/sdr-global/servers/geojson').then(r => r.json());
+    servers = data.features || [];
+    displayServers();
+    updateStats();
+  } catch (e) {
+    console.error(e);
+    toast(_t('sdr.toast_err_load', 'Erreur chargement des serveurs'), 'err');
+  } finally {
+    showLoading(false);
+  }
+}
+
+// ── Display servers ────────────────────────────────────────
+function displayServers() {
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+  document.getElementById('serverList').innerHTML = '';
+
+  servers.forEach(feature => {
+    const p = feature.properties;
+    const [lng, lat] = feature.geometry.coordinates;
+    const isActive = p.status === 'active';
+    const color = isActive ? '#69f0ae' : '#ff5f63';
+
+    const marker = L.circleMarker([lat, lng], {
+      radius: 7, fillColor: color,
+      color: '#ffffff18', weight: 1, fillOpacity: 0.85
+    }).addTo(map);
+    marker.bindPopup(buildPopup(p));
+    markers.push(marker);
+
+    const div = document.createElement('div');
+    div.className = `server-item ${p.status || 'inactive'}${p.custom ? ' custom' : ''}`;
+    div.innerHTML = `
+      <div class="srv-name">
+        <span style="width:6px;height:6px;border-radius:50%;background:${color};flex-shrink:0;display:inline-block"></span>
+        ${esc(p.name || '—')}
+        ${p.custom ? '<span style="color:var(--warn);font-size:9px;font-family:var(--mono)"> ★ CUSTOM</span>' : ''}
+      </div>
+      <div class="srv-meta"><i class="fas fa-map-marker-alt"></i> ${esc(p.location || '—')}</div>
+      <div class="srv-meta"><i class="fas fa-wave-square"></i> ${esc(p.freq_range || 'N/A')}</div>
+      <div class="srv-actions">
+        <button class="btn-emma" data-url="${esc(p.url || '')}"><i class="fas fa-external-link-alt"></i> ${_t('sdr.btn_visit', 'VISITER')}</button>
+        <button class="btn-emma" style="color:var(--danger);border-color:rgba(255,95,99,0.3)" data-del="${esc(p.id || '')}"><i class="fas fa-trash"></i></button>
+      </div>`;
+
+    div.querySelector('[data-url]')?.addEventListener('click', e => {
+      e.stopPropagation();
+      visitServer(e.currentTarget.dataset.url);
+    });
+    div.querySelector('[data-del]')?.addEventListener('click', e => {
+      e.stopPropagation();
+      deleteServer(e.currentTarget.dataset.del);
+    });
+    div.addEventListener('click', () => { map.setView([lat, lng], 8); marker.openPopup(); });
+
+    document.getElementById('serverList').appendChild(div);
+  });
+}
+
+function buildPopup(p) {
+  const color = p.status === 'active' ? 'var(--safe)' : 'var(--danger)';
+  return `<div class="pop-title">${esc(p.name || '—')}</div>
+    <div class="pop-info"><b>${_t('sdr.popup_location', 'Localisation :')}</b> ${esc(p.location || 'N/A')}</div>
+    <div class="pop-info"><b>${_t('sdr.popup_type', 'Type :')}</b> ${esc(p.type || 'N/A')}</div>
+    <div class="pop-info"><b>${_t('sdr.popup_freq', 'Fréquences :')}</b> ${esc(p.freq_range || 'N/A')}</div>
+    <div class="pop-info"><b>${_t('sdr.popup_status', 'Statut :')}</b> <span style="color:${color}">${esc(p.status || '?')}</span></div>
+    <div class="pop-actions">
+      <button class="btn-emma" style="font-size:10px" onclick="visitServer('${esc(p.url || '')}')">
+        <i class="fas fa-external-link-alt"></i> ${_t('sdr.btn_visit', 'VISITER')}
+      </button>
+    </div>`;
+}
+
+// ── Stats ──────────────────────────────────────────────────
+function updateStats() {
+  const total  = servers.length;
+  const active = servers.filter(s => s.properties.status === 'active').length;
+  const custom = servers.filter(s => s.properties.custom).length;
+  document.getElementById('totalServers').textContent    = total;
+  document.getElementById('activeServers').textContent   = active;
+  document.getElementById('inactiveServers').textContent = total - active;
+  document.getElementById('customServers').textContent   = custom;
+  document.getElementById('serverCount').textContent     = total;
+  document.getElementById('lastUpdate').textContent      = new Date().toLocaleTimeString('fr-FR');
+}
+
+// ── Toggle sidebar gauche ──────────────────────────────────
+function toggleSidebar() {
+  const sb  = document.getElementById('sidebar');
+  const btn = document.getElementById('toggleSidebarBtn');
+  sb.classList.toggle('collapsed');
+  btn.innerHTML = sb.classList.contains('collapsed')
+    ? '<i class="fas fa-chevron-right"></i>'
+    : '<i class="fas fa-bars"></i>';
+  setTimeout(() => { if (map) map.invalidateSize(); }, 220);
+}
+
+// ── Toggle sidebar droite (données temps réel) ─────────────
+function toggleRightSidebar() {
+  const sb  = document.getElementById('rightSidebar');
+  const btn = document.getElementById('toggleRightBtn');
+  sb.classList.toggle('collapsed');
+  btn.innerHTML = sb.classList.contains('collapsed')
+    ? '<i class="fas fa-chevron-left"></i>'
+    : '<i class="fas fa-sliders-h"></i>';
+  setTimeout(() => { if (map) map.invalidateSize(); }, 220);
+}
+
+// ── Geocode ────────────────────────────────────────────────
+async function geocodeLocation(location) {
+  const el = document.getElementById('geocodingStatus');
+  el.className = 'geo-status ok';
+  el.textContent = _t('sdr.geocoding_progress', '⟳ Géocodage…');
+  try {
+    const r = await fetch(`/api/geocoding/nominatim?q=${encodeURIComponent(location)}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    if (!data.success) throw new Error(data.error || _t('sdr.geocoding_error', 'Localisation introuvable'));
+    const lat = parseFloat(data.lat), lon = parseFloat(data.lon);
+    el.className = 'geo-status ok';
+    el.textContent = `✓ ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+    return { lat, lon };
+  } catch (e) {
+    el.className = 'geo-status err';
+    el.textContent = `✗ ${e.message}`;
+    return null;
+  }
+}
+
+// ── Add server ─────────────────────────────────────────────
+document.getElementById('serverConfigForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const geo = await geocodeLocation(document.getElementById('serverLocation').value);
+  if (!geo) { toast(_t('sdr.toast_err_geocode', 'Géocodage impossible'), 'err'); return; }
+  showLoading(true);
+  try {
+    const r = await fetch('/api/sdr-global/servers/custom', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name:        document.getElementById('serverName').value,
+        url:         document.getElementById('serverUrl').value,
+        location:    document.getElementById('serverLocation').value,
+        coordinates: [geo.lon, geo.lat],
+        freq_range:  document.getElementById('serverFreqRange').value,
+        type:        document.getElementById('serverType').value
+      })
+    });
+    const res = await r.json();
+    if (res.success) {
+      toast(_t('sdr.toast_server_added', 'Serveur ajouté'), 'ok');
+      e.target.reset();
+      document.getElementById('geocodingStatus').className = 'geo-status';
+      loadServers();
+    } else {
+      toast(res.error || _t('sdr.toast_err_network', 'Erreur réseau'), 'err');
+    }
+  } catch { toast(_t('sdr.toast_err_network', 'Erreur réseau'), 'err'); } finally { showLoading(false); }
+});
+
+// ── Test connection ────────────────────────────────────────
+async function testServerConnection() {
+  const url = document.getElementById('serverUrl').value;
+  if (!url) { toast(_t('sdr.toast_enter_url', 'Entrez une URL'), 'warn'); return; }
+  showLoading(true);
+  try {
+    const r = await fetch('/api/sdr-global/test/connection', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url })
+    });
+    const res = await r.json();
+    if (res.success && res.result) {
+      toast(`${res.result.status} — ${res.result.response_time ?? '?'}ms`, 'ok');
+    } else {
+      toast(res.error || 'Serveur inaccessible', 'err');
+    }
+  } catch { toast(_t('sdr.toast_err_network', 'Erreur réseau'), 'err'); } finally { showLoading(false); }
+}
+
+// ── Scan all ───────────────────────────────────────────────
+async function scanAllServers() {
+  if (!confirm(_t('sdr.scan_confirm', 'Scanner tous les serveurs ? Cela peut prendre quelques minutes.'))) return;
+  showLoading(true);
+  try {
+    const r   = await fetch('/api/sdr-global/servers/check', { method: 'POST' });
+    const res = await r.json();
+    if (res.success) { toast(_t('sdr.toast_scan_done', 'Scan terminé'), 'ok'); loadServers(); }
+    else toast(res.error || _t('sdr.toast_err_network', 'Erreur réseau'), 'err');
+  } catch { toast(_t('sdr.toast_err_network', 'Erreur réseau'), 'err'); } finally { showLoading(false); }
+}
+
+// ── Delete server ──────────────────────────────────────────
+async function deleteServer(id) {
+  if (!confirm(_t('sdr.delete_confirm', 'Supprimer ce serveur ?'))) return;
+  showLoading(true);
+  try {
+    const r   = await fetch(`/api/sdr-global/servers/${id}`, { method: 'DELETE' });
+    const res = await r.json();
+    if (res.success) { toast(_t('sdr.toast_server_deleted', 'Serveur supprimé'), 'ok'); loadServers(); }
+    else toast(res.error || _t('sdr.toast_err_network', 'Erreur réseau'), 'err');
+  } catch { toast(_t('sdr.toast_err_network', 'Erreur réseau'), 'err'); } finally { showLoading(false); }
+}
+
+function visitServer(url) { if (url) window.open(url, '_blank'); }
+
+// ── Météo spatiale / État ionosphérique (Phase 5E) ────────
+async function updateSpaceWeatherPanel() {
+  try {
+    const r = await fetch('/api/v1/sdr/space-weather');
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d.success && !d.timestamp) return;
+
+    // État ionosphérique — couleur sémantique
+    const state = (d.ionospheric_state || 'unknown').toLowerCase();
+    const stateColor = state === 'normal'    ? 'var(--safe)'
+                     : state === 'disturbed' ? 'var(--warn)'
+                     : state === 'blackout'  ? 'var(--danger)'
+                     : 'var(--dim)';
+    const stateLabel = state === 'normal'    ? _t('sdr.sw_normal', 'NORMAL')
+                     : state === 'disturbed' ? _t('sdr.sw_disturbed', 'PERTURBÉ')
+                     : state === 'blackout'  ? _t('sdr.sw_blackout', 'BLACKOUT')
+                     : '--';
+    document.getElementById('swState').innerHTML =
+      `<span style="color:${stateColor};font-weight:700">${stateLabel}</span>`;
+
+    // Kp — couleur selon seuil
+    const kp = d.kp ?? null;
+    const kpColor = kp === null ? 'var(--dim)'
+                  : kp >= 5    ? 'var(--danger)'
+                  : kp >= 3    ? 'var(--warn)'
+                  : 'var(--safe)';
+    document.getElementById('swKp').innerHTML =
+      kp !== null ? `<span style="color:${kpColor}">${kp.toFixed(1)}</span>` : '--';
+
+    // Hp60 (GFZ Potsdam — résolution 1h)
+    const hp60 = d.hp60 ?? null;
+    const hp60El = document.getElementById('swHp60');
+    if (hp60El) {
+      if (hp60 !== null) {
+        const hp60Color = hp60 >= 5 ? 'var(--danger)'
+                        : hp60 >= 3 ? 'var(--warn)'
+                        : 'var(--safe)';
+        hp60El.innerHTML = `<span style="color:${hp60Color}">${hp60.toFixed(2)}</span>`;
+      } else {
+        hp60El.textContent = '--';
+      }
+    }
+
+    // F10.7 (ROSIE prioritaire sur NOAA)
+    const f107 = d.f107 ?? null;
+    document.getElementById('swF107').textContent = f107 !== null ? `${f107.toFixed(0)} sfu` : '--';
+    const f107Src = document.getElementById('swF107Src');
+    if (f107Src) f107Src.textContent = d.f107_source === 'rosie' ? 'ROSIE' : '';
+
+    // X-ray class
+    const xray = d.xray_class || '--';
+    const xrayColor = xray.startsWith('X') ? 'var(--danger)'
+                    : xray.startsWith('M') ? 'var(--warn)'
+                    : 'var(--text)';
+    document.getElementById('swXray').innerHTML =
+      `<span style="color:${xrayColor}">${xray}</span>`;
+
+    // SEP protons >10 MeV (probabilité J+1)
+    const sep = d.sep_10mev_1day ?? 0;
+    const sepEl = document.getElementById('swSep');
+    if (sepEl) {
+      const sepColor = sep >= 60 ? 'var(--danger)'
+                     : sep >= 30 ? 'var(--warn)'
+                     : sep > 0   ? 'var(--safe)'
+                     : 'var(--dim)';
+      const pca = d.polar_cap_absorption || '';
+      const pcaBadge = pca === 'yellow' ? ' PCA!' : pca === 'red' ? ' PCA!!' : '';
+      sepEl.innerHTML = `<span style="color:${sepColor}">${sep}%${pcaBadge}</span>`;
+    }
+
+    // Ionosondes actives (EIS + GIRO)
+    const nEis  = d.n_eis_stations  ?? 0;
+    const nGiro = d.n_giro_stations ?? 0;
+    const nTot  = nEis + nGiro;
+    document.getElementById('swIono').textContent =
+      nTot > 0 ? `${nTot} (EIS:${nEis} GIRO:${nGiro})` : '0';
+
+    // Âge de la donnée
+    if (d.timestamp) {
+      const ago = Math.round((Date.now() - new Date(d.timestamp).getTime()) / 60000);
+      const ageColor = ago < 20 ? 'var(--safe)' : ago < 40 ? 'var(--warn)' : 'var(--danger)';
+      document.getElementById('swAge').innerHTML =
+        `<span style="color:${ageColor}">${_t('sdr.ago_min', 'il y a {n} min', {n: ago})}</span>`;
+    }
+  } catch (e) { /* silencieux si route absente */ }
+}
+
+// ── Calibration ionosphérique (Phase 4) ───────────────────
+async function updateCalibrationPanel() {
+  try {
+    const r = await fetch('/api/v1/sdr/fft/latest');
+    if (!r.ok) return;
+    const data = await r.json();
+    const cal  = data?.channel_calibration;
+    if (!cal) return;
+
+    const statusEl = document.getElementById('calStatus');
+    if (cal.active && cal.last_run) {
+      const ago  = Math.round((Date.now() - new Date(cal.last_run).getTime()) / 60000);
+      const color = ago < 60 ? 'var(--safe)' : ago < 120 ? 'var(--warn)' : 'var(--danger)';
+      statusEl.innerHTML = `<span style="color:${color}">${ago < 120 ? _t('sdr.cal_active', 'ACTIF') : _t('sdr.cal_stale', 'STALE')}</span>`;
+    } else {
+      statusEl.innerHTML = `<span style="color:var(--dim)">${_t('sdr.cal_inactive', 'INACTIF')}</span>`;
+    }
+    document.getElementById('calStations').textContent = cal.stations_calibrated ?? '--';
+
+    // Émetteurs détectés
+    const refsEl = document.getElementById('calRefs');
+    if (cal.n_ref_signals != null) {
+      refsEl.innerHTML = `<span style="color:var(--accent)">${cal.n_ref_signals}</span><span style="color:var(--dim)">/17</span>`;
+    }
+
+    // Facteurs de correction par bande — avec qualité et n mesures
+    const bd = cal.bands_detail || {};
+    const fmtBand = (key) => {
+      const d = bd[key];
+      const v = d?.factor;
+      if (v == null) return {text: '--', color: 'var(--dim)'};
+      const col = (v > 1.15 || v < 0.85) ? 'var(--warn)' : 'var(--safe)';
+      const q = d.quality != null ? Math.round(d.quality * 100) : '?';
+      const n = d.n || 0;
+      return {text: `×${v.toFixed(3)}`, sub: `${q}% · ${n}m`, color: col};
+    };
+    [['HF-Low','Low'], ['HF-Mid','Mid'], ['HF-High','High']].forEach(([key, id]) => {
+      const el = document.getElementById(`cal${id}`);
+      const b = fmtBand(key);
+      if (b.sub) {
+        el.innerHTML = `<span style="color:${b.color}">${b.text}</span> <span style="color:var(--dim);font-size:8px">${b.sub}</span>`;
+      } else {
+        el.textContent = b.text;
+        el.style.color = b.color;
+      }
+    });
+
+    // Badge état ionosphérique (5E-5) — depuis snapshot FFT
+    const ionEl = document.getElementById('calIonCond');
+    const ionState = (data.ionospheric_state?.state || '').toLowerCase();
+    if (ionEl) {
+      ionEl.innerHTML = ionState === 'normal'    ? `<span style="color:var(--safe)">${_t('sdr.sw_normal', 'NORMAL')}</span>`
+                      : ionState === 'disturbed' ? `<span style="color:var(--warn)">${_t('sdr.sw_disturbed', 'PERTURBÉ')}</span>`
+                      : ionState === 'blackout'  ? `<span style="color:var(--danger)">${_t('sdr.sw_blackout', 'BLACKOUT')}</span>`
+                      : '<span style="color:var(--dim)">--</span>';
+    }
+
+    // Source foF2 et couverture
+    const fof2El = document.getElementById('calFof2');
+    if (cal.fof2_coverage) {
+      const c = cal.fof2_coverage;
+      const parts = [];
+      if (c.eis > 0) parts.push(`<span style="color:var(--safe)">${c.eis} EIS</span>`);
+      if (c.giro > 0) parts.push(`<span style="color:var(--accent)">${c.giro} GIRO</span>`);
+      if (c.empirical > 0) parts.push(`<span style="color:var(--dim)">${c.empirical} emp</span>`);
+      fof2El.innerHTML = parts.join(' · ') || '--';
+    }
+  } catch (e) {
+    /* silencieux si route absente */
+  }
+}
+
+// ── MUF passive (Phase 5D) ─────────────────────────────────
+async function updateMufPanel() {
+  try {
+    const r = await fetch('/api/v1/sdr/muf/latest');
+    if (!r.ok) return;
+    const d = await r.json();
+    if (!d.success) return;
+    const s = d.summary || {};
+    const paths = d.muf_paths || {};
+    const nPaths = s.n_paths || 0;
+
+    document.getElementById('mufPaths').textContent = nPaths || '--';
+
+    if (nPaths === 0) {
+      ['mufObs', 'mufTheo', 'mufRatio', 'mufPropag'].forEach(id => {
+        document.getElementById(id).innerHTML = '<span style="color:var(--dim)">--</span>';
+      });
+      return;
+    }
+
+    // MUF observée (range min-max en MHz)
+    const obsMin = s.muf_obs_min_khz ? (s.muf_obs_min_khz / 1000).toFixed(1) : '?';
+    const obsMax = s.muf_obs_max_khz ? (s.muf_obs_max_khz / 1000).toFixed(1) : '?';
+    document.getElementById('mufObs').innerHTML =
+      `<span style="color:var(--accent)">${obsMin}–${obsMax} MHz</span>`;
+
+    // MUF théorique
+    if (s.muf_theo_min_khz && s.muf_theo_max_khz) {
+      const tMin = (s.muf_theo_min_khz / 1000).toFixed(1);
+      const tMax = (s.muf_theo_max_khz / 1000).toFixed(1);
+      document.getElementById('mufTheo').innerHTML =
+        `<span style="color:var(--dim)">${tMin}–${tMax} MHz</span>`;
+    } else {
+      document.getElementById('mufTheo').innerHTML =
+        '<span style="color:var(--dim)">N/A</span>';
+    }
+
+    // Ratio obs/théo
+    const ratioEl = document.getElementById('mufRatio');
+    if (s.ratio_avg != null) {
+      const rc = s.ratio_avg > 1.2 ? 'var(--safe)'
+               : s.ratio_avg < 0.8 ? 'var(--danger)' : 'var(--warn)';
+      ratioEl.innerHTML = `<span style="color:${rc}">${s.ratio_avg.toFixed(2)}</span>`;
+    } else {
+      ratioEl.innerHTML = '<span style="color:var(--dim)">--</span>';
+    }
+
+    // Qualité propagation
+    const propEl = document.getElementById('mufPropag');
+    if (s.ratio_avg != null) {
+      let label, color;
+      if (s.ratio_avg >= 1.1) { label = _t('sdr.muf_excellent', 'EXCELLENTE'); color = 'var(--safe)'; }
+      else if (s.ratio_avg >= 0.9) { label = _t('sdr.muf_good', 'BONNE'); color = 'var(--accent)'; }
+      else if (s.ratio_avg >= 0.7) { label = _t('sdr.muf_degraded', 'DÉGRADÉE'); color = 'var(--warn)'; }
+      else { label = _t('sdr.muf_bad', 'MAUVAISE'); color = 'var(--danger)'; }
+      propEl.innerHTML = `<span style="color:${color}">${label}</span>`;
+    } else {
+      propEl.innerHTML = '<span style="color:var(--dim)">--</span>';
+    }
+  } catch (e) { /* silencieux */ }
+}
+
+// ── Radar par opportunité — anomalies + triangulation ─────
+const _LEVEL_COLOR = { warning: '#f0a500', alert: '#ff6b35', critical: '#e63946' };
+function _levelLabel(level) {
+  const map = {
+    warning:  _t('sdr.level_warning',  'ALERTE'),
+    alert:    _t('sdr.level_alert',    'FORT'),
+    critical: _t('sdr.level_critical', 'CRITIQUE')
+  };
+  return map[level] || level.toUpperCase();
+}
+
+async function updateRadarPanel() {
+  try {
+    const r = await fetch('/api/v1/sdr/fft/anomalies');
+    if (!r.ok) return;
+    const data = await r.json();
+    const panel = document.getElementById('radarPanel');
+    const list  = document.getElementById('radarList');
+    const tsEl  = document.getElementById('radarTs');
+
+    if (!data.success || !data.anomalies?.length) { panel.style.display = 'none'; return; }
+
+    panel.style.display = 'block';
+    if (data.timestamp) {
+      const ago = Math.round((Date.now() - new Date(data.timestamp).getTime()) / 60000);
+      tsEl.textContent = _t('sdr.ago_min', 'il y a {n} min', {n: ago});
+    }
+
+    list.innerHTML = data.anomalies.map(a => {
+      const color = _LEVEL_COLOR[a.level] || '#aaa';
+      const lvl   = _levelLabel(a.level);
+      const t     = a.triangulation;
+      const isGps = t && t.method === 'gps_power_multilateration';
+      const gpsBadge = isGps ? '<span style="background:#1a6b3a;color:#4cff88;padding:1px 4px;border-radius:2px;font-size:8px;margin-left:4px;">GPS</span>' : '';
+      const loc   = t
+        ? `<div style="color:#7ec8e3;margin-top:2px;font-size:9px;">
+             📍 ${esc(t.region)} (${t.lat?.toFixed(1)}°N, ${t.lon?.toFixed(1)}°E ±${Math.round(t.confidence_km)} km)
+             · ${t.n_stations} stations, ${t.n_pairs} paires${gpsBadge}
+           </div>`
+        : `<div style="color:var(--dim,#5a6a7a);font-size:9px;">📍 ${_t('sdr.radar_not_triangulated', 'non triangulé')}</div>`;
+      return `<div style="border-left:2px solid ${color};padding:4px 6px;margin-bottom:5px;background:rgba(255,255,255,.03);">
+        <span style="color:${color};font-weight:700;">[${lvl}]</span>
+        <span style="color:#e0e8f0;margin-left:4px;">${esc(a.name)}</span>
+        <span style="color:var(--dim,#5a6a7a);font-size:9px;float:right;">×${a.count_ratio != null ? a.count_ratio : 'n.d.'} base · ${a.n_stations}st</span>
+        ${loc}
+      </div>`;
+    }).join('');
+
+    // Cercles triangulation sur la carte Leaflet
+    if (window._radarCircles) { window._radarCircles.forEach(c => c.remove()); }
+    window._radarCircles = [];
+    data.anomalies.forEach(a => {
+      const t = a.triangulation;
+      if (!t || !map) return;
+      const color = _LEVEL_COLOR[a.level] || '#aaa';
+      const c = L.circle([t.lat, t.lon], {
+        radius: t.confidence_km * 1000,
+        color, weight: 1.5, opacity: 0.8, fillOpacity: 0.06,
+      }).bindPopup(`<b>${esc(a.name)}</b><br>${esc(t.region)}<br>±${Math.round(t.confidence_km)} km`);
+      c.addTo(map);
+      window._radarCircles.push(c);
+    });
+  } catch (e) { /* silencieux */ }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  updateSpaceWeatherPanel();
+  updateCalibrationPanel();
+  updateMufPanel();
+  updateRadarPanel();
+});
+setInterval(loadServers,              300000);  // 5 min
+setInterval(updateSpaceWeatherPanel,  900000);  // 15 min (cycle Celery beat)
+setInterval(updateCalibrationPanel,   120000);  // 2 min
+setInterval(updateMufPanel,           120000);  // 2 min (suit calibration)
+setInterval(updateRadarPanel,         600000);  // 10 min (cycle FFT)
+
+// ── Modale historique événements SDR ──────────────────────────
+function _evtTypeLabel(type) {
+  const map = {
+    radio_surge_maritime:     '🚢 ' + _t('sdr.evt_maritime',      'Maritime'),
+    radio_surge_aviation:     '✈️ ' + _t('sdr.evt_aviation',      'Aviation'),
+    radio_surge_military:     '🎖️ ' + _t('sdr.evt_military',      'Militaire'),
+    radio_surge_utility:      '⚡ ' + _t('sdr.evt_utility',       'Utilitaire'),
+    radio_surge_amateur:      '📻 ' + _t('sdr.evt_amateur',       'Amateur'),
+    radio_surge_broadcast:    '📡 ' + _t('sdr.evt_broadcast',     'Broadcast'),
+    ionospheric_disturbance:  '🌐 ' + _t('sdr.evt_iono_disturb',  'Perturbation iono'),
+    ionospheric_blackout:     '⚠️ ' + _t('sdr.evt_iono_blackout', 'Blackout iono'),
+  };
+  return map[type] || type;
+}
+const _EVT_STATUS_COLOR = { active: '#4caf50', resolved: '#666' };
+
+function openSdrEventsModal() {
+  document.getElementById('sdrEventsModal').style.display = 'flex';
+  loadSdrEvents();
+}
+function closeSdrEventsModal() {
+  document.getElementById('sdrEventsModal').style.display = 'none';
+}
+document.getElementById('sdrEventsModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeSdrEventsModal();
+});
+
+async function loadSdrEvents() {
+  const days = document.getElementById('sdrEvtDays').value;
+  const list = document.getElementById('sdrEvtList');
+  const footer = document.getElementById('sdrEvtFooter');
+  list.innerHTML = `<div style="color:var(--dim);text-align:center;padding:30px;">${_t('sdr.events_loading', 'Chargement...')}</div>`;
+
+  try {
+    const r = await fetch(`/api/v1/sdr/events/history?days=${days}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    if (!data.success) throw new Error(data.error || 'Erreur');
+
+    if (!data.events.length) {
+      list.innerHTML = `<div style="color:var(--dim);text-align:center;padding:30px;">${_t('sdr.events_none', 'Aucun événement sur cette période')}</div>`;
+      footer.textContent = '';
+      return;
+    }
+
+    list.innerHTML = data.events.map(ev => {
+      const typeLbl = _evtTypeLabel(ev.type);
+      const stColor = _EVT_STATUS_COLOR[ev.status] || '#888';
+      const dt = ev.created_at ? new Date(ev.created_at).toLocaleString('fr-FR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '--';
+      const confPct = Math.round((ev.confidence || 0) * 100);
+      const loc = ev.location && ev.location !== 'Global' ? ev.location : '';
+
+      return `<div style="border-left:3px solid ${stColor};padding:6px 10px;margin-bottom:6px;
+        background:rgba(255,255,255,0.02);border-radius:0 4px 4px 0;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <span style="color:#e0e8f0;font-weight:600;">${esc(typeLbl)}</span>
+          <span style="color:var(--dim);font-size:9px;">${dt}</span>
+        </div>
+        <div style="color:#9ca3af;margin-top:3px;font-size:10px;">${esc(ev.label || '')}</div>
+        <div style="margin-top:3px;font-size:9px;color:var(--dim);">
+          ${loc ? '<span style="color:#7ec8e3;">📍 ' + esc(loc) + '</span> · ' : ''}
+          Confiance: <span style="color:${confPct >= 60 ? '#4caf50' : confPct >= 40 ? '#f0a500' : '#e63946'}">${confPct}%</span>
+          · <span style="color:${stColor}">${ev.status}</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    footer.textContent = `${data.count} ${_t('sdr.events_footer', 'événement(s) sur')} ${days} ${_t('sdr.events_days', 'jour(s)')} — Oracle DB`;
+  } catch (e) {
+    list.innerHTML = `<div style="color:#e63946;text-align:center;padding:20px;">Erreur : ${esc(e.message)}</div>`;
+    footer.textContent = '';
+  }
+}
+</script>
+{% endblock %}

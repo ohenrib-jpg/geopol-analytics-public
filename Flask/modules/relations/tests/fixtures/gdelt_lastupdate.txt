@@ -1,0 +1,3 @@
+93958 c361390df444527007e5f78c840c2764 http://data.gdeltproject.org/gdeltv2/20261007180000.export.CSV.zip
+114095 afd345871528df51e476522eff9144a8 http://data.gdeltproject.org/gdeltv2/20261007180000.mentions.CSV.zip
+6084964 57a729cb0d49d9768896d4037ef10d52 http://data.gdeltproject.org/gdeltv2/20261007180000.gkg.csv.zip

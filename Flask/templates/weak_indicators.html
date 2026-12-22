@@ -1,0 +1,157 @@
+{% extends 'base_emma.html' %}
+{% block title %}Signaux Faibles — GEOPOL{% endblock %}
+
+{% block body %}
+<div class="module-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1>SIGNAUX FAIBLES</h1>
+    <div style="display:flex;gap:7px;align-items:center;margin-left:12px">
+      <select id="cat-filter" class="emma-select" onchange="loadSignals()">
+        <option value="">Toutes catégories</option>
+        <option value="geopolitique">Géopolitique</option>
+        <option value="economique">Économique</option>
+        <option value="social">Social</option>
+        <option value="technologique">Technologique</option>
+        <option value="environnemental">Environnemental</option>
+      </select>
+      <select id="sev-filter" class="emma-select" onchange="loadSignals()">
+        <option value="">Tous niveaux</option>
+        <option value="critical">Critical</option>
+        <option value="high">High</option>
+        <option value="moderate">Moderate</option>
+      </select>
+      <button class="btn-emma" onclick="loadSignals()" style="padding:4px 12px">↺</button>
+    </div>
+    <div class="mod-desc" id="sig-count"></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:10px">
+
+    <!-- Liste signaux -->
+    <div>
+      <div id="signals-list">
+        <div class="empty-state" style="padding:40px"><span class="spinner"></span></div>
+      </div>
+    </div>
+
+    <!-- Panneau stats -->
+    <div style="display:flex;flex-direction:column;gap:8px">
+
+      <section class="glass-panel">
+        <h3>RÉSUMÉ</h3>
+        <div id="stats-panel">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </section>
+
+      <section class="glass-panel">
+        <h3>PAR CATÉGORIE</h3>
+        <div id="cat-breakdown"><div class="empty-state">—</div></div>
+      </section>
+
+      <section class="glass-panel" style="flex:1">
+        <h3>CORROBORATION</h3>
+        <div id="corroboration-panel">
+          <div class="empty-state dim mono" style="font-size:10px">Calcul en cours…</div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+function relTime(iso) {
+  if (!iso) return '—';
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 60 ? m + 'min' : Math.round(m/60) + 'h';
+}
+
+function loadSignals() {
+  const cat = document.getElementById('cat-filter').value;
+  const sev = document.getElementById('sev-filter').value;
+  let url = '/api/weak-indicators/active?limit=50';
+  if (cat) url += '&category=' + cat;
+  if (sev) url += '&severity=' + sev;
+
+  fetch(url)
+    .then(r => r.json())
+    .then(data => {
+      const signals = data.signals || data || [];
+      document.getElementById('sig-count').textContent = signals.length + ' signal(s)';
+      renderSignals(signals);
+      renderStats(signals);
+    })
+    .catch(() => {
+      document.getElementById('signals-list').innerHTML =
+        '<div class="empty-state">SERVICE NON DISPONIBLE — vérifiez weak_indicators_service.py</div>';
+    });
+}
+
+function renderSignals(signals) {
+  const el = document.getElementById('signals-list');
+  if (!signals.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:40px">AUCUN SIGNAL DÉTECTÉ</div>';
+    return;
+  }
+  el.innerHTML = `<table class="emma-table">
+    <thead><tr>
+      <th>SIGNAL</th><th>CATÉGORIE</th><th>SCORE</th><th>SÉVÉRITÉ</th><th>SOURCES</th><th>DÉTECTÉ</th>
+    </tr></thead>
+    <tbody>
+    ${signals.map(s => {
+      const sev = (s.severity||'moderate').toLowerCase();
+      const sevClass = sev==='critical'?'danger':sev==='high'?'warn':'accent2';
+      return `<tr>
+        <td style="max-width:220px"><div class="truncate">${escHtml(s.title||s.name||'—')}</div>
+            <div style="font-size:10px;color:var(--dim);margin-top:2px">${escHtml((s.description||'').slice(0,80))}</div></td>
+        <td><span class="badge badge-info" style="font-size:9px">${escHtml(s.category||'—')}</span></td>
+        <td><span class="mono accent">${(s.score||0).toFixed ? (s.score||0).toFixed(1) : (s.score||'—')}</span></td>
+        <td><span class="badge tier-${sev==='critical'?'flash':sev==='high'?'priority':'routine'}" style="font-size:9px">${escHtml(sev.toUpperCase())}</span></td>
+        <td class="mono dim" style="font-size:10px">${escHtml(s.source_count||s.sources_count||'—')}</td>
+        <td class="mono dim" style="font-size:10px">${relTime(s.first_detected||s.created_at)}</td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  </table>`;
+}
+
+function renderStats(signals) {
+  const bycat = {};
+  let critical=0, high=0, moderate=0;
+  signals.forEach(s => {
+    const cat = s.category||'autre';
+    bycat[cat] = (bycat[cat]||0) + 1;
+    const sev = (s.severity||'moderate').toLowerCase();
+    if (sev==='critical') critical++;
+    else if (sev==='high') high++;
+    else moderate++;
+  });
+
+  document.getElementById('stats-panel').innerHTML = `
+    <div class="flex justify-between mb-1"><span class="mono dim text-xs">TOTAL</span><span class="mono accent">${signals.length}</span></div>
+    <div class="flex justify-between mb-1"><span class="mono dim text-xs">CRITICAL</span><span class="mono danger">${critical}</span></div>
+    <div class="flex justify-between mb-1"><span class="mono dim text-xs">HIGH</span><span class="mono warn">${high}</span></div>
+    <div class="flex justify-between"><span class="mono dim text-xs">MODERATE</span><span class="mono accent2">${moderate}</span></div>
+  `;
+
+  document.getElementById('cat-breakdown').innerHTML = Object.entries(bycat)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([k,v]) => `<div class="flex justify-between mb-1" style="font-size:11px">
+      <span class="mono dim">${escHtml(k)}</span>
+      <span class="badge badge-accent" style="font-size:9px">${v}</span>
+    </div>`).join('') || '<div class="empty-state">—</div>';
+}
+
+loadSignals();
+setInterval(loadSignals, 120000);
+</script>
+{% endblock %}

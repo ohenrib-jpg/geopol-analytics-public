@@ -1,0 +1,214 @@
+{% extends "base_emma.html" %}
+{% block title %}Watchlist — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+/* ── Dark overrides for watchlist.js ────────────────────── */
+.stats-grid { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.stat-card { background:rgba(15,23,42,.5); border:1px solid rgba(99,102,241,.2); border-radius:5px; padding:6px 12px; display:inline-flex; align-items:center; gap:8px; transition:border-color .2s; white-space:nowrap; }
+.stat-card:hover { border-color:rgba(99,102,241,.45); }
+.stat-value { font-family:var(--mono); font-size:13px; font-weight:700; color:var(--accent); letter-spacing:.04em; }
+.stat-label { font-family:var(--mono); font-size:8px; color:var(--dim); letter-spacing:.06em; text-transform:uppercase; }
+.loading { display:flex; align-items:center; gap:8px; padding:12px; }
+.loading-spinner { width:18px; height:18px; border:2px solid rgba(255,255,255,.1); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; }
+@keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+.bg-white,.bg-gray-50,.bg-emerald-50 { background:rgba(255,255,255,.04) !important; }
+.border-gray-200,.border-gray-100,.border-emerald-200 { border-color:var(--border) !important; }
+.text-gray-800,.text-gray-700,.text-gray-600,.text-emerald-900 { color:var(--text) !important; }
+.text-gray-500,.text-gray-400,.text-emerald-600 { color:var(--dim) !important; }
+.text-xl { font-family:var(--mono) !important; font-size:11px !important; letter-spacing:.08em !important; }
+.rounded-xl,.rounded-lg { border-radius:6px !important; }
+.form-group { margin-bottom:10px; }
+.form-label { font-size:9px; font-family:var(--mono); color:var(--dim); display:block; margin-bottom:3px; letter-spacing:.06em; }
+.form-input { background:rgba(255,255,255,.05); border:1px solid var(--border); color:var(--text); font-family:var(--mono); font-size:10px; padding:4px 8px; border-radius:3px; width:100%; outline:none; box-sizing:border-box; }
+.form-input:focus { border-color:rgba(100,240,200,.4); }
+.indicator-select { background:rgba(255,255,255,.05); border:1px solid var(--border); color:var(--text); font-family:var(--mono); font-size:10px; padding:3px 6px; border-radius:3px; }
+.btn { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; font-size:9px; font-family:var(--mono); border-radius:3px; cursor:pointer; border:1px solid var(--border); background:rgba(255,255,255,.05); color:var(--text); }
+.btn-primary { border-color:rgba(100,240,200,.3); color:var(--accent); background:rgba(100,240,200,.06); }
+.btn-secondary { border-color:var(--border); color:var(--dim); }
+.btn-danger { border-color:rgba(248,113,113,.3); color:#f87171; background:rgba(248,113,113,.06); }
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+/* Watchlist items from watchlist.js */
+.watchlist-item { background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:5px; padding:8px 10px; margin-bottom:5px; display:flex; justify-content:space-between; align-items:center; }
+.watchlist-item:hover { background:rgba(100,240,200,.04); }
+.positive,.text-green-600,.text-green-500 { color:#4ade80 !important; }
+.negative,.text-red-600,.text-red-500 { color:#f87171 !important; }
+/* Search results dropdown */
+#wl-search-results { background:var(--panel); border:1px solid var(--border); border-radius:4px; overflow:hidden; }
+#wl-search-results > div { padding:6px 10px; font-size:10px; color:var(--text); cursor:pointer; border-bottom:1px solid var(--border); }
+#wl-search-results > div:hover { background:rgba(100,240,200,.06); }
+/* Checkbox comparison */
+.compare-chip { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:3px; border:1px solid var(--border); background:rgba(255,255,255,.03); font-size:9px; font-family:var(--mono); cursor:pointer; color:var(--dim); }
+.compare-chip.selected { border-color:rgba(100,240,200,.3); color:var(--accent); background:rgba(100,240,200,.08); }
+.text-blue-600,.text-blue-500 { color:var(--accent) !important; }
+select { background:rgba(255,255,255,.05) !important; border:1px solid var(--border) !important; color:var(--text) !important; font-size:9px; padding:2px 6px; border-radius:3px; }
+/* Empty message */
+#empty-watchlist { text-align:center; padding:24px; color:var(--dim); font-size:10px; font-family:var(--mono); }
+</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='economic/watchlist.css') }}">
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>WATCHLIST</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/" class="eco-tab" data-i18n="eco.tab.dash">DASH</a>
+      <a href="/economic/france" class="eco-tab" data-i18n="eco.tab.france">FRANCE</a>
+      <a href="/economic/international" class="eco-tab" data-i18n="eco.tab.intl">INTL</a>
+      <a href="/economic/markets" class="eco-tab" data-i18n="eco.tab.markets">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab" data-i18n="eco.tab.commo">COMMO</a>
+      <a href="/economic/crypto" class="eco-tab" data-i18n="eco.tab.crypto">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab" data-i18n="eco.tab.metals">METAUX</a>
+      <a href="/economic/structural" class="eco-tab" data-i18n="eco.tab.struct">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts" class="eco-tab" data-i18n="eco.tab.alerts">ALERTES</a>
+      <a href="/economic/watchlist" class="eco-tab active" data-i18n="eco.tab.watchlist">WATCHLIST</a>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+
+  <div style="flex:1;overflow:auto;padding:8px">
+    <div class="stats-grid" id="watchlist-stats">
+      <div class="loading"><div class="loading-spinner"></div><span style="font-size:9px;color:var(--dim)">Chargement…</span></div>
+    </div>
+
+    <!-- Main layout -->
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:8px;margin-bottom:8px">
+
+      <!-- Watchlist items -->
+      <div class="glass-panel" style="padding:10px;overflow:hidden;display:flex;flex-direction:column">
+        <div style="font-size:10px;font-family:var(--mono);letter-spacing:.08em;color:var(--text);margin-bottom:8px">VOTRE WATCHLIST</div>
+        <div id="watchlist-items">
+          <div class="loading"><div class="loading-spinner"></div></div>
+        </div>
+        <div id="empty-watchlist" style="display:none">
+          📊 Votre watchlist est vide. Ajoutez des instruments avec le formulaire.
+        </div>
+      </div>
+
+      <!-- Add instrument form -->
+      <div class="glass-panel" style="padding:10px">
+        <div style="font-size:10px;font-family:var(--mono);letter-spacing:.08em;color:var(--text);margin-bottom:8px">AJOUTER UN INSTRUMENT</div>
+        <form id="watchlist-form" autocomplete="off">
+          <div class="form-group">
+            <label class="form-label">RECHERCHER</label>
+            <div style="display:flex;gap:4px">
+              <input type="text" id="wl-search-input" class="form-input"
+                     placeholder="AAPL, Nikkei, BTC-USD…" minlength="2" maxlength="20">
+              <button type="button" id="wl-search-btn" class="btn btn-secondary" style="white-space:nowrap;padding:3px 8px">🔍</button>
+            </div>
+            <div id="wl-search-results" style="display:none;margin-top:3px;position:relative;z-index:10"></div>
+          </div>
+
+          <div id="wl-preview" style="display:none;margin-bottom:8px;padding:6px 8px;background:rgba(100,240,200,.06);border:1px solid rgba(100,240,200,.2);border-radius:4px;font-size:9px;font-family:var(--mono)">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px">
+              <div>
+                <span id="wl-prev-name" style="color:var(--accent);font-weight:700"></span>
+                <span id="wl-prev-symbol" style="color:var(--dim);margin-left:6px"></span>
+                <span id="wl-prev-type" style="margin-left:4px;background:rgba(100,240,200,.1);color:var(--accent);padding:0 4px;border-radius:2px"></span>
+              </div>
+              <div style="text-align:right">
+                <span id="wl-prev-price" style="color:var(--text);font-weight:700"></span>
+                <span id="wl-prev-change" style="margin-left:4px"></span>
+              </div>
+            </div>
+          </div>
+
+          <input type="hidden" id="wl-sym">
+          <input type="hidden" id="wl-sym-name">
+          <input type="hidden" id="wl-sym-type">
+
+          <div class="form-group">
+            <label class="form-label" for="watchlist-alias">ALIAS (optionnel)</label>
+            <input type="text" id="watchlist-alias" class="form-input" placeholder="Nom personnalisé…">
+          </div>
+
+          <div style="font-size:8px;font-family:var(--mono);color:var(--dim);margin-bottom:6px">
+            <div id="limits-info" style="display:none"><span id="limits-text"></span></div>
+          </div>
+
+          <div style="display:flex;gap:6px;justify-content:flex-end">
+            <button type="reset" class="btn btn-secondary">Réinitialiser</button>
+            <button type="submit" id="wl-submit-btn" class="btn btn-primary" disabled>+ Ajouter</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Comparison chart -->
+    <div class="glass-panel" style="padding:10px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+        <span style="font-size:10px;font-family:var(--mono);letter-spacing:.08em;color:var(--text)">COMPARAISON BASE 100</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <select id="compare-period" class="indicator-select" style="width:auto">
+            <option value="30">1 mois</option>
+            <option value="90" selected>3 mois</option>
+            <option value="180">6 mois</option>
+            <option value="365">1 an</option>
+          </select>
+          <button id="btn-compare" class="btn btn-primary" onclick="loadCombinedChart()">↗ Comparer</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-size:8px;font-family:var(--mono);color:var(--dim)">INSTRUMENTS À COMPARER</span>
+          <div style="display:flex;gap:8px">
+            <button type="button" style="font-size:8px;color:var(--accent);background:none;border:none;cursor:pointer" onclick="toggleAllCompare(true)">Tout sélectionner</button>
+            <button type="button" style="font-size:8px;color:var(--dim);background:none;border:none;cursor:pointer" onclick="toggleAllCompare(false)">Tout désélectionner</button>
+          </div>
+        </div>
+        <div id="compare-checkboxes" style="display:flex;flex-wrap:wrap;gap:4px">
+          <span style="font-size:9px;font-family:var(--mono);color:var(--dim)">Chargement…</span>
+        </div>
+        <div id="compare-hint" style="font-size:8px;color:var(--dim);margin-top:4px;display:none">Sélectionnez au moins 2 instruments pour activer la comparaison.</div>
+      </div>
+
+      <div id="compare-status" style="font-size:8px;font-family:var(--mono);color:var(--dim);margin-bottom:6px;display:none"></div>
+
+      <div style="position:relative;height:320px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:4px;padding:8px">
+        <div id="chart-placeholder" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:9px;font-family:var(--mono);color:var(--dim)">
+          Sélectionner des instruments → Lancer la comparaison
+        </div>
+        <canvas id="watchlist-chart" style="display:none;width:100%;height:100%"></canvas>
+      </div>
+    </div>
+
+    <!-- Export -->
+    <div class="glass-panel" style="padding:10px">
+      <div style="font-size:10px;font-family:var(--mono);letter-spacing:.08em;color:var(--text);margin-bottom:8px">EXPORT ET PARTAGE</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-secondary" onclick="exportWatchlistCSV()">↓ Exporter CSV</button>
+        <button class="btn btn-secondary" onclick="shareWatchlist()">⤴ Partager</button>
+        <button class="btn btn-secondary" onclick="printWatchlist()">⎙ Imprimer</button>
+        <button class="btn btn-danger" onclick="clearWatchlist()">✕ Vider la watchlist</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='economic/utils.js') }}"></script>
+<script src="{{ url_for('static', filename='economic/watchlist.js') }}?v=3"></script>
+<script>
+// Dark theme Chart.js override
+document.addEventListener('DOMContentLoaded', function(){
+  if(window.Chart){
+    Chart.defaults.color='#64748b';
+    Chart.defaults.borderColor='rgba(255,255,255,.06)';
+  }
+});
+</script>
+{% endblock %}

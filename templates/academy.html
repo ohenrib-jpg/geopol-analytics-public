@@ -1,0 +1,142 @@
+{% extends "base_emma.html" %}
+
+{% block title %}GEOPOL Academy — Centre d'Entrainement Strategique{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academy.css') }}?v=1">
+{% endblock %}
+
+{% block body %}
+<div class="acad-lobby" id="acad-lobby">
+
+  <!-- Background video -->
+  <div class="acad-lobby-bg">
+    <video autoplay loop muted playsinline
+           src="{{ url_for('static', filename='academy/bg-loop.mp4') }}"
+           onerror="this.style.display='none'"></video>
+  </div>
+
+  <!-- Theme sonore (autoplay) -->
+  <audio id="acad-theme" loop preload="auto" autoplay
+         src="{{ url_for('static', filename='academy/theme.mp3') }}"></audio>
+
+  <div class="acad-lobby-content">
+
+    <!-- Header -->
+    <div class="acad-header">
+      <img src="{{ url_for('static', filename='academy/geopol_academy.jpg') }}?v=1"
+           alt="GEOPOL Academy"
+           style="height:80px;width:auto;border-radius:8px;margin-bottom:10px;
+                  filter:drop-shadow(0 0 20px rgba(179,136,255,.4))">
+      <h1>GEOPOL ACADEMY</h1>
+      <span class="acad-subtitle">Centre d'Entrainement Strategique</span>
+      <!-- Audio toggle -->
+      <button id="acad-audio-toggle"
+              style="margin-top:10px;background:none;border:1px solid rgba(179,136,255,.2);
+                     border-radius:4px;padding:4px 10px;cursor:pointer;color:rgba(232,244,240,.35);
+                     font-family:var(--mono);font-size:10px;letter-spacing:.06em;transition:all .15s"
+              title="Theme sonore">
+        <i class="fas fa-volume-mute"></i> AUDIO
+      </button>
+    </div>
+
+    <!-- Global progress -->
+    <div class="acad-progress-global">
+      <div class="acad-prog-bar">
+        <div class="acad-prog-fill" id="acad-prog-fill" style="width:0%"></div>
+      </div>
+      <span class="acad-prog-label" id="acad-prog-label">0%</span>
+    </div>
+
+    <!-- Tutorials button (separated from sectors) -->
+    {% set tut_cat = catalog.categories | selectattr('id', 'eq', 'tutoriels') | first %}
+    {% if tut_cat %}
+    <a href="{{ url_for('academy.category', category_id='tutoriels') }}" class="acad-tut-btn">
+      <i class="fas {{ tut_cat.icon }}"></i>
+      <span>{{ (tut_cat.label.fr if tut_cat.label is mapping else tut_cat.label) | upper }}</span>
+      <span class="acad-tut-count"></span>
+    </a>
+    {% endif %}
+
+    <!-- Toggle Missions / Campagnes -->
+    <div class="acad-toggle">
+      <button id="acad-btn-missions" class="active">MISSIONS</button>
+      <button id="acad-btn-campaigns">CAMPAGNES</button>
+    </div>
+
+    <!-- MISSIONS: 5 sectors grid -->
+    <div id="acad-missions">
+      <div class="acad-sectors">
+        {% for cat in catalog.categories if cat.id != 'tutoriels' %}
+        <a href="{{ url_for('academy.category', category_id=cat.id) }}"
+           class="acad-sector-card" data-category="{{ cat.id }}"
+           style="--sector-color: {{ cat.color }}">
+          <i class="fas {{ cat.icon }} acad-sector-icon" style="color: {{ cat.color }}"></i>
+          <div class="acad-sector-label">{{ (cat.label.fr if cat.label is mapping else cat.label) | upper }}</div>
+          <div class="acad-sector-ops">{{ cat.courses | length }} OPS</div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- CAMPAGNES (hidden by default) -->
+    <div id="acad-campaigns" style="display:none">
+      <div class="acad-campaigns" id="acad-campaigns-list">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.__ACAD_CATALOG__ = {{ catalog | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/academy.js') }}?v=1"></script>
+<script>
+(function(){
+  var btn = document.getElementById('acad-audio-toggle');
+  var audio = document.getElementById('acad-theme');
+  if (!btn || !audio) return;
+  audio.volume = 0.25;
+  var playing = false;
+
+  function setPlaying(state) {
+    playing = state;
+    if (state) {
+      btn.innerHTML = '<i class="fas fa-volume-up"></i> AUDIO';
+      btn.style.borderColor = '#b388ff';
+      btn.style.color = '#b388ff';
+    } else {
+      btn.innerHTML = '<i class="fas fa-volume-mute"></i> AUDIO';
+      btn.style.borderColor = 'rgba(179,136,255,.2)';
+      btn.style.color = 'rgba(232,244,240,.35)';
+    }
+  }
+
+  // Autoplay attempt
+  audio.play().then(function(){ setPlaying(true); }).catch(function(){
+    // Browser blocked autoplay — start on first user click anywhere
+    setPlaying(false);
+    function unlockAudio() {
+      audio.play().then(function(){ setPlaying(true); }).catch(function(){});
+      document.removeEventListener('click', unlockAudio);
+    }
+    document.addEventListener('click', unlockAudio);
+  });
+
+  btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (playing) {
+      audio.pause();
+      setPlaying(false);
+    } else {
+      audio.play().catch(function(){});
+      setPlaying(true);
+    }
+  });
+})();
+</script>
+{% endblock %}

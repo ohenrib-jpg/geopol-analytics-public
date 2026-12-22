@@ -1,0 +1,109 @@
+{
+ "flows": {
+  "platform_flows": [
+   {
+    "count": 207,
+    "from": "mastodon",
+    "to": "bluesky"
+   },
+   {
+    "count": 110,
+    "from": "bluesky",
+    "to": "mastodon"
+   },
+   {
+    "count": 46,
+    "from": "vkontakte",
+    "to": "telegram"
+   },
+   {
+    "count": 45,
+    "from": "telegram",
+    "to": "vkontakte"
+   },
+   {
+    "count": 22,
+    "from": "telegram",
+    "to": "mastodon"
+   },
+   {
+    "count": 20,
+    "from": "telegram",
+    "to": "bluesky"
+   },
+   {
+    "count": 13,
+    "from": "hackernews",
+    "to": "youtube"
+   },
+   {
+    "count": 9,
+    "from": "mastodon",
+    "to": "telegram"
+   },
+   {
+    "count": 9,
+    "from": "vkontakte",
+    "to": "mastodon"
+   },
+   {
+    "count": 8,
+    "from": "bluesky",
+    "to": "vkontakte"
+   },
+   {
+    "count": 5,
+    "from": "vkontakte",
+    "to": "bluesky"
+   },
+   {
+    "count": 4,
+    "from": "bluesky",
+    "to": "telegram"
+   },
+   {
+    "count": 3,
+    "from": "mastodon",
+    "to": "vkontakte"
+   },
+   {
+    "count": 3,
+    "from": "hackernews",
+    "to": "mastodon"
+   },
+   {
+    "count": 3,
+    "from": "hackernews",
+    "to": "bluesky"
+   },
+   {
+    "count": 2,
+    "from": "mastodon",
+    "to": "hackernews"
+   },
+   {
+    "count": 2,
+    "from": "bluesky",
+    "to": "hackernews"
+   },
+   {
+    "count": 2,
+    "from": "thinktank",
+    "to": "mastodon"
+   },
+   {
+    "count": 1,
+    "from": "vkontakte",
+    "to": "hackernews"
+   },
+   {
+    "count": 1,
+    "from": "hackernews",
+    "to": "telegram"
+   }
+  ],
+  "total_flow_types": 20
+ },
+ "period_days": 7,
+ "success": true
+}

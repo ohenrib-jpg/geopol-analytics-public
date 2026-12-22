@@ -1,0 +1,124 @@
+series_id                     	year	period	       value	footnote_codes
+CXUGASFUELLB0102M             	2023	A01	        1324	
+CXUGASFUELLB0102M             	2024	A01	        1262	
+CXUGASOILLB0102M              	1984	A01	         559	
+CXUGASOILLB0102M              	1985	A01	         538	
+CXUGASOILLB0102M              	1986	A01	         488	
+CXUGASOILLB0102M              	1987	A01	         372	
+CXUGASOILLB0102M              	1988	A01	         459	
+CXUGASOILLB0102M              	1989	A01	         465	
+CXUGASOILLB0102M              	1990	A01	         521	
+CXUGASOILLB0102M              	1991	A01	         471	
+CXUGASOILLB0102M              	1992	A01	         454	
+CXUGASOILLB0102M              	1993	A01	         450	
+CXUGASOILLB0102M              	1994	A01	         490	
+CXUGASOILLB0102M              	1995	A01	         470	
+CXUGASOILLB0102M              	1996	A01	         524	
+CXUGASOILLB0102M              	1997	A01	         521	
+CXUGASOILLB0102M              	1998	A01	         500	
+CXUGASOILLB0102M              	1999	A01	         505	
+CXUGASOILLB0102M              	2000	A01	         631	
+CXUGASOILLB0102M              	2001	A01	         599	
+CXUGASOILLB0102M              	2002	A01	         581	
+CXUGASOILLB0102M              	2003	A01	         614	
+CXUGASOILLB0102M              	2004	A01	         730	
+CXUGASOILLB0102M              	2005	A01	         882	
+CXUGASOILLB0102M              	2006	A01	         991	
+CXUGASOILLB0102M              	2007	A01	        1046	
+CXUGASOILLB0102M              	2008	A01	        1243	
+CXUGASOILLB0102M              	2009	A01	         926	
+CXUGASOILLB0102M              	2010	A01	        1009	
+CXUGASOILLB0102M              	2011	A01	        1227	
+CXUGASOILLB0102M              	2012	A01	        1222	
+CXUGASOILLB0102M              	2013	A01	        1231	
+CXUGASOILLB0102M              	2014	A01	        1160	
+CXUGASOILLB0102M              	2015	A01	         939	
+CXUGASOILLB0102M              	2016	A01	         902	
+CXUGASOILLB0102M              	2017	A01	         920	
+CXUGASOILLB0102M              	2018	A01	         986	
+CXUGASOILLB0102M              	2019	A01	         998	
+CXUGASOILLB0102M              	2020	A01	         817	
+CXUGASOILLB0102M              	2021	A01	        1111	
+CXUGASOILLB0102M              	2022	A01	        1553	
+CXUGASOILLB0102M              	2023	A01	           1	6
+CXUINCAFTTXLB0102M            	1984	A01	        3137	1
+CXUINCAFTTXLB0102M            	1985	A01	        3463	1
+CXUINCAFTTXLB0102M            	1986	A01	        3667	1
+CXUINCAFTTXLB0102M            	1987	A01	        4494	1
+CXUINCAFTTXLB0102M            	1988	A01	        4854	1
+CXUINCAFTTXLB0102M            	1989	A01	        5669	1
+CXUINCAFTTXLB0102M            	1990	A01	        5553	1
+CXUINCAFTTXLB0102M            	1991	A01	        5648	1
+CXUINCAFTTXLB0102M            	1992	A01	        5841	1
+CXUINCAFTTXLB0102M            	1993	A01	        6285	1
+CXUINCAFTTXLB0102M            	1994	A01	        5707	1
+CXUINCAFTTXLB0102M            	1995	A01	        6186	1
+CXUINCAFTTXLB0102M            	1996	A01	        6365	1
+CXUINCAFTTXLB0102M            	1997	A01	        7008	1
+CXUINCAFTTXLB0102M            	1998	A01	        7049	1
+CXUINCAFTTXLB0102M            	1999	A01	        7101	1
+CXUINCAFTTXLB0102M            	2000	A01	        7457	1
+CXUINCAFTTXLB0102M            	2001	A01	        7911	1
+CXUINCAFTTXLB0102M            	2002	A01	        8323	1
+CXUINCAFTTXLB0102M            	2003	A01	        8260	1
+CXUINCAFTTXLB0102M            	2004	A01	        9220	
+CXUINCAFTTXLB0102M            	2005	A01	        9688	
+CXUINCAFTTXLB0102M            	2006	A01	        9969	
+CXUINCAFTTXLB0102M            	2007	A01	       10534	
+CXUINCAFTTXLB0102M            	2008	A01	       10608	
+CXUINCAFTTXLB0102M            	2009	A01	        9956	
+CXUINCAFTTXLB0102M            	2010	A01	       10034	
+CXUINCAFTTXLB0102M            	2011	A01	       10074	
+CXUINCAFTTXLB0102M            	2012	A01	       10171	
+CXUINCAFTTXLB0102M            	2013	A01	       10092	8
+CXUINCAFTTXLB0102M            	2014	A01	       10750	8
+CXUINCAFTTXLB0102M            	2015	A01	       11416	8
+CXUINCAFTTXLB0102M            	2016	A01	       11832	8
+CXUINCAFTTXLB0102M            	2017	A01	       11933	8
+CXUINCAFTTXLB0102M            	2018	A01	       11695	8
+CXUINCAFTTXLB0102M            	2019	A01	       12236	8
+CXUINCAFTTXLB0102M            	2020	A01	       15140	8
+CXUINCAFTTXLB0102M            	2021	A01	       15909	8
+CXUINCAFTTXLB0102M            	2022	A01	       16247	8
+CXUINCAFTTXLB0102M            	2023	A01	       16171	8
+CXUWATERLB0102M               	1984	A01	          80	
+CXUWATERLB0102M               	1985	A01	          90	
+CXUWATERLB0102M               	1986	A01	          89	
+CXUWATERLB0102M               	1987	A01	          81	
+CXUWATERLB0102M               	1988	A01	         103	
+CXUWATERLB0102M               	1989	A01	         106	
+CXUWATERLB0102M               	1990	A01	         107	
+CXUWATERLB0102M               	1991	A01	         125	
+CXUWATERLB0102M               	1992	A01	         129	
+CXUWATERLB0102M               	1993	A01	         143	
+CXUWATERLB0102M               	1994	A01	         153	
+CXUWATERLB0102M               	1995	A01	         145	
+CXUWATERLB0102M               	1996	A01	         147	
+CXUWATERLB0102M               	1997	A01	         165	
+CXUWATERLB0102M               	1998	A01	         149	
+CXUWATERLB0102M               	1999	A01	         161	
+CXUWATERLB0102M               	2000	A01	         168	
+CXUWATERLB0102M               	2001	A01	         182	
+CXUWATERLB0102M               	2002	A01	         180	
+CXUWATERLB0102M               	2003	A01	         177	
+CXUWATERLB0102M               	2004	A01	         164	
+CXUWATERLB0102M               	2005	A01	         201	
+CXUWATERLB0102M               	2006	A01	         220	
+CXUWATERLB0102M               	2007	A01	         242	
+CXUWATERLB0102M               	2008	A01	         254	
+CXUWATERLB0102M               	2009	A01	         269	
+CXUWATERLB0102M               	2010	A01	         276	
+CXUWATERLB0102M               	2011	A01	         290	
+CXUWATERLB0102M               	2012	A01	         295	
+CXUWATERLB0102M               	2013	A01	         287	
+CXUWATERLB0102M               	2014	A01	         299	
+CXUWATERLB0102M               	2015	A01	         299	
+CXUWATERLB0102M               	2016	A01	         321	
+CXUWATERLB0102M               	2017	A01	         329	
+CXUWATERLB0102M               	2018	A01	         344	
+CXUWATERLB0102M               	2019	A01	         392	
+CXUWATERLB0102M               	2020	A01	         423	
+CXUWATERLB0102M               	2021	A01	         423	
+CXUWATERLB0102M               	2022	A01	         439	
+CXUWATERLB0102M               	2023	A01	         474	
+CXUWATERLB0102M               	2024	A01	         474	

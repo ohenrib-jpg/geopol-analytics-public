@@ -1,0 +1,52 @@
+{
+    "interval_seconds": 600,
+    "topics": [
+        {
+            "name": "Conflits actifs",
+            "query": "war conflict military operation",
+            "gdelt_max": 15,
+            "rss_max": 10,
+            "inject_articles": true,
+            "inject_alerts": true,
+            "alert_severity": "critical",
+            "alert_category": "geopolitical",
+            "alert_material_code": "CONFLICT"
+        },
+        {
+            "name": "Sécurité maritime",
+            "query": "shipping blockade Red Sea Strait Hormuz",
+            "gdelt_max": 10,
+            "rss_max": 8,
+            "inject_articles": true,
+            "inject_alerts": true,
+            "alert_severity": "high",
+            "alert_category": "supply_chain",
+            "alert_material_code": "MARITIME"
+        },
+        {
+            "name": "Sanctions internationales",
+            "query": "sanctions embargo trade restriction",
+            "gdelt_max": 10,
+            "rss_max": 8,
+            "inject_articles": true,
+            "inject_alerts": true,
+            "alert_severity": "warning",
+            "alert_category": "supply_chain",
+            "alert_material_code": "SANCTIONS"
+        },
+        {
+            "name": "Matières premières",
+            "query": "oil gas rare earth commodity price",
+            "gdelt_max": 10,
+            "rss_max": 8,
+            "inject_articles": true,
+            "inject_alerts": true,
+            "alert_severity": "warning",
+            "alert_category": "price_volatility",
+            "alert_material_code": "COMMODITY"
+        }
+    ],
+    "notify_rag": true,
+    "max_total_articles_per_cycle": 60,
+    "log_level": "INFO"
+}

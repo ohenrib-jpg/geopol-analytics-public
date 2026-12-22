@@ -1,0 +1,556 @@
+{% extends "base.html" %}
+
+{% block title %}Flux Stratégiques - Risque d'Approvisionnement{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('flux_strategiques.static', filename='fluxStrategiques/css/flux-strategiques.css') }}">
+<link rel="stylesheet" href="{{ url_for('flux_strategiques.static', filename='fluxStrategiques/css/data-badges.css') }}">
+<div id="flux-strategiques-page" class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+
+    <!-- Header -->
+    <div class="bg-slate-800/50 backdrop-blur-sm border-b border-slate-700 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 rounded-full bg-gradient-to-r from-orange-500 to-red-600 flex items-center justify-center">
+                        <i class="fas fa-industry text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white" data-i18n="flux.title">Flux Stratégiques</h1>
+                        <p class="text-sm text-slate-400" data-i18n="flux.subtitle">Analyse du risque d'approvisionnement en matières critiques</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <select id="regionSelector" class="bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-sm text-white">
+                        <option value="EU27">🇪🇺 Union Européenne</option>
+                        <option value="USA">🇺🇸 États-Unis</option>
+                        <option value="CHN">🇨🇳 Chine</option>
+                    </select>
+                    <a href="/" class="text-slate-400 hover:text-white transition-colors">
+                        <i class="fas fa-home mr-2"></i>Accueil
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Dashboard des Données Réelles -->
+    <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6 mb-8">
+        <h3 class="text-lg font-bold text-white mb-4 flex items-center">
+            <i class="fas fa-database text-green-400 mr-2"></i>
+            <span data-i18n="flux.data_state">État des Données Réelles</span>
+        </h3>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Sources de données -->
+            <div class="bg-slate-900/50 rounded-lg p-4">
+                <h4 class="text-sm font-semibold text-slate-400 mb-2" data-i18n="flux.sources_active">Sources Actives</h4>
+                <div id="data-sources-status">
+                    <!-- Rempli dynamiquement -->
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-slate-300 text-sm">yFinance</span>
+                        <span class="badge badge-green text-xs" data-i18n="flux.status_active">✅ Actif</span>
+                    </div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-slate-300 text-sm">World Bank</span>
+                        <span class="badge badge-yellow text-xs" data-i18n="flux.status_partial">⚠️ Partiel</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-300 text-sm">Eurostat</span>
+                        <span class="badge badge-green text-xs" data-i18n="flux.status_active">✅ Actif</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Qualité des données -->
+            <div class="bg-slate-900/50 rounded-lg p-4">
+                <h4 class="text-sm font-semibold text-slate-400 mb-2" data-i18n="flux.data_quality">Qualité des Données</h4>
+                <div id="data-quality-metrics">
+                    <!-- Rempli dynamiquement -->
+                    <div class="mb-2">
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-slate-300" data-i18n="flux.real_prices">Prix Réels</span>
+                            <span class="text-green-400">78%</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2">
+                            <div class="h-2 rounded-full bg-green-500" style="width: 78%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-slate-300" data-i18n="flux.hhi_dynamic">HHI Dynamique</span>
+                            <span class="text-yellow-400">42%</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2">
+                            <div class="h-2 rounded-full bg-yellow-500" style="width: 42%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recommandations d'amélioration -->
+            <div class="bg-slate-900/50 rounded-lg p-4">
+                <h4 class="text-sm font-semibold text-slate-400 mb-2" data-i18n="flux.improvements">Améliorations Possibles</h4>
+                <ul class="space-y-2 text-sm">
+                    <li class="text-slate-300 flex items-start">
+                        <i class="fas fa-exclamation-triangle text-yellow-400 mr-2 mt-1"></i>
+                        <span>Ajouter sources prix pour Germanium</span>
+                    </li>
+                    <li class="text-slate-300 flex items-start">
+                        <i class="fas fa-chart-line text-blue-400 mr-2 mt-1"></i>
+                        <span>Améliorer indicateurs World Bank HHI</span>
+                    </li>
+                    <li class="text-slate-300 flex items-start">
+                        <i class="fas fa-sync-alt text-green-400 mr-2 mt-1"></i>
+                        <span>Mettre à jour données Eurostat 2024</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs Navigation -->
+    <div class="bg-slate-800/30 border-b border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-1">
+                    <button class="tab-btn active" data-tab="overview">
+                        <i class="fas fa-chart-line mr-2"></i><span data-i18n="flux.overview">Vue d'ensemble</span>
+                    </button>
+                    <button class="tab-btn" data-tab="crypto">
+                        🪙 <span data-i18n="flux.crypto_tab">Crypto Markets</span>
+                    </button>
+                </div>
+                <button class="settings-btn">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- Tab Content: Overview -->
+        <div id="tab-overview" class="tab-content active">
+
+            <!-- Badge Legend -->
+            <div id="badge-legend-container"></div>
+
+            <!-- API Monitoring Section -->
+            <div id="api-monitoring-container"></div>
+
+            <!-- KPIs Summary -->
+            <div id="kpiContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- KPIs générés dynamiquement -->
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6 animate-pulse">
+                    <div class="h-4 bg-slate-700 rounded w-1/2 mb-4"></div>
+                    <div class="h-8 bg-slate-700 rounded w-3/4"></div>
+                </div>
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6 animate-pulse">
+                    <div class="h-4 bg-slate-700 rounded w-1/2 mb-4"></div>
+                    <div class="h-8 bg-slate-700 rounded w-3/4"></div>
+                </div>
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6 animate-pulse">
+                    <div class="h-4 bg-slate-700 rounded w-1/2 mb-4"></div>
+                    <div class="h-8 bg-slate-700 rounded w-3/4"></div>
+                </div>
+            </div>
+
+            <!-- Critical Materials Section -->
+            <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6 mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-bold text-white flex items-center">
+                        <i class="fas fa-exclamation-triangle text-red-400 mr-2"></i>
+                        <span data-i18n="flux.materials_critical">Matériaux à Risque Critique</span>
+                    </h2>
+                    <button onclick="refreshDashboard()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center">
+                        <i class="fas fa-sync-alt mr-2"></i><span data-i18n="flux.btn_refresh">Actualiser</span>
+                    </button>
+                </div>
+
+                <div id="criticalMaterialsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Cartes générées dynamiquement -->
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fas fa-spinner fa-spin text-4xl mb-4"></i>
+                        <p data-i18n="flux.loading_data">Chargement des données...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <!-- HHI Distribution Chart -->
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6">
+                    <h3 class="text-lg font-bold text-white mb-4 flex items-center">
+                        <i class="fas fa-chart-pie text-purple-400 mr-2"></i>
+                        <span data-i18n="flux.hhi_distribution">Distribution de Concentration (HHI)</span>
+                    </h3>
+                    <div class="h-64">
+                        <canvas id="hhiChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Risk Categories Chart -->
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6">
+                    <h3 class="text-lg font-bold text-white mb-4 flex items-center">
+                        <i class="fas fa-chart-bar text-green-400 mr-2"></i>
+                        <span data-i18n="flux.risk_categories">Catégories de Risque</span>
+                    </h3>
+                    <div class="h-64">
+                        <canvas id="riskCategoriesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Material Categories -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Rare Earths -->
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6">
+                    <h3 class="text-lg font-bold text-white mb-4 flex items-center">
+                        <i class="fas fa-gem text-yellow-400 mr-2"></i>
+                        <span data-i18n="flux.rare_earths">Terres Rares</span> (7)
+                    </h3>
+                    <div id="rareEarthsList" class="space-y-2">
+                        <!-- Liste générée dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- Semiconductors -->
+                <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-6">
+                    <h3 class="text-lg font-bold text-white mb-4 flex items-center">
+                        <i class="fas fa-microchip text-blue-400 mr-2"></i>
+                        <span data-i18n="flux.semiconductors">Semi-conducteurs</span> (7)
+                    </h3>
+                    <div id="semiconductorsList" class="space-y-2">
+                        <!-- Liste générée dynamiquement -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        <!-- End Tab Content: Overview -->
+        <!-- Tab Content: Crypto Markets -->
+        <div id="tab-crypto" class="tab-content hidden">
+
+            <!-- Crypto Loading Indicator -->
+            <div id="crypto-loading" class="hidden text-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-blue-400 mb-4"></i>
+                <p class="text-slate-400" data-i18n="flux.loading_crypto">Chargement des données crypto...</p>
+            </div>
+
+            <!-- Crypto Error Message -->
+            <div id="crypto-error" class="hidden bg-red-500/20 border border-red-500 text-red-200 px-4 py-3 rounded-lg mb-4">
+            </div>
+
+            <!-- Crypto Market Overview -->
+            <div id="crypto-market-overview" class="mb-6">
+                <!-- Stats générées dynamiquement -->
+            </div>
+
+            <!-- Crypto Controls -->
+            <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 p-4 mb-6">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div class="flex items-center gap-4">
+                        <div>
+                            <label class="text-sm text-slate-400 block mb-1">Nombre de cryptos</label>
+                            <select id="crypto-limit-select" class="bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-sm text-white">
+                                <option value="10">Top 10</option>
+                                <option value="25">Top 25</option>
+                                <option value="50">Top 50</option>
+                                <option value="100">Top 100</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-sm text-slate-400 block mb-1">Devise</label>
+                            <select id="crypto-currency-select" class="bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-sm text-white">
+                                <option value="usd">USD ($)</option>
+                                <option value="eur">EUR (€)</option>
+                                <option value="btc">BTC (₿)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button id="crypto-refresh-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm transition flex items-center">
+                        <i class="fas fa-sync-alt mr-2"></i><span data-i18n="flux.btn_refresh">Actualiser</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Crypto Table -->
+            <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-slate-700/50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-300 uppercase">#</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-300 uppercase">Nom</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-300 uppercase">Prix</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-300 uppercase">24h</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-300 uppercase">7j</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-300 uppercase">Market Cap</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-300 uppercase">Volume 24h</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold text-slate-300 uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="crypto-table-body" class="divide-y divide-slate-700">
+                            <!-- Rows générées dynamiquement -->
+                            <tr>
+                                <td colspan="8" class="text-center text-slate-400 py-8" data-i18n="flux.loading">
+                                    Chargement...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+        <!-- End Tab Content: Crypto -->
+
+    </div>
+
+</div>
+
+<!-- Crypto Details Modal -->
+<div id="crypto-details-modal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-800 rounded-xl border border-slate-700 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-white" data-i18n="flux.crypto_details">Détails Crypto</h3>
+                <button onclick="document.getElementById('crypto-details-modal').classList.add('hidden')"
+                        class="text-slate-400 hover:text-white">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <!-- Price Chart -->
+            <div class="mb-6">
+                <h4 class="text-lg font-semibold text-white mb-4" data-i18n="flux.crypto_history">Historique des prix (30j)</h4>
+                <div class="h-64 bg-slate-900/50 rounded-lg p-4">
+                    <canvas id="crypto-price-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Volatility Metrics -->
+            <div>
+                <h4 class="text-lg font-semibold text-white mb-4" data-i18n="flux.crypto_volatility">Métriques de volatilité</h4>
+                <div id="crypto-volatility-metrics">
+                    <!-- Metrics générées dynamiquement -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Custom styles for FluxStrategiques */
+.material-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.material-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+
+.risk-badge-critical {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+}
+
+.risk-badge-high {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.risk-badge-moderate {
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+}
+
+.risk-badge-low {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+/* Tabs Styles */
+.tab-btn {
+    padding: 1rem 1.5rem;
+    color: #94a3b8;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+
+.tab-btn:hover {
+    color: #fff;
+    background: rgba(51, 65, 85, 0.3);
+}
+
+.tab-btn.active {
+    color: #fff;
+    border-bottom-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.1);
+}
+
+.settings-btn {
+    padding: 0.75rem 1rem;
+    color: #94a3b8;
+    background: rgba(51, 65, 85, 0.5);
+    border: 1px solid #475569;
+    border-radius: 0.5rem;
+    transition: all 0.2s;
+    cursor: pointer;
+    font-size: 1.1rem;
+}
+
+.settings-btn:hover {
+    color: #fff;
+    background: rgba(59, 130, 246, 0.2);
+    border-color: #3b82f6;
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+/* Crypto Specific Styles */
+.stat-card {
+    background: rgba(51, 65, 85, 0.3);
+    border: 1px solid #475569;
+    border-radius: 0.75rem;
+    padding: 1rem;
+}
+
+.stat-label {
+    color: #94a3b8;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+.stat-value {
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.metric-card {
+    background: rgba(51, 65, 85, 0.3);
+    border: 1px solid #475569;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    text-align: center;
+}
+</style>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<script src="{{ url_for('flux_strategiques.static', filename='fluxStrategiques/js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/crypto-markets.js') }}"></script>
+
+<script>
+// Tab Switching Logic
+document.addEventListener('DOMContentLoaded', () => {
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const targetTab = button.getAttribute('data-tab');
+
+            // Remove active class from all buttons and contents
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            tabContents.forEach(content => content.classList.remove('active'));
+
+            // Add active class to clicked button and corresponding content
+            button.classList.add('active');
+            const targetContent = document.getElementById(`tab-${targetTab}`);
+            if (targetContent) {
+                targetContent.classList.add('active');
+            }
+
+            // Initialize crypto manager when crypto tab is activated
+            if (targetTab === 'crypto' && !window.cryptoMarketsManager) {
+                window.cryptoMarketsManager = new CryptoMarketsManager();
+                window.cryptoMarketsManager.init();
+            }
+        });
+    });
+
+    // Settings button handler
+    const settingsBtn = document.querySelector('.settings-btn');
+    if (settingsBtn) {
+        settingsBtn.addEventListener('click', () => {
+            alert('Settings panel coming soon!');
+        });
+    }
+});
+</script>
+
+<!-- Data Badges Script -->
+<script src="{{ url_for('flux_strategiques.static', filename='fluxStrategiques/js/data-badges.js') }}"></script>
+<script>
+// Initialiser la légende des badges au chargement
+document.addEventListener('DOMContentLoaded', function() {
+    const legendContainer = document.getElementById('badge-legend-container');
+    if (legendContainer && window.DataBadges) {
+        legendContainer.innerHTML = window.DataBadges.createBadgeLegend();
+    }
+
+    // Charger le monitoring des APIs
+    const monitoringContainer = document.getElementById('api-monitoring-container');
+    if (monitoringContainer && window.DataBadges) {
+        window.DataBadges.displayAPIMonitoring().then(html => {
+            if (html) {
+                monitoringContainer.innerHTML = html;
+            }
+        });
+    }
+
+    // Rafraîchir le monitoring toutes les 30 secondes
+    setInterval(async () => {
+        const monitoringContainer = document.getElementById('api-monitoring-container');
+        if (monitoringContainer && window.DataBadges) {
+            const html = await window.DataBadges.displayAPIMonitoring();
+            if (html) {
+                monitoringContainer.innerHTML = html;
+            }
+        }
+    }, 30000);
+});
+
+// Surcharger la fonction renderMaterial pour inclure les badges
+if (typeof window.originalRenderMaterial === 'undefined') {
+    window.originalRenderMaterial = window.renderMaterial || function() {};
+}
+
+window.renderMaterial = function(material) {
+    // Appeler la fonction originale si elle existe
+    const originalHTML = window.originalRenderMaterial(material);
+
+    // Ajouter le badge si data_source est présent
+    if (material.data_source && window.DataBadges) {
+        const badge = window.DataBadges.createDataBadge(material.data_source);
+        // Injecter le badge dans le HTML
+        // Cette partie sera adaptée selon la structure exacte du HTML
+    }
+
+    return originalHTML;
+};
+</script>
+
+{% endblock %}

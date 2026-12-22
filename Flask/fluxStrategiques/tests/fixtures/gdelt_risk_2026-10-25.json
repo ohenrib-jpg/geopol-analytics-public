@@ -1,0 +1,169 @@
+{
+ "releve": "alerte 829 de /flux-strategiques/api/alerts?hours=168, relevé du 25/10/2026 (metadata = sortie de get_geopolitical_risk de l'époque)",
+ "alert": {
+  "id": 829,
+  "material_code": "LITHIUM",
+  "severity": "critical",
+  "score": 70.0,
+  "source": "GDELT_SYNTHESIS",
+  "created_at": "Sun, 25 Oct 2026 08:32:51 GMT",
+  "description": "Score de risque geopolitique: 70/100. 20 articles detectes avec mots-cles disruptifs. Evenements: 100."
+ },
+ "risk_data": {
+  "avg_tone": 0.0,
+  "countries": [
+   [
+    "Unknown",
+    100
+   ]
+  ],
+  "details": [
+   {
+    "country": "Unknown",
+    "date": "2026-10-25",
+    "source_url": "https://news.xmnn.cn/xmxw/202610/t20261025_457733.html",
+    "title": "经济稳健前行 质效稳步齐升 市发改委解读厦门前三季度经济运行情况 _ 新闻频道 _ 厦门网",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-25",
+    "source_url": "https://finance.eastmoney.com/a/202610253907149929.html",
+    "title": "200多位投资者聚焦 ， 亿纬锂能详解206GWh储能大单合作安排 ！ 公司今年四季度产能已订满 ， 储能业务海外占比将大增 _ 东方财富网",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-25",
+    "source_url": "https://k.sina.com.cn/article_1109550772_422266b401901egyo.html",
+    "title": "车顶激光雷达 ， 溜背车身 ， 全景天幕 ， 后排空间也不小 ！ ",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-25",
+    "source_url": "http://www.californiatelegraph.com/news/279397034/wall-street-fever-an-early-christmas-in-october-penny-stock-lovers-this-is-your-time-to-shine",
+    "title": "Wall Street Fever , an Early Christmas in October : Penny Stock Lovers , This Is Your Time To Shine",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-25",
+    "source_url": "https://www.ambito.com/economia/eduardo-crespo-especialista-desarrollo-economico-el-gobierno-va-tener-que-buscar-un-reset-del-programa-n6337539",
+    "title": "Eduardo Crespo , especialista en desarrollo económico : El Gobierno va a tener que buscar un reset del programa  ",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-25",
+    "source_url": "http://www.californiatelegraph.com/news/279397045/from-record-high-market-excitement-to-american-lithium-ambition-elektros-looks-north",
+    "title": "From Record - High Market Excitement to American Lithium Ambition : Elektros Looks North",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-25",
+    "source_url": "https://www.businesstimes.com.sg/companies-markets/capital-markets-currencies/chinas-us3-5-trillion-stock-rout-deepens-profits-sink-major-stimulus-stays-elusive",
+    "title": "China US$3 . 5 trillion stock rout deepens as profits sink , major stimulus stays elusive",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://naija247news.com/kodal-minerals-expands-west-african-lithium-ambitions-beyond-mali-mine/",
+    "title": "Kodal Minerals Expands West African Lithium Ambitions Beyond Mali Mine",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://www.slashgear.com/2292058/harbor-freight-tool-finds-outshine-tractor-supply-price-value/",
+    "title": "12 Harbor Freight Tool Finds That Outshine Tractor Supply In Price And Value",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://www.engadget.com/2292606/ev-battery-cooling-system-how-works/",
+    "title": "What Kind Of Cooling System Do EV Batteries Use And How Does It Work ? ",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://baijiahao.baidu.com/s?id=1879972948117104944",
+    "title": " 「 数说经济 」 了不起的  超级卖家+超级买家  ",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://www.zazoom.it/2026-10-24/fiere-rossi-siro-batterie-srl-forniamo-a-clienti-consulenza-personalizzata-per-giusta-accoppiata-di-batterie-e-caricabatterie/19844095/",
+    "title": "Fiere | Rossi Siro Batterie Srl  forniamo a clienti consulenza personalizzata per giusta accoppiata di batterie e caricabatterie  ",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://www.riotimesonline.com/paraguay-joins-pax-silica-us-ai-pact-26th-signatory-2026/",
+    "title": "Paraguay Joins Pax Silica , the US AI Supply Chain Pact",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://www.cantechletter.com/newswires/ai-and-ev-boom-draws-690-million-in-advanced-materials-investment-plans-to-thailand/",
+    "title": "AI and EV Boom Draws $690 Million in Advanced Materials Investment Plans to Thailand",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://www.gsmarena.com/oppo_find_x10_and_x10_pro_max_go_global_oled_macbook_coming_on_oct_28-news-75191.php",
+    "title": "Oppo Find X10 and X10 Pro Max go global , OLED MacBook coming on Oct 28",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "http://www.hna.de/politik/kaempfe-vereinen-sich-widerstand-gegen-mileis-kettensaege-waechst-zr-94556707.html",
+    "title": " „ Kämpfe vereinen sich  – Widerstand gegen Mileis Kettensäge wächst",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "http://www.op-online.de/politik/kaempfe-vereinen-sich-widerstand-gegen-mileis-kettensaege-waechst-zr-94556707.html",
+    "title": " „ Kämpfe vereinen sich  – Widerstand gegen Mileis Kettensäge wächst",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "http://www.fnp.de/politik/kaempfe-vereinen-sich-widerstand-gegen-mileis-kettensaege-waechst-zr-94556707.html",
+    "title": " „ Kämpfe vereinen sich  – Widerstand gegen Mileis Kettensäge wächst",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://www.huffingtonpost.it/esteri/2026/10/24/news/studenti_o_vucic_in_serbia_e_meglio_parlare_poco_di_europa-22977125/",
+    "title": "Studenti o Vučić , in Serbia è meglio parlare poco di Europa",
+    "tone": 0.0
+   },
+   {
+    "country": "Unknown",
+    "date": "2026-10-24",
+    "source_url": "https://www.stock-world.de/vulcan-energy-aktie-citigroup-greift-zu/",
+    "title": "Vulcan Energy Aktie : Citigroup greift zu ! ",
+    "tone": 0.0
+   }
+  ],
+  "events_count": 100,
+  "material": "LITHIUM",
+  "period_days": 30,
+  "risk_score": 70,
+  "success": true,
+  "timestamp": "2026-10-25T08:08:16.937222"
+ }
+}

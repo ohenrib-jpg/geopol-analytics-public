@@ -1,0 +1,387 @@
+{% extends "base_emma.html" %}
+{% block title %}Trade-Bot Performances — GEOPOL Analytics{% endblock %}
+
+{% block head %}
+<style>
+:root {
+  --tp-bg: #080c0a;
+  --tp-panel: rgba(20,28,24,.72);
+  --tp-border: rgba(255,255,255,.08);
+  --tp-accent: #64f0c8;
+  --tp-text: #e4ece8;
+  --tp-dim: #6a8a82;
+  --tp-warn: #ffb84c;
+  --tp-danger: #ff5f63;
+  --tp-up: #64f0c8;
+  --tp-down: #ff5f63;
+  --tp-mono: "JetBrains Mono","IBM Plex Mono",ui-monospace,monospace;
+  --tp-sans: "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+}
+body { background: var(--tp-bg); color: var(--tp-text); font-family: var(--tp-sans); }
+
+.tp-container { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
+
+/* Header */
+.tp-header { text-align: center; margin-bottom: 32px; }
+.tp-header h1 {
+  font-size: 22px; font-weight: 600; font-family: var(--tp-mono);
+  letter-spacing: .08em; margin: 0 0 8px 0;
+}
+.tp-ghost {
+  display: inline-block; background: rgba(255,95,99,.1); color: var(--tp-danger);
+  border: 1px solid rgba(255,95,99,.2); padding: 3px 12px; border-radius: 3px;
+  font-size: 9px; font-weight: 700; letter-spacing: 1.5px; font-family: var(--tp-mono);
+  text-transform: uppercase; margin-bottom: 6px;
+}
+.tp-subtitle {
+  font-size: 12px; color: var(--tp-dim); font-family: var(--tp-mono);
+}
+
+/* KPI grid */
+.tp-kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px; margin-bottom: 28px;
+}
+.tp-kpi {
+  background: var(--tp-panel); border: 1px solid var(--tp-border);
+  border-radius: 6px; padding: 14px 16px; text-align: center;
+}
+.tp-kpi-label {
+  font-size: 8px; font-family: var(--tp-mono); letter-spacing: .15em;
+  color: var(--tp-dim); text-transform: uppercase; margin-bottom: 6px;
+}
+.tp-kpi-value {
+  font-size: 24px; font-weight: 700; font-family: var(--tp-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tp-kpi-sub {
+  font-size: 9px; color: var(--tp-dim); font-family: var(--tp-mono); margin-top: 4px;
+}
+.tp-kpi-value.up { color: var(--tp-up); }
+.tp-kpi-value.down { color: var(--tp-down); }
+.tp-kpi-value.warn { color: var(--tp-warn); }
+.tp-kpi-value.neutral { color: var(--tp-dim); }
+
+/* Section */
+.tp-section {
+  background: var(--tp-panel); border: 1px solid var(--tp-border);
+  border-radius: 6px; padding: 16px 20px; margin-bottom: 20px;
+}
+.tp-section-title {
+  font-size: 9px; font-family: var(--tp-mono); letter-spacing: .12em;
+  color: var(--tp-dim); text-transform: uppercase; margin-bottom: 12px;
+  padding-bottom: 8px; border-bottom: 1px solid var(--tp-border);
+}
+
+/* Outcomes table */
+.tp-table { width: 100%; border-collapse: collapse; font-size: 11px; font-family: var(--tp-mono); }
+.tp-table th {
+  text-align: left; font-size: 8px; letter-spacing: .12em; color: var(--tp-dim);
+  text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--tp-border);
+}
+.tp-table td { padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.03); }
+.tp-table .win { color: var(--tp-up); }
+.tp-table .loss { color: var(--tp-down); }
+.tp-table .neutral { color: var(--tp-dim); }
+
+/* Action badges */
+.tp-action {
+  display: inline-block; padding: 1px 6px; border-radius: 2px;
+  font-size: 9px; font-weight: 700; letter-spacing: .08em;
+}
+.tp-action.BUY { background: rgba(100,240,200,.1); color: var(--tp-up); }
+.tp-action.SELL { background: rgba(255,95,99,.1); color: var(--tp-down); }
+.tp-action.HOLD { background: rgba(255,184,76,.1); color: var(--tp-warn); }
+.tp-action.WATCH { background: rgba(106,138,130,.15); color: var(--tp-dim); }
+
+/* Repartition bar */
+.tp-bar-container { display: flex; gap: 2px; height: 24px; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+.tp-bar-segment { display: flex; align-items: center; justify-content: center; font-size: 9px; font-family: var(--tp-mono); font-weight: 600; min-width: 20px; }
+
+/* Disclaimer */
+.tp-disclaimer {
+  background: rgba(255,184,76,.06); border: 1px solid rgba(255,184,76,.15);
+  border-radius: 6px; padding: 16px 20px; margin-top: 24px;
+  font-size: 11px; line-height: 1.6; color: var(--tp-dim);
+}
+.tp-disclaimer-title {
+  font-size: 10px; font-weight: 700; color: var(--tp-warn);
+  font-family: var(--tp-mono); letter-spacing: .1em; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.tp-disclaimer p { margin: 0 0 8px 0; }
+.tp-disclaimer p:last-child { margin-bottom: 0; }
+.tp-disclaimer strong { color: var(--tp-text); }
+
+/* Portfolio public */
+.tp-portfolio-hero {
+  text-align: center; padding: 24px 16px; margin-bottom: 20px;
+  background: var(--tp-panel); border: 1px solid var(--tp-border); border-radius: 6px;
+}
+.tp-portfolio-value {
+  font-size: 36px; font-weight: 700; font-family: var(--tp-mono);
+  font-variant-numeric: tabular-nums; margin-bottom: 4px;
+}
+.tp-portfolio-return { font-size: 14px; font-family: var(--tp-mono); font-weight: 600; }
+.tp-sparkline-container { height: 120px; margin-top: 12px; }
+.tp-portfolio-stats { display: flex; justify-content: center; gap: 24px; margin-top: 12px; font-size: 10px; font-family: var(--tp-mono); color: var(--tp-dim); }
+
+/* Outcomes ticker (3 lignes defilantes) */
+.tp-outcomes-ticker {
+  height: 66px; overflow: hidden; position: relative;
+  font-family: var(--tp-mono); font-size: 11px;
+}
+.tp-outcomes-track {
+  display: flex; flex-direction: column; gap: 0;
+  animation: tickScroll var(--tick-duration, 30s) linear infinite;
+}
+.tp-outcomes-ticker:hover .tp-outcomes-track { animation-play-state: paused; }
+.tp-outcome-line {
+  display: flex; align-items: center; gap: 10px;
+  height: 22px; padding: 0 4px; white-space: nowrap;
+}
+.tp-outcome-line .date { color: var(--tp-dim); font-size: 9px; min-width: 46px; }
+.tp-outcome-line .asset { color: var(--tp-text); font-weight: 600; min-width: 64px; }
+.tp-outcome-line .pct { font-weight: 700; min-width: 52px; text-align: right; }
+@keyframes tickScroll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-50%); }
+}
+
+/* No data */
+.tp-empty {
+  text-align: center; padding: 40px 20px; color: var(--tp-dim);
+  font-family: var(--tp-mono); font-size: 12px;
+}
+
+/* Loading */
+.tp-loading { text-align: center; padding: 60px 20px; color: var(--tp-dim); font-family: var(--tp-mono); }
+.tp-loading::after { content: ''; display: inline-block; width: 14px; height: 14px; border: 2px solid var(--tp-border); border-top-color: var(--tp-accent); border-radius: 50%; animation: spin .8s linear infinite; margin-left: 8px; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="tp-container" id="tp-root">
+  <div class="tp-loading">Chargement des performances</div>
+</div>
+
+<!-- Disclaimer AMF (toujours affiche, meme si les donnees ne chargent pas) -->
+<div class="tp-container">
+  <div class="tp-disclaimer">
+    <div class="tp-disclaimer-title">Avertissement - Information reglementaire</div>
+    <p>
+      <strong>GEOPOL Analytics Trade-Bot</strong> est un outil experimental d'aide a la decision
+      fonctionnant exclusivement en <strong>mode fantome</strong> (paper trading).
+      Aucun ordre reel n'est passe sur les marches financiers.
+    </p>
+    <p>
+      Les informations et analyses presentees sur cette page <strong>ne constituent en aucun cas
+      un conseil en investissement</strong>, une recommandation personnalisee, ni une incitation
+      a acheter ou vendre des instruments financiers au sens de l'article L. 321-1 du Code monetaire
+      et financier et du Reglement general de l'Autorite des marches financiers (AMF).
+    </p>
+    <p>
+      Les performances passees ne prejugent pas des performances futures.
+      L'investissement sur les marches financiers comporte des risques de perte en capital.
+      Toute decision d'investissement doit etre prise en fonction de votre situation personnelle
+      et apres consultation d'un conseiller en investissement financier (CIF) agree par l'AMF.
+    </p>
+    <p>
+      GEOPOL Analytics n'est pas un prestataire de services d'investissement au sens de la
+      directive MiFID II et ne dispose d'aucun agrement de l'AMF, de l'ACPR ou de tout autre
+      autorite de regulation financiere.
+    </p>
+    <p style="margin-top:12px;font-size:9px;color:var(--tp-dim);">
+      Conformite : AMF - Reglement general, art. 325-3 et suivants |
+      Code monetaire et financier, art. L. 541-1 et suivants |
+      Directive 2014/65/UE (MiFID II)
+    </p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const root = document.getElementById('tp-root');
+
+  // Charger stats + portfolio en parallele
+  Promise.allSettled([
+    fetch('/tradebot/api/public/stats').then(r => r.json()),
+    fetch('/tradebot/api/public-performance').then(r => r.json()),
+    fetch('/tradebot/api/public/equity-curve').then(r => r.ok ? r.json() : {equity_curve: []}).catch(() => ({equity_curve: []})),
+  ]).then(([statsR, pfR, eqR]) => {
+    if (statsR.status !== 'fulfilled') {
+      root.innerHTML = '<div class="tp-empty">Donnees indisponibles pour le moment.</div>';
+      return;
+    }
+    var pf = pfR.status === 'fulfilled' ? pfR.value : {};
+    var eq = eqR.status === 'fulfilled' ? eqR.value : {};
+    render(statsR.value, pf, eq.equity_curve || []);
+  });
+
+  function fmtNum(v, digits, suffix) {
+    if (v === null || v === undefined || isNaN(v)) return 'n/d';
+    return Number(v).toLocaleString('fr-FR', {minimumFractionDigits: digits, maximumFractionDigits: digits}) + (suffix || '');
+  }
+  function signed(v, digits, suffix) {
+    if (v === null || v === undefined || isNaN(v)) return 'n/d';
+    return (v > 0 ? '+' : '') + fmtNum(v, digits, suffix);
+  }
+
+  function render(d, pf, equityCurve) {
+    const t = d.trades || {};
+    const eqm = d.equity || {};
+    const calls = d.directional_calls || {};
+    const abst = d.abstentions || {};
+    const wr = t.win_rate_pct;
+    const wrClass = wr == null ? 'neutral' : (wr >= 55 ? 'up' : wr <= 45 ? 'down' : 'warn');
+    const exp = t.expectancy;
+    const expClass = exp == null ? 'neutral' : (exp > 0 ? 'up' : exp < 0 ? 'down' : 'neutral');
+    const sharpeSub = eqm.sharpe == null
+      ? 'publie apres ' + (eqm.sharpe_min_days || 20) + ' jours (' + (eqm.days_observed || 0) + ' observes)'
+      : 'annualise, ' + eqm.days_observed + ' jours';
+    const sinceLabel = d.active_since || 'N/A';
+    const scanLabel = d.last_scan ? d.last_scan.replace('T',' ').substring(0,16) : 'N/A';
+
+    // Repartition decisions
+    const actions = d.decisions_by_action || {};
+    const totalDec = d.total_decisions || 1;
+    let barHtml = '';
+    const actionColors = {BUY:'var(--tp-up)',SELL:'var(--tp-down)',HOLD:'var(--tp-warn)',WATCH:'var(--tp-dim)',UNKNOWN:'#444'};
+    for (const [act, cnt] of Object.entries(actions)) {
+      if (!actionColors[act]) continue;
+      const pct = (cnt / totalDec * 100).toFixed(0);
+      if (pct < 1) continue;
+      barHtml += '<div class="tp-bar-segment" style="flex:'+cnt+';background:'+
+        actionColors[act]+'22;color:'+actionColors[act]+'">'+act+' '+pct+'%</div>';
+    }
+
+    // Portfolio values
+    const pfTotal = pf.total_value || 100000;
+    const pfReturn = pf.return_pct || 0;
+    const pfDrawdown = pf.max_drawdown_pct || 0;
+    const pfCb = pf.circuit_breaker_active || false;
+    const pfRetClass = pfReturn >= 0 ? 'up' : 'down';
+
+    root.innerHTML = `
+      <div class="tp-header">
+        <h1>TRADE-BOT PERFORMANCES</h1>
+        <div class="tp-ghost">MODE FANTOME — PAPER TRADING</div>
+        <div class="tp-subtitle">Suivi automatise · Aucun ordre reel</div>
+      </div>
+
+      <div class="tp-portfolio-hero">
+        <div style="font-size:8px;font-family:var(--tp-mono);letter-spacing:.15em;color:var(--tp-dim);text-transform:uppercase;margin-bottom:8px">Valeur du portefeuille</div>
+        <div class="tp-portfolio-value" style="color:var(--tp-${pfRetClass})">${pfTotal.toLocaleString('fr-FR', {maximumFractionDigits: 0})} EUR</div>
+        <div class="tp-portfolio-return" style="color:var(--tp-${pfRetClass})">${pfReturn >= 0 ? '+' : ''}${pfReturn.toFixed(2)}% depuis inception</div>
+        <div class="tp-portfolio-stats">
+          <span>Drawdown max: ${pfDrawdown.toFixed(1)}%</span>
+          <span>Capital initial: 100 000 EUR</span>
+          ${pfCb ? '<span style="color:var(--tp-danger);font-weight:700">CIRCUIT BREAKER ACTIF</span>' : ''}
+        </div>
+        <div class="tp-sparkline-container">
+          <canvas id="public-equity-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="tp-kpi-grid">
+        <div class="tp-kpi">
+          <div class="tp-kpi-label">Trades gagnants</div>
+          <div class="tp-kpi-value ${wrClass}">${fmtNum(wr, 1, '%')}</div>
+          <div class="tp-kpi-sub">${t.wins || 0} gagnants / ${t.losses || 0} perdants sur ${t.closed_trades || 0} clos</div>
+        </div>
+        <div class="tp-kpi">
+          <div class="tp-kpi-label">Esperance par trade</div>
+          <div class="tp-kpi-value ${expClass}">${signed(exp, 0, ' EUR')}</div>
+          <div class="tp-kpi-sub">profit factor ${fmtNum(t.profit_factor, 2)}</div>
+        </div>
+        <div class="tp-kpi">
+          <div class="tp-kpi-label">Ratio de Sharpe</div>
+          <div class="tp-kpi-value">${fmtNum(eqm.sharpe, 2)}</div>
+          <div class="tp-kpi-sub">${sharpeSub}</div>
+        </div>
+        <div class="tp-kpi">
+          <div class="tp-kpi-label">Paris directionnels</div>
+          <div class="tp-kpi-value">${fmtNum(calls.hit_rate_pct, 1, '%')}</div>
+          <div class="tp-kpi-sub">justes a l'horizon, ${calls.evaluated || 0} evalues</div>
+        </div>
+        <div class="tp-kpi">
+          <div class="tp-kpi-label">Abstentions justifiees</div>
+          <div class="tp-kpi-value">${fmtNum(abst.justified_pct, 1, '%')}</div>
+          <div class="tp-kpi-sub">HOLD sans mouvement manque, ${abst.evaluated || 0} evalues</div>
+        </div>
+        <div class="tp-kpi">
+          <div class="tp-kpi-label">Decisions</div>
+          <div class="tp-kpi-value">${d.total_decisions}</div>
+          <div class="tp-kpi-sub">part LLM 14 j : ${fmtNum(d.llm_share_14d_pct, 0, '%')}</div>
+        </div>
+        <div class="tp-kpi">
+          <div class="tp-kpi-label">Actifs suivis</div>
+          <div class="tp-kpi-value">${d.assets_count}</div>
+          <div class="tp-kpi-sub">actif depuis ${sinceLabel} · scan ${scanLabel}</div>
+        </div>
+      </div>
+
+      ${barHtml ? `
+      <div class="tp-section">
+        <div class="tp-section-title">Repartition des decisions</div>
+        <div class="tp-bar-container">${barHtml}</div>
+      </div>` : ''}
+
+      <div class="tp-section">
+        <div class="tp-section-title">Methode de mesure</div>
+        <div style="font-size:11px;line-height:1.6;color:var(--tp-dim)">
+          Les performances portent sur les trades clos du portefeuille virtuel.
+          Un BUY ou un SELL est un pari, juge a l'horizon de sa couche (3, 7 ou 14 jours).
+          Un HOLD est une abstention : elle est justifiee si le prix reste dans ±2 %,
+          et ne compte jamais comme un gain. Le ratio de Sharpe n'est publie qu'apres
+          ${eqm.sharpe_min_days || 20} jours de cotation. Conformement a la methodologie,
+          aucune position ni aucun signal individuel n'est publie.<span id="tp-costs"></span>
+        </div>
+      </div>
+    `;
+
+    // Resultats nets de couts (modele de couts du Trade-Bot) : texte pose sans interpretation HTML
+    const costsEl = document.getElementById('tp-costs');
+    if (costsEl && pf.cost_basis) costsEl.textContent = ' Les resultats sont nets de couts : ' + pf.cost_basis + '.';
+
+    // Render equity sparkline
+    if (equityCurve.length > 1 && typeof Chart !== 'undefined') {
+      var canvas = document.getElementById('public-equity-chart');
+      if (canvas) {
+        var labels = equityCurve.map(function(p) {
+          var d = p.timestamp || '';
+          return d.length >= 10 ? d.slice(5, 10) : d;   // une valeur par jour (AAAA-MM-JJ)
+        });
+        var values = equityCurve.map(function(p) { return p.total_value; });
+        new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [{
+              data: values,
+              borderColor: pfReturn >= 0 ? '#64f0c8' : '#ff5f63',
+              backgroundColor: pfReturn >= 0 ? 'rgba(100,240,200,0.06)' : 'rgba(255,95,99,0.06)',
+              fill: true, tension: 0.3, pointRadius: 0, borderWidth: 1.5,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { display: false },
+              y: {
+                display: true,
+                ticks: { color: '#6a8a82', font: { size: 9 }, maxTicksLimit: 4,
+                         callback: function(v) { return v.toLocaleString('fr-FR'); } },
+                grid: { color: 'rgba(255,255,255,0.03)' }
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+})();
+</script>
+{% endblock %}

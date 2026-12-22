@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="fr" id="html-root">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GEOPOL Analytics — Plateforme gratuite de veille g&eacute;opolitique et strat&eacute;gique. Analyse en temps r&eacute;el : OSINT, march&eacute;s, conflits, NLP, th&eacute;orie des jeux, radar ionosph&eacute;rique.">
+  <meta name="author" content="Olivier Henri Bellanza">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title" content="GEOPOL Analytics — Intelligence g&eacute;opolitique">
+  <meta property="og:description" content="Veille strat&eacute;gique gratuite : 900+ sources RSS, 15 r&eacute;seaux sociaux, 54 connecteurs API, NLP multilingue, th&eacute;orie des jeux, radar ionosph&eacute;rique opportuniste.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://geopolanalytics.fr">
+  <meta property="og:image" content="https://geopolanalytics.fr/static/logo.png">
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='logo.ico') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='logo.png') }}">
+  <title>{% block title %}EMMA Intelligence Platform{% endblock %}</title>
+
+  <!-- Consentement : la mesure d'audience (Google Analytics) ne se charge qu'après accord du visiteur (static/js/cookie_consent.js) -->
+  <script src="{{ url_for('static', filename='js/cookie_consent.js') }}?v=20261013" defer></script>
+
+  <!-- Polices auto-hébergées (plus aucune requête vers Google avant le choix du visiteur) -->
+  <link rel="preload" href="{{ url_for('static', filename='fonts/ibm-plex-mono-latin-400.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/space-grotesk-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}?v=20261013">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+
+  <!-- GSAP (animations) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" crossorigin="anonymous"></script>
+
+  <!-- Chart.js (graphiques alertes, économique, etc.) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- EMMA Theme -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/emma.css') }}?v=20261129">
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <!-- HEADER COMMUN -->
+  <header id="emma-header">
+    <a href="/" style="display:flex;align-items:center;text-decoration:none;flex-shrink:0">
+      <img src="{{ url_for('static', filename='space.jpg') }}"
+           alt="GEOPOL" style="height:32px;width:auto;object-fit:cover;border-radius:4px;
+                                display:block">
+    </a>
+    <a href="/investo-meter" id="geopol-markets-link"
+       style="display:flex;align-items:center;text-decoration:none;flex-shrink:0;margin-left:6px"
+       title="GEOPOL Markets — Investo-meter">
+      <img src="{{ url_for('static', filename='images/geopol_markets.png') }}"
+           alt="GEOPOL Markets"
+           style="height:32px;width:auto;object-fit:cover;border-radius:4px;display:block">
+    </a>
+    {% if is_superadmin %}
+    <a href="/academy" id="geopol-academy-link"
+       style="display:flex;align-items:center;text-decoration:none;flex-shrink:0;margin-left:6px"
+       title="GEOPOL Academy">
+      <img src="{{ url_for('static', filename='academy/geopol_academy.jpg') }}"
+           alt="GEOPOL Academy"
+           style="height:32px;width:auto;object-fit:cover;border-radius:4px;display:block">
+    </a>
+    {% endif %}
+    <div class="h-sep"></div>
+
+    <div class="header-status">
+      <span id="sse-dot" class="dot-idle animate-pulse"></span>
+      <span id="sweep-label" data-i18n="status.connecting">CONNECTING…</span>
+    </div>
+
+    <nav class="synapse-nav">
+      <a href="/dashboard"           class="synapse-btn {% if request.endpoint == 'main.dashboard' %}active{% endif %}" data-i18n="nav.dash">DASH</a>
+      <a href="/map"                 class="synapse-btn {% if request.endpoint == 'main.geopolitical_map' %}active{% endif %}" data-i18n="nav.carte">CARTE</a>
+      <a href="/social"              class="synapse-btn" data-i18n="nav.social">SOCIAL</a>
+      <a href="/osome"               class="synapse-btn" data-i18n="nav.osome">OSOME</a>
+      <a href="/economic/"           class="synapse-btn" data-i18n="nav.econ">ÉCON.</a>
+      <a href="/demographic/"        class="synapse-btn" data-i18n="nav.demo">DÉMO.</a>
+      <a href="/flux-strategiques"   class="synapse-btn" data-i18n="nav.flux">FLUX</a>
+      <a href="/security-governance" class="synapse-btn" data-i18n="nav.secu">SÉCU.</a>
+      <a href="/satellite"           class="synapse-btn" data-i18n="nav.sat">SAT</a>
+      <a href="/archiviste-v4"       class="synapse-btn" data-i18n="nav.arch">ARCH</a>
+      <a href="/sdr/global"          class="synapse-btn" data-i18n="nav.sdr">SDR</a>
+      <a href="/politico-meter/"     class="synapse-btn" data-i18n="nav.politi">POLITI</a>
+      <a href="/omega/network"       class="synapse-btn" data-i18n="nav.omega">OMEGA</a>
+      <a href="/investo-meter"       class="synapse-btn {% if request.endpoint == 'investo_meter.index' %}active{% endif %}" data-i18n="nav.investo">INVEST</a>
+      <a href="/tradebot/performances" class="synapse-btn {% if request.path.startswith('/tradebot') %}active{% endif %}" data-i18n="nav.tradebot">TRADE</a>
+      <a href="/oracle/dashboard" class="synapse-btn {% if request.path.startswith('/oracle') %}active{% endif %}" data-i18n="nav.oracle" style="color:#bda4ff">ORACLE</a>
+      {% if is_superadmin %}<a href="/academy" class="synapse-btn {% if request.path.startswith('/academy') %}active{% endif %}" data-i18n="nav.academy" style="color:#b388ff">ACAD</a>{% endif %}
+    </nav>
+
+    <div class="header-actions">
+      {% block header_actions %}{% endblock %}
+
+      <!-- ── Sélecteur de langue ── -->
+      <div id="i18n-selector" style="display:flex;gap:3px;align-items:center"></div>
+
+      <!-- ── Bouton Contact ── -->
+      <button onclick="openContactModal()"
+              style="background:none;border:1px solid rgba(255,255,255,.15);border-radius:4px;
+                     color:var(--dim);font-family:var(--mono);font-size:9px;padding:3px 8px;
+                     cursor:pointer;letter-spacing:.06em;transition:all .15s"
+              onmouseover="this.style.color='#ccc';this.style.borderColor='rgba(255,255,255,.35)'"
+              onmouseout="this.style.color='var(--dim)';this.style.borderColor='rgba(255,255,255,.15)'">
+        <span data-i18n="contact.btn">✉ CONTACT</span>
+      </button>
+
+      <!-- ── Cookies : rouvre le bandeau de consentement ── -->
+      <button type="button" data-cookie-settings title="Gérer mes cookies" aria-label="Gérer mes cookies"
+              data-i18n-title="cookies.manage" data-i18n-aria-label="cookies.manage"
+              style="background:none;border:1px solid rgba(255,255,255,.15);border-radius:4px;color:var(--dim);
+                     font-family:var(--mono);font-size:10px;padding:2px 6px;cursor:pointer;line-height:1.3"
+              onmouseover="this.style.borderColor='rgba(255,255,255,.35)'"
+              onmouseout="this.style.borderColor='rgba(255,255,255,.15)'">🍪</button>
+
+      <!-- ── Bouton Auth ── -->
+      {% if user_authenticated %}
+        <div id="auth-menu" style="position:relative">
+          <button onclick="toggleAuthMenu()"
+                  style="background:rgba(100,240,200,.1);border:1px solid rgba(100,240,200,.3);
+                         border-radius:4px;color:#64f0c8;font-family:var(--mono);font-size:9px;
+                         padding:3px 8px;cursor:pointer;letter-spacing:.06em;display:flex;
+                         align-items:center;gap:5px">
+            <span style="width:6px;height:6px;border-radius:50%;background:#64f0c8;flex-shrink:0"></span>
+            {{ current_user.email | truncate(20, True, '…') }}
+          </button>
+          <div id="auth-dropdown"
+               style="display:none;position:absolute;right:0;top:calc(100% + 4px);
+                      background:var(--panel,#0d1f1a);border:1px solid rgba(100,240,200,.25);
+                      border-radius:6px;min-width:160px;z-index:500;box-shadow:0 8px 24px rgba(0,0,0,.5)">
+            <div style="padding:8px 12px;font-size:9px;color:var(--dim);font-family:var(--mono);
+                        border-bottom:1px solid rgba(255,255,255,.06);letter-spacing:.08em">
+              <span data-i18n="auth.account">COMPTE GEOPOL</span>
+            </div>
+            <a href="/account"
+               style="display:block;width:100%;box-sizing:border-box;text-align:left;padding:9px 12px;background:none;
+                      color:#64f0c8;font-family:var(--mono);font-size:10px;text-decoration:none;
+                      letter-spacing:.06em">
+              ☰ <span data-i18n="account.menu_account">MON COMPTE</span>
+            </a>
+            <button onclick="openAlertsModal();toggleAuthMenu()"
+                    style="width:100%;text-align:left;padding:9px 12px;background:none;border:none;
+                           color:#64f0c8;font-family:var(--mono);font-size:10px;cursor:pointer;
+                           letter-spacing:.06em">
+              🔔 <span data-i18n="auth.my_alerts">MES ALERTES</span>
+            </button>
+            <button onclick="doLogout()"
+                    style="width:100%;text-align:left;padding:9px 12px;background:none;border:none;
+                           color:#ff5f63;font-family:var(--mono);font-size:10px;cursor:pointer;
+                           letter-spacing:.06em;border-top:1px solid rgba(255,255,255,.05)">
+              ⏻ <span data-i18n="auth.logout">DÉCONNEXION</span>
+            </button>
+          </div>
+        </div>
+      {% else %}
+        <button onclick="openAuthModal('login')"
+                style="background:rgba(100,240,200,.08);border:1px solid rgba(100,240,200,.25);
+                       border-radius:4px;color:#64f0c8;font-family:var(--mono);font-size:9px;
+                       padding:3px 10px;cursor:pointer;letter-spacing:.08em;transition:all .15s"
+                onmouseover="this.style.background='rgba(100,240,200,.18)'"
+                onmouseout="this.style.background='rgba(100,240,200,.08)'">
+          <span data-i18n="auth.connection_btn">⊙ CONNEXION</span>
+        </button>
+      {% endif %}
+    </div>
+
+    <div id="header-clock">—</div>
+  </header>
+
+  <!-- CONTENU PRINCIPAL -->
+  {% block body %}{% endblock %}
+
+  <!-- i18n Engine (multi-langue FR/EN/ES/ZH/RU) -->
+  <script src="{{ url_for('static', filename='js/i18n.js') }}?v=20261221"></script>
+  <script src="{{ url_for('static', filename='js/access_notice.js') }}?v=20261010a"></script>
+
+  <!-- TICKER BANNER (multi-source, défilant en haut) -->
+  <script src="{{ url_for('static', filename='js/ticker-banner.js') }}?v=6"></script>
+
+  <!-- JS COMMUN -->
+  <script>
+    // Horloge UTC
+    (function () {
+      const el = document.getElementById('header-clock');
+      if (!el) return;
+      function tick() {
+        const n = new Date();
+        const d = n.toISOString().slice(0, 10);
+        const h = String(n.getUTCHours()).padStart(2, '0');
+        const m = String(n.getUTCMinutes()).padStart(2, '0');
+        el.textContent = d + ' · ' + h + ':' + m + ' UTC';
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+
+    // SSE / heartbeat
+    (function () {
+      const dot   = document.getElementById('sse-dot');
+      const label = document.getElementById('sweep-label');
+      if (!dot || !label) return;
+
+      var _st = function(k,f){ return (window.i18n && window.i18n.t) ? window.i18n.t(k) : f; };
+      function setLive() {
+        dot.className   = 'dot-ok animate-glow';
+        label.textContent = _st('status.live','LIVE');
+        label.setAttribute('data-i18n', 'status.live');
+      }
+      function setWait() {
+        dot.className   = 'dot-warn animate-pulse';
+        label.textContent = _st('status.waiting','WAITING…');
+        label.setAttribute('data-i18n', 'status.waiting');
+      }
+      function setDead() {
+        dot.className   = 'dot-err';
+        label.textContent = _st('status.offline','OFFLINE');
+        label.setAttribute('data-i18n', 'status.offline');
+      }
+
+      let src;
+      let _sseRetryDelay = 60000;   // 60s initial
+      let _sseFailCount  = 0;
+      const _sseMaxRetries = 2;     // Abandon après 2 échecs (Omega rarement déployé)
+      function connectSSE() {
+        if (_sseFailCount >= _sseMaxRetries) {
+          // Omega non déployé — on reste LIVE via health check, pas de retry SSE
+          console.log('[SSE] Omega non disponible — fallback health-check uniquement');
+          return;
+        }
+        try {
+          src = new EventSource('/api/omega/stream');
+          src.onopen = () => { setLive(); _sseRetryDelay = 60000; _sseFailCount = 0; };
+          src.onerror = () => {
+            src.close();
+            _sseFailCount++;
+            if (_sseFailCount >= _sseMaxRetries) {
+              console.log('[SSE] Omega non disponible — fallback health-check uniquement');
+              return;
+            }
+            _sseRetryDelay = Math.min(_sseRetryDelay * 2, 300000);
+            setTimeout(connectSSE, _sseRetryDelay);
+          };
+          src.addEventListener('sweep', () => {
+            setLive();
+            _sseFailCount = 0;
+            if (typeof onSweepUpdate === 'function') onSweepUpdate();
+          });
+        } catch(e) {
+          // SSE non supporté — silencieux
+        }
+      }
+
+      // Health check — si le serveur répond, on est LIVE
+      // (SSE Omega désactivé en prod — ne pas lancer EventSource inutilement)
+      fetch('/api/diagnostics/health', { signal: AbortSignal.timeout(5000) })
+        .then(r => { if (r.ok) setLive(); else setWait(); })
+        .catch(() => setWait());
+
+      // Vérification périodique toutes les 2 min
+      setInterval(() => {
+        fetch('/api/diagnostics/health', { signal: AbortSignal.timeout(5000) })
+          .then(r => { if (r.ok) setLive(); else setWait(); })
+          .catch(() => setWait());
+      }, 120000);
+    })();
+
+    // GSAP intro stagger sur .glass-panel
+    if (typeof gsap !== 'undefined') {
+      gsap.from('.glass-panel', {
+        duration: 0.4, opacity: 0, y: 8,
+        stagger: 0.04, ease: 'power2.out', delay: 0.1
+      });
+    }
+  </script>
+
+  {% block footnote %}{% endblock %}
+
+  {% block scripts %}{% endblock %}
+
+  <!-- ═══════════════════════════════════════════════════════════
+       AUTH MODAL — Connexion / Inscription
+  ════════════════════════════════════════════════════════════════ -->
+
+  <!-- Variable globale injectée par Jinja -->
+  <script>
+    window.GEOPOL_USER = {
+      authenticated: {{ user_authenticated | tojson }},
+      superadmin: {{ (is_superadmin or false) | tojson }},
+      email: {{ current_user.email | tojson if user_authenticated else 'null' }}
+    };
+  </script>
+
+  <!-- Modal HTML -->
+  <div id="auth-modal" style="display:none;position:fixed;inset:0;z-index:8000;
+       background:rgba(0,0,0,.82);backdrop-filter:blur(6px);
+       align-items:center;justify-content:center">
+    <div style="background:rgba(10,20,18,.97);border:1px solid rgba(100,240,200,.28);
+                border-radius:10px;width:min(420px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.55);
+                font-family:'Space Grotesk',sans-serif;overflow:hidden">
+
+      <!-- En-tête + onglets -->
+      <div style="padding:18px 20px 0;border-bottom:1px solid rgba(100,240,200,.15)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:13px;
+                       color:#64f0c8;letter-spacing:.12em" data-i18n="auth.brand">GEOPOL ANALYTICS</span>
+          <button onclick="closeAuthModal()"
+                  style="background:none;border:none;color:rgba(255,255,255,.35);
+                         font-size:18px;cursor:pointer;line-height:1;padding:0 2px">✕</button>
+        </div>
+        <!-- Introduction -->
+        <div style="margin-bottom:12px;padding:10px 12px;background:rgba(100,240,200,.04);
+                    border:1px solid rgba(100,240,200,.15);border-radius:5px">
+          <p style="margin:0 0 6px;font-size:11px;color:#d0e0dc;font-family:'Space Grotesk',sans-serif;
+                    line-height:1.6">
+            <span data-i18n-html="auth.intro_text">Plateforme d'analyse géopolitique, économique et satellitaire.
+            Tous les outils sont <span style="color:#64f0c8;font-weight:600">libres et gratuits</span>, sans compte.</span>
+          </p>
+          <p style="margin:0 0 6px;font-size:10.5px;color:rgba(255,255,255,.68);font-family:'Space Grotesk',sans-serif;
+                    line-height:1.55">
+            <span data-i18n="auth.intro_account">Un compte (gratuit, facultatif) ajoute : des alertes par e-mail (mots-clés, zones,
+            indicateurs économiques), le rapport quotidien de veille et des profils de carte personnalisés. Vous gardez la maîtrise
+            de vos données : export et suppression depuis « Mon compte ».</span>
+          </p>
+          <p style="margin:0;font-size:10px;color:rgba(255,255,255,.42);font-family:'Space Grotesk',sans-serif;
+                    line-height:1.5">
+            <span data-i18n="auth.intro_dev">Le projet est en développement actif : certaines fonctionnalités peuvent être
+            ponctuellement limitées.</span>
+          </p>
+        </div>
+
+        <div style="display:flex;gap:0">
+          <button id="auth-tab-login"    onclick="switchAuthTab('login')"
+                  style="flex:1;padding:8px 0;background:none;border:none;border-bottom:2px solid #64f0c8;
+                         color:#64f0c8;font-family:'IBM Plex Mono',monospace;font-size:10px;
+                         letter-spacing:.1em;cursor:pointer" data-i18n="auth.login">CONNEXION</button>
+          <button id="auth-tab-register" onclick="switchAuthTab('register')"
+                  style="flex:1;padding:8px 0;background:none;border:none;border-bottom:2px solid transparent;
+                         color:rgba(255,255,255,.35);font-family:'IBM Plex Mono',monospace;font-size:10px;
+                         letter-spacing:.1em;cursor:pointer" data-i18n="auth.register">INSCRIPTION</button>
+        </div>
+      </div>
+
+      <!-- Corps -->
+      <div style="padding:22px 20px">
+
+        <!-- Message erreur/succès -->
+        <div id="auth-msg" style="display:none;margin-bottom:14px;padding:8px 12px;border-radius:5px;
+             font-size:12px;font-family:'IBM Plex Mono',monospace;letter-spacing:.05em"></div>
+
+        <p id="auth-forgot-hint" style="display:none;margin:0 0 12px;font-size:12px;line-height:1.55;color:rgba(255,255,255,.62)"
+           data-i18n="auth.forgot_hint">Saisissez l'adresse de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe (valable 1 heure, utilisable une seule fois).</p>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <label style="font-size:10px;color:rgba(255,255,255,.45);font-family:'IBM Plex Mono',monospace;
+                          letter-spacing:.1em;display:block;margin-bottom:5px" data-i18n="auth.email_label">EMAIL</label>
+            <input id="auth-email" type="email" placeholder="vous@exemple.com" data-i18n-placeholder="auth.email_placeholder" autocomplete="email"
+                   style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);
+                          border:1px solid rgba(255,255,255,.12);border-radius:5px;
+                          color:#d0e0dc;font-family:'IBM Plex Mono',monospace;font-size:13px;
+                          padding:9px 12px;outline:none;transition:border-color .15s"
+                   onfocus="this.style.borderColor='rgba(100,240,200,.5)'"
+                   onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+          </div>
+          <div id="auth-password-row">
+            <label style="font-size:10px;color:rgba(255,255,255,.45);font-family:'IBM Plex Mono',monospace;
+                          letter-spacing:.1em;display:block;margin-bottom:5px" data-i18n="auth.password_label">MOT DE PASSE</label>
+            <input id="auth-password" type="password" placeholder="8 caractères minimum" data-i18n-placeholder="auth.password_placeholder" autocomplete="current-password"
+                   style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);
+                          border:1px solid rgba(255,255,255,.12);border-radius:5px;
+                          color:#d0e0dc;font-family:'IBM Plex Mono',monospace;font-size:13px;
+                          padding:9px 12px;outline:none;transition:border-color .15s"
+                   onfocus="this.style.borderColor='rgba(100,240,200,.5)'"
+                   onblur="this.style.borderColor='rgba(255,255,255,.12)'"
+                   onkeydown="if(event.key==='Enter') authSubmit()">
+          </div>
+          <div id="auth-confirm-row" style="display:none">
+            <label style="font-size:10px;color:rgba(255,255,255,.45);font-family:'IBM Plex Mono',monospace;
+                          letter-spacing:.1em;display:block;margin-bottom:5px" data-i18n="auth.confirm_label">CONFIRMER</label>
+            <input id="auth-confirm" type="password" placeholder="Répéter le mot de passe" data-i18n-placeholder="auth.confirm_placeholder" autocomplete="new-password"
+                   style="width:100%;box-sizing:border-box;background:rgba(255,255,255,.04);
+                          border:1px solid rgba(255,255,255,.12);border-radius:5px;
+                          color:#d0e0dc;font-family:'IBM Plex Mono',monospace;font-size:13px;
+                          padding:9px 12px;outline:none;transition:border-color .15s"
+                   onfocus="this.style.borderColor='rgba(100,240,200,.5)'"
+                   onblur="this.style.borderColor='rgba(255,255,255,.12)'"
+                   onkeydown="if(event.key==='Enter') authSubmit()">
+          </div>
+        </div>
+
+        <button id="auth-submit-btn" onclick="authSubmit()"
+                style="width:100%;margin-top:18px;padding:11px;background:rgba(100,240,200,.14);
+                       border:1px solid rgba(100,240,200,.4);border-radius:6px;
+                       color:#64f0c8;font-family:'IBM Plex Mono',monospace;font-size:13px;
+                       font-weight:600;letter-spacing:.1em;cursor:pointer;transition:all .2s"
+                onmouseover="this.style.background='rgba(100,240,200,.25)'"
+                onmouseout="this.style.background='rgba(100,240,200,.14)'">
+          <span data-i18n="auth.submit_login">SE CONNECTER</span>
+        </button>
+
+        <div id="auth-forgot-row" style="text-align:center;margin-top:12px">
+          <a href="#" onclick="switchAuthTab('forgot');return false"
+             style="font-size:11px;color:rgba(100,240,200,.85);font-family:'IBM Plex Mono',monospace;text-decoration:underline"
+             data-i18n="auth.forgot_link">Mot de passe oublié ?</a>
+        </div>
+        <div id="auth-back-row" style="display:none;text-align:center;margin-top:12px">
+          <a href="#" onclick="switchAuthTab('login');return false"
+             style="font-size:11px;color:rgba(100,240,200,.85);font-family:'IBM Plex Mono',monospace;text-decoration:underline"
+             data-i18n="auth.forgot_back">← Retour à la connexion</a>
+        </div>
+
+        <p style="text-align:center;margin:14px 0 0;font-size:11px;color:rgba(255,255,255,.4);
+                  font-family:'IBM Plex Mono',monospace">
+          <span data-i18n="auth.free_notice">Accès libre · Compte facultatif</span> ·
+          <a href="/privacy" style="color:rgba(100,240,200,.7);text-decoration:underline" data-i18n="account.privacy_link">Politique de confidentialité</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // ── Auth Modal ────────────────────────────────────────────────
+  var _authTab = 'login';
+  var _authDone = false;          // inscription réussie : le bouton devient « CONTINUER » (la page se recharge à ce moment-là)
+
+  function _authLang() {
+    try { return (window.i18n && window.i18n.currentLang && window.i18n.currentLang()) || 'fr'; } catch (e) { return 'fr'; }
+  }
+  function _authT(key, fallback) {
+    try { var v = window.i18n && window.i18n.ready() ? window.i18n.t(key) : key; return v && v !== key ? v : fallback; }
+    catch (e) { return fallback; }
+  }
+
+  function openAuthModal(tab, notice) {
+    _authDone = false;
+    _authTab = tab || 'login';
+    switchAuthTab(_authTab);
+    document.getElementById('auth-email').value    = '';
+    document.getElementById('auth-password').value = '';
+    document.getElementById('auth-confirm').value  = '';
+    _authMsg(notice || '', 'ok');            // notice : pourquoi on demande de se connecter (fonction de compte)
+    var m = document.getElementById('auth-modal');
+    m.style.display = 'flex';
+    setTimeout(function() { document.getElementById('auth-email').focus(); }, 80);
+  }
+
+  function closeAuthModal() {
+    document.getElementById('auth-modal').style.display = 'none';
+  }
+
+  function switchAuthTab(tab) {
+    _authDone = false;
+    _authTab = tab;
+    var tl = document.getElementById('auth-tab-login');
+    var tr = document.getElementById('auth-tab-register');
+    var cr = document.getElementById('auth-confirm-row');
+    var pr = document.getElementById('auth-password-row');
+    var sb = document.getElementById('auth-submit-btn');
+    var pw = document.getElementById('auth-password');
+    var hint = document.getElementById('auth-forgot-hint');
+    _authMsg('', '');
+    var forgot = tab === 'forgot';
+    pr.style.display = forgot ? 'none' : '';
+    hint.style.display = forgot ? 'block' : 'none';
+    document.getElementById('auth-forgot-row').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('auth-back-row').style.display = forgot ? 'block' : 'none';
+    if (tab === 'register') {
+      tr.style.borderBottomColor = '#64f0c8'; tr.style.color = '#64f0c8';
+      tl.style.borderBottomColor = 'transparent'; tl.style.color = 'rgba(255,255,255,.35)';
+      cr.style.display = 'block';
+      sb.textContent = _authT('auth.submit_register', "S'INSCRIRE");
+      pw.setAttribute('autocomplete', 'new-password');
+    } else {                                       // connexion, ou mot de passe oublié (l'onglet « connexion » reste actif)
+      tl.style.borderBottomColor = '#64f0c8'; tl.style.color = '#64f0c8';
+      tr.style.borderBottomColor = 'transparent'; tr.style.color = 'rgba(255,255,255,.35)';
+      cr.style.display = 'none';
+      sb.textContent = forgot ? _authT('auth.forgot_send', 'ENVOYER LE LIEN') : _authT('auth.submit_login', 'SE CONNECTER');
+      pw.setAttribute('autocomplete', 'current-password');
+    }
+  }
+
+  function _authMsg(text, type) {
+    var el = document.getElementById('auth-msg');
+    if (!text) { el.style.display = 'none'; return; }
+    el.textContent = text;
+    el.style.display = 'block';
+    el.style.background = type === 'ok'
+      ? 'rgba(100,240,200,.1)' : 'rgba(255,95,99,.1)';
+    el.style.color = type === 'ok' ? '#64f0c8' : '#ff5f63';
+    el.style.border = type === 'ok'
+      ? '1px solid rgba(100,240,200,.25)' : '1px solid rgba(255,95,99,.25)';
+  }
+
+  function authSubmit() {
+    var email    = (document.getElementById('auth-email').value    || '').trim();
+    var password = (document.getElementById('auth-password').value || '').trim();
+    var confirm  = (document.getElementById('auth-confirm').value  || '').trim();
+    var btn      = document.getElementById('auth-submit-btn');
+
+    var _t = (window.i18n && window.i18n.t) ? window.i18n.t : function(k,f){return f;};
+    if (_authDone) { location.reload(); return; }              // inscription terminée : « CONTINUER »
+    if (_authTab === 'forgot') {
+      if (!email) { _authMsg(_t('auth.err_email_password') || 'Email requis.', 'err'); return; }
+      btn.disabled = true;
+      fetch('/auth/forgot-password', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, lang: _authLang() })
+      }).then(function(r) {
+        btn.disabled = false;
+        // même réponse pour une adresse inconnue : on ne dit jamais si un compte existe
+        if (r.status === 429) _authMsg(_authT('auth.forgot_rate', 'Trop de demandes depuis cette connexion : réessayez dans un moment.'), 'err');
+        else _authMsg(_authT('auth.forgot_sent', "Si un compte existe pour cette adresse, un message vient d'être envoyé. Pensez à regarder vos courriers indésirables."), 'ok');
+      }).catch(function() {
+        btn.disabled = false;
+        _authMsg(_t('auth.err_network') || 'Erreur réseau — réessayez.', 'err');
+      });
+      return;
+    }
+    if (!email || !password) { _authMsg(_t('auth.err_email_password') || 'Email et mot de passe requis.', 'err'); return; }
+
+    if (_authTab === 'register') {
+      if (password.length < 8) { _authMsg(_t('auth.err_password_short') || 'Mot de passe trop court (8 caractères min.).', 'err'); return; }
+      if (password !== confirm) { _authMsg(_t('auth.err_password_mismatch') || 'Les mots de passe ne correspondent pas.', 'err'); return; }
+    }
+
+    btn.textContent = '…';
+    btn.disabled = true;
+
+    var url = _authTab === 'login' ? '/auth/login' : '/auth/register';
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: password, lang: _authLang() })
+    })
+    .then(function(r) { return r.json().then(function(d) { return { ok: r.ok, data: d }; }); })
+    .then(function(res) {
+      btn.disabled = false;
+      if (res.ok) {
+        window.GEOPOL_USER = { authenticated: true, email: res.data.user.email };
+        if (_authTab === 'register') {
+          // Compte créé : on dit qu'un message de confirmation est parti AVANT de recharger la page
+          _authDone = true;
+          _authMsg(_authT('auth.register_done', 'Compte créé. Un message de confirmation vient d\'être envoyé à votre adresse : cliquez sur le lien pour recevoir vos alertes et le rapport quotidien.'), 'ok');
+          btn.textContent = _authT('auth.continue', 'CONTINUER');
+          return;
+        }
+        closeAuthModal();
+        location.reload();   // recharge pour mettre à jour le header Jinja
+      } else {
+        _authMsg(res.data.error || (_t('auth.err_unknown') || 'Erreur inconnue.'), 'err');
+        btn.textContent = _authTab === 'login' ? (_t('auth.submit_login') || 'SE CONNECTER') : (_t('auth.submit_register') || "S'INSCRIRE");
+      }
+    })
+    .catch(function() {
+      btn.disabled = false;
+      btn.textContent = _authTab === 'login' ? (_t('auth.submit_login') || 'SE CONNECTER') : (_t('auth.submit_register') || "S'INSCRIRE");
+      _authMsg(_t('auth.err_network') || 'Erreur réseau — réessayez.', 'err');
+    });
+  }
+
+  function doLogout() {
+    fetch('/auth/logout', { method: 'POST' })
+      .then(function() {
+        window.GEOPOL_USER = { authenticated: false, email: null };
+        location.reload();
+      });
+  }
+
+  function toggleAuthMenu() {
+    var d = document.getElementById('auth-dropdown');
+    d.style.display = d.style.display === 'none' ? 'block' : 'none';
+  }
+
+  // Fermer le dropdown auth en cliquant ailleurs
+  document.addEventListener('click', function(e) {
+    var menu = document.getElementById('auth-menu');
+    if (menu && !menu.contains(e.target)) {
+      var d = document.getElementById('auth-dropdown');
+      if (d) d.style.display = 'none';
+    }
+  });
+
+  // Fermer le modal auth sur clic hors du panneau
+  document.getElementById('auth-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeAuthModal();
+  });
+
+  // ESC ferme les modaux
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeAuthModal(); closeAlertsModal(); }
+  });
+
+  // Ouvrir automatiquement le modal login si ?auth=required ou #login
+  (function() {
+    var params = new URLSearchParams(window.location.search);
+    if (params.get('auth') === 'required' || window.location.hash === '#login') {
+      openAuthModal('login');
+    }
+  })();
+  </script>
+
+  <!-- ═══════════════════════════════════════════════════════
+       MODAL — MES ALERTES UTILISATEUR
+  ════════════════════════════════════════════════════════════ -->
+  <div id="alerts-modal" style="display:none;position:fixed;inset:0;z-index:8100;
+       background:rgba(0,0,0,.82);backdrop-filter:blur(6px);
+       align-items:center;justify-content:center">
+    <div style="background:rgba(10,20,18,.97);border:1px solid rgba(100,240,200,.28);
+                border-radius:10px;width:min(560px,96vw);max-height:88vh;display:flex;
+                flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.55);
+                font-family:'Space Grotesk',sans-serif;overflow:hidden">
+
+      <!-- En-tête -->
+      <div style="padding:16px 20px;border-bottom:1px solid rgba(100,240,200,.15);
+                  display:flex;justify-content:space-between;align-items:center;flex-shrink:0">
+        <div>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;
+                       color:#64f0c8;letter-spacing:.12em" data-i18n="alerts.title">MES ALERTES</span>
+          <span id="alerts-count-badge"
+                style="margin-left:8px;font-size:10px;color:var(--dim);font-family:var(--mono)"></span>
+        </div>
+        <button onclick="closeAlertsModal()"
+                style="background:none;border:none;color:var(--dim);font-size:18px;
+                       cursor:pointer;line-height:1">×</button>
+      </div>
+
+      <!-- Corps défilant -->
+      <div style="overflow-y:auto;flex:1;padding:16px 20px">
+
+        <!-- Préférences email -->
+        <div id="mail-prefs-panel"
+             style="background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);
+                    border-radius:8px;padding:12px 14px;margin-bottom:14px">
+          <div style="font-size:10px;color:var(--dim);font-family:var(--mono);
+                      letter-spacing:.08em;margin-bottom:10px" data-i18n="alerts.email_prefs">RÉCEPTION PAR EMAIL</div>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-bottom:8px">
+            <input type="checkbox" id="pref-sub-alerts" onchange="saveMailPrefs()"
+                   style="width:15px;height:15px;accent-color:#64f0c8;cursor:pointer">
+            <span style="font-size:12px;color:#ccc" data-i18n="alerts.sub_alerts">Recevoir les alertes par email</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+            <input type="checkbox" id="pref-sub-weekly" onchange="saveMailPrefs()"
+                   style="width:15px;height:15px;accent-color:#64f0c8;cursor:pointer">
+            <span style="font-size:12px;color:#ccc" data-i18n="alerts.sub_weekly">Recevoir le rapport quotidien de veille (économique et stratégique)</span>
+          </label>
+          <div style="margin-top:8px;font-size:10px;color:var(--dim);line-height:1.4" data-i18n="account.notify_hint">
+            Ce réglage est unique : il vaut pour vos alertes de mots-clés, de zones et pour vos alertes économiques.
+          </div>
+          <div id="prefs-save-msg" style="display:none;margin-top:7px;font-size:10px;color:#64f0c8;
+                                          font-family:var(--mono)" data-i18n="alerts.prefs_saved">✓ Préférences enregistrées</div>
+        </div>
+
+        <!-- Formulaire ajout alerte -->
+        <div style="background:rgba(100,240,200,.04);border:1px solid rgba(100,240,200,.12);
+                    border-radius:8px;padding:14px;margin-bottom:16px">
+          <div style="font-size:10px;color:var(--dim);font-family:var(--mono);
+                      letter-spacing:.08em;margin-bottom:10px" data-i18n="alerts.new_alert">NOUVELLE ALERTE</div>
+
+          <select id="alert-type-select" onchange="alertTypeChanged()"
+                  style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                         border-radius:5px;color:#ddd;padding:7px 10px;font-size:12px;margin-bottom:10px">
+            <option value="" data-i18n="alerts.type_select">— Choisir un type —</option>
+            <option value="keyword_rss" data-i18n="alerts.type_keyword">Mot-clé dans les flux RSS</option>
+            <option value="zone_conflict" data-i18n="alerts.type_zone">Activité sur une zone géopolitique</option>
+          </select>
+
+          <!-- Params keyword_rss -->
+          <div id="alert-params-keyword" style="display:none">
+            <input id="alert-keyword" type="text" placeholder="Mot-clé (ex : Ukraine, sanctions…)" data-i18n-placeholder="alerts.keyword_placeholder"
+                   style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                          border-radius:5px;color:#ddd;padding:7px 10px;font-size:12px;
+                          box-sizing:border-box;margin-bottom:8px">
+            <label style="font-size:11px;color:var(--dim)">
+              <span data-i18n="alerts.keyword_trigger">Déclencher si ≥</span>
+              <input id="alert-keyword-min" type="number" min="1" max="20" value="3"
+                     style="width:52px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                            border-radius:4px;color:#ddd;padding:3px 6px;font-size:11px;margin:0 4px">
+              <span data-i18n="alerts.keyword_articles">articles en 24 h</span>
+            </label>
+          </div>
+
+          <!-- Params zone_conflict -->
+          <div id="alert-params-zone" style="display:none">
+            <input id="alert-zone" type="text" placeholder="Zone (ex : Gaza, Sahel, Taïwan…)" data-i18n-placeholder="alerts.zone_placeholder"
+                   style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                          border-radius:5px;color:#ddd;padding:7px 10px;font-size:12px;
+                          box-sizing:border-box;margin-bottom:8px">
+            <label style="font-size:11px;color:var(--dim)">
+              <span data-i18n="alerts.zone_trigger">Déclencher si ≥</span>
+              <input id="alert-zone-min" type="number" min="1" max="50" value="5"
+                     style="width:52px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                            border-radius:4px;color:#ddd;padding:3px 6px;font-size:11px;margin:0 4px">
+              <span data-i18n="alerts.zone_articles">articles en 24 h</span>
+            </label>
+          </div>
+
+          <div id="alerts-form-error"
+               style="display:none;margin-top:8px;padding:7px 10px;background:rgba(255,95,99,.1);
+                      border:1px solid rgba(255,95,99,.3);border-radius:5px;
+                      color:#ff5f63;font-size:11px"></div>
+
+          <button onclick="submitNewAlert()"
+                  style="margin-top:12px;width:100%;background:rgba(100,240,200,.12);
+                         border:1px solid rgba(100,240,200,.3);border-radius:5px;
+                         color:#64f0c8;font-family:var(--mono);font-size:11px;
+                         padding:8px;cursor:pointer;letter-spacing:.06em">
+            <span data-i18n="alerts.add_btn">+ AJOUTER CETTE ALERTE</span>
+          </button>
+        </div>
+
+        <!-- Liste des alertes existantes -->
+        <div id="alerts-list-container">
+          <div style="text-align:center;color:var(--dim);font-size:12px;padding:20px" data-i18n="alerts.loading">
+            Chargement…
+          </div>
+        </div>
+        <!-- Alertes économiques du compte (module Économique) -->
+        <div id="eco-alerts-container"></div>
+      </div>
+
+      <div style="padding:10px 20px;border-top:1px solid rgba(255,255,255,.06);
+                  font-size:10px;color:var(--dim);font-family:var(--mono);flex-shrink:0">
+        <span data-i18n="alerts.footer">Les alertes sont vérifiées toutes les 30 minutes — email envoyé à votre adresse enregistrée.</span>
+        <a href="/account" style="display:inline-block;margin-left:8px;color:#64f0c8;text-decoration:none" data-i18n="account.menu_account">MON COMPTE</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  // ── Alertes modal ──────────────────────────────────────────
+  // Texte traduit (repli = le français d'origine) ; `vars` remplace les {nom} du texte
+  function _alertsT(key, fallback, vars) {
+    var v = fallback;
+    try { var t = window.i18n && window.i18n.ready() ? window.i18n.t(key) : key; if (t && t !== key) v = t; } catch (e) { /* repli */ }
+    return vars ? String(v).replace(/\{(\w+)\}/g, function(m, k) { return vars[k] !== undefined ? vars[k] : m; }) : v;
+  }
+  // Message lisible pour une réponse d'erreur (jamais le texte brut du serveur) ; 409 = limite d'alertes actives
+  function _alertsErr(status) {
+    if (status === 401) return _alertsT('account.err_session', 'Votre session a expiré : reconnectez-vous.');
+    if (status === 409) return _alertsT('account.alert_limit', 'Limite atteinte : désactivez ou supprimez une alerte pour en réactiver ou en créer une autre.');
+    return _alertsT('account.err_server', "Une erreur est survenue : rien n'a été modifié. Réessayez.");
+  }
+  function _alertsMsg(text) {
+    var el = document.getElementById('alerts-form-error');
+    if (!text) { el.style.display = 'none'; return; }
+    el.textContent = text; el.style.display = '';
+  }
+  function openAlertsModal() {
+    // Les alertes sont une fonction de compte : un visiteur reçoit l'invitation à se connecter au lieu d'une modale
+    // vide (avant : « undefined / undefined alertes actives » après un 401 silencieux)
+    if (!(window.GEOPOL_USER && window.GEOPOL_USER.authenticated)) {
+      openAuthModal('login', _alertsT('alerts.login_required',
+        'Les alertes sont réservées aux comptes : connectez-vous, ou créez un compte gratuit, pour les configurer.'));
+      return;
+    }
+    var m = document.getElementById('alerts-modal');
+    m.style.display = 'flex';
+    loadAlerts();
+  }
+  function closeAlertsModal() {
+    document.getElementById('alerts-modal').style.display = 'none';
+  }
+  document.getElementById('alerts-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeAlertsModal();
+  });
+
+  function alertTypeChanged() {
+    var t = document.getElementById('alert-type-select').value;
+    document.getElementById('alert-params-keyword').style.display = (t === 'keyword_rss')    ? '' : 'none';
+    document.getElementById('alert-params-zone').style.display    = (t === 'zone_conflict')  ? '' : 'none';
+    document.getElementById('alerts-form-error').style.display    = 'none';
+  }
+
+  function loadAlerts() {
+    // Charger préférences email
+    fetch('/auth/alerts/mail-prefs')
+      .then(function(r){ return r.json(); })
+      .then(function(d) {
+        if (d.prefs) {
+          document.getElementById('pref-sub-alerts').checked  = !!d.prefs.sub_alerts;
+          document.getElementById('pref-sub-weekly').checked = !!d.prefs.sub_weekly;
+        }
+      }).catch(function(){});
+
+    loadEconomicAlerts();
+
+    // Charger alertes
+    fetch('/auth/alerts')
+      .then(function(r) {
+        if (r.status === 401) {              // session expirée : on le dit, on ne dessine pas une liste vide
+          window.GEOPOL_USER.authenticated = false;
+          closeAlertsModal();
+          openAlertsModal();
+          throw new Error('auth');
+        }
+        return r.json();
+      })
+      .then(function(data) {
+        var badge = document.getElementById('alerts-count-badge');
+        badge.textContent = _alertsT('account.alerts_count', '{n} / {max} alertes actives', { n: data.count, max: data.max });
+        renderAlertsList(data.alerts || []);
+      })
+      .catch(function(e) {
+        if (e && e.message === 'auth') return;
+        document.getElementById('alerts-list-container').innerHTML =
+          '<div style="color:#ff5f63;font-size:12px;text-align:center;padding:16px">' + escAlertHtml(_alertsT('alerts.load_error', 'Erreur de chargement')) + '</div>';
+      });
+  }
+
+  // Alertes économiques du compte (créées dans le module Économique, /economic/alerts) : consultées ici, créées là-bas.
+  // L'e-mail de ces alertes suit la même préférence que les autres (case « Recevoir les alertes par email »).
+  var ECO_STATUS = {
+    triggered: ['account.eco_status_triggered', 'déclenchée'], not_met: ['account.eco_status_not_met', 'condition non remplie'],
+    cooldown: ['account.eco_status_cooldown', 'déjà signalée'], no_value: ['account.eco_status_no_value', '⚠ indicateur illisible'],
+    no_reference: ['account.eco_status_no_reference', '⚠ variation incalculable'], invalid: ['account.eco_status_invalid', '⚠ condition invalide']
+  };
+  var ECO_COND = {
+    '>': ['account.eco_cond_gt', 'supérieur à'], '<': ['account.eco_cond_lt', 'inférieur à'],
+    increase_pct: ['account.eco_cond_increase_pct', 'hausse de plus de'], decrease_pct: ['account.eco_cond_decrease_pct', 'baisse de plus de'],
+    change_abs: ['account.eco_cond_change_abs', 'variation de plus de'], change_pct: ['account.eco_cond_change_pct', 'variation de plus de'],
+    increase_abs: ['account.eco_cond_increase_abs', 'hausse de plus de'], decrease_abs: ['account.eco_cond_decrease_abs', 'baisse de plus de']
+  };
+  function _ecoText(table, code, missing) {
+    var e = Object.prototype.hasOwnProperty.call(table, code) ? table[code] : null;
+    return e ? _alertsT(e[0], e[1]) : missing;
+  }
+  function loadEconomicAlerts() {
+    var box = document.getElementById('eco-alerts-container');
+    if (!box) return;
+    fetch('/economic/api/alerts?mine=1', { credentials: 'same-origin' })
+      .then(function(r){ return r.json(); })
+      .then(function(d) {
+        var list = (d && d.success && d.data) || [];
+        var html = '<div style="font-size:10px;color:var(--dim);font-family:var(--mono);letter-spacing:.08em;margin:14px 0 8px">' +
+                   escAlertHtml(_alertsT('alerts.eco_title', 'ALERTES ÉCONOMIQUES')) + '</div>';
+        if (!list.length) {
+          html += '<div style="color:var(--dim);font-size:12px;padding:6px 0">' + escAlertHtml(_alertsT('alerts.eco_none', 'Aucune alerte économique.')) + '</div>';
+        }
+        list.forEach(function(a) {
+          var color = a.active ? '#64f0c8' : '#555';
+          var status = a.last_status ? _ecoText(ECO_STATUS, a.last_status, a.last_status)
+                                     : _alertsT('account.eco_never', 'pas encore vérifiée');
+          html += '<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:7px;' +
+                  'padding:9px 13px;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px">' +
+                  '<div style="min-width:0"><div style="font-size:11px;color:#ccc">' + escAlertHtml(a.name) + '</div>' +
+                  '<div style="font-size:10px;color:#aaa">' + escAlertHtml(a.indicator_id) + ' — ' + escAlertHtml(_ecoText(ECO_COND, a.condition, _alertsT('account.eco_missing_condition', '⚠ condition manquante :'))) + ' ' +
+                  escAlertHtml(a.threshold) + (a.threshold_type === 'percentage' ? ' %' : '') + '</div>' +
+                  '<div style="font-size:10px;color:var(--dim)">' + escAlertHtml(status) + '</div></div>' +
+                  '<span style="font-size:10px;color:' + color + ';flex-shrink:0">' + escAlertHtml(_alertsT(a.active ? 'account.alert_on' : 'account.alert_off', a.active ? '● ACTIVE' : '○ INACTIVE')) + '</span></div>';
+        });
+        html += '<a href="/economic/alerts" style="display:inline-block;margin-top:4px;font-size:11px;color:#64f0c8;font-family:var(--mono);text-decoration:none">' +
+                escAlertHtml(_alertsT(list.length ? 'alerts.eco_manage' : 'alerts.eco_create',
+                  list.length ? 'Gérer dans le module Économique →' : 'Créer une alerte économique →')) + '</a>';
+        box.innerHTML = html;
+      })
+      .catch(function() { box.innerHTML = ''; });
+  }
+
+  // Les mots-clés et zones sont saisis par l'utilisateur : jamais insérés tels quels dans le HTML
+  function escAlertHtml(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function(c) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+
+  function renderAlertsList(alerts) {
+    var container = document.getElementById('alerts-list-container');
+    if (!alerts.length) {
+      container.innerHTML = '<div style="text-align:center;color:var(--dim);font-size:12px;padding:20px">' +
+                            escAlertHtml(_alertsT('alerts.none', 'Aucune alerte configurée.')) + '</div>';
+      return;
+    }
+    var html = '<div style="font-size:10px;color:var(--dim);font-family:var(--mono);' +
+               'letter-spacing:.08em;margin-bottom:8px">' + escAlertHtml(_alertsT('alerts.configured', 'ALERTES CONFIGURÉES')) + '</div>';
+    alerts.forEach(function(a) {
+      var paramStr = '';
+      var thr = escAlertHtml(_alertsT('account.alert_threshold', 'Seuil : au moins {n} articles en 24 h', { n: a.params.min_articles }));
+      if (a.type === 'keyword_rss')   paramStr = escAlertHtml(_alertsT('alerts.keyword_label', 'Mot-clé :')) + ' <strong>' + escAlertHtml(a.params.keyword) + '</strong> — ' + thr;
+      if (a.type === 'zone_conflict') paramStr = escAlertHtml(_alertsT('alerts.zone_label', 'Zone :')) + ' <strong>' + escAlertHtml(a.params.zone) + '</strong> — ' + thr;
+      var lastTrig = a.last_triggered
+        ? escAlertHtml(_alertsT('alerts.last_triggered', 'Dernier envoi :')) + ' ' + escAlertHtml(String(a.last_triggered).slice(0,10))
+        : escAlertHtml(_alertsT('alerts.never_triggered', 'Jamais déclenchée'));
+      var activeColor = a.is_active ? '#64f0c8' : '#555';
+      html += '<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);' +
+              'border-radius:7px;padding:11px 13px;margin-bottom:8px;display:flex;' +
+              'justify-content:space-between;align-items:flex-start;gap:10px">' +
+              '<div style="flex:1;min-width:0">' +
+              '<div style="font-size:11px;color:#ccc;margin-bottom:3px">' + escAlertHtml(a.type_label) + '</div>' +
+              '<div style="font-size:11px;color:#aaa">' + paramStr + '</div>' +
+              '<div style="font-size:10px;color:var(--dim);margin-top:3px">' + lastTrig + '</div>' +
+              '</div>' +
+              '<div style="display:flex;gap:6px;flex-shrink:0">' +
+              '<button title="' + escAlertHtml(_alertsT(a.is_active ? 'alerts.deactivate' : 'alerts.activate', a.is_active ? 'Désactiver' : 'Activer')) + '"' +
+              '  onclick="toggleAccountAlert(' + Number(a.id) + ')" ' +
+              '  style="background:none;border:1px solid ' + activeColor + ';border-radius:4px;' +
+              '         color:' + activeColor + ';font-size:10px;padding:3px 7px;cursor:pointer">' +
+              escAlertHtml(_alertsT(a.is_active ? 'account.alert_on' : 'account.alert_off', a.is_active ? '● ACTIVE' : '○ INACTIVE')) + '</button>' +
+              '<button title="' + escAlertHtml(_alertsT('common.delete', 'Supprimer')) + '" aria-label="' + escAlertHtml(_alertsT('common.delete', 'Supprimer')) +
+              '" onclick="deleteAccountAlert(' + Number(a.id) + ')"' +
+              '  style="background:none;border:1px solid rgba(255,95,99,.3);border-radius:4px;' +
+              '         color:#ff5f63;font-size:10px;padding:3px 7px;cursor:pointer">✕</button>' +
+              '</div></div>';
+    });
+    container.innerHTML = html;
+  }
+
+  function submitNewAlert() {
+    var errEl = document.getElementById('alerts-form-error');
+    errEl.style.display = 'none';
+    var atype  = document.getElementById('alert-type-select').value;
+    var params = {};
+    if (!atype) { _alertsMsg(_alertsT('alerts.err_type', "Choisissez un type d'alerte.")); return; }
+    if (atype === 'keyword_rss') {
+      var kw = (document.getElementById('alert-keyword').value || '').trim();
+      if (!kw) { _alertsMsg(_alertsT('alerts.err_keyword', 'Saisissez un mot-clé.')); return; }
+      params = { keyword: kw, min_articles: parseInt(document.getElementById('alert-keyword-min').value) || 3 };
+    }
+    if (atype === 'zone_conflict') {
+      var zone = (document.getElementById('alert-zone').value || '').trim();
+      if (!zone) { _alertsMsg(_alertsT('alerts.err_zone', 'Saisissez une zone géographique.')); return; }
+      params = { zone: zone, min_articles: parseInt(document.getElementById('alert-zone-min').value) || 5 };
+    }
+    fetch('/auth/alerts', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ type: atype, params: params })
+    })
+    .then(function(r){ return r.json().then(function(d){ return {ok: r.ok, status: r.status, data: d}; }); })
+    .then(function(res) {
+      if (!res.ok || !res.data.ok) {
+        // 409 = limite d'alertes actives ; sinon le message du serveur (validation des paramètres) ou un texte générique
+        _alertsMsg(res.status === 409 || !res.data.error ? _alertsErr(res.status) : res.data.error);
+      } else {
+        // Reset form
+        document.getElementById('alert-type-select').value = '';
+        document.getElementById('alert-keyword').value = '';
+        document.getElementById('alert-zone').value = '';
+        alertTypeChanged();
+        loadAlerts();
+      }
+    })
+    .catch(function(){ _alertsMsg(_alertsT('alerts.err_network', 'Erreur réseau.')); });
+  }
+
+  // (renommée : « deleteAlert » écrasait celle de economic_dashboard_unified.js et du tableau /alerts)
+  function deleteAccountAlert(id) {
+    if (!confirm(_alertsT('alerts.delete_confirm', 'Supprimer cette alerte ?'))) return;
+    fetch('/auth/alerts/' + id, { method: 'DELETE' })
+      .then(function(r){ if (!r.ok && r.status !== 404) _alertsMsg(_alertsErr(r.status)); else _alertsMsg(''); loadAlerts(); })
+      .catch(function(){ _alertsMsg(_alertsT('alerts.err_network', 'Erreur réseau.')); });
+  }
+
+  function toggleAccountAlert(id) {
+    fetch('/auth/alerts/' + id + '/toggle', { method: 'PATCH' })
+      .then(function(r){ if (!r.ok) _alertsMsg(_alertsErr(r.status)); else _alertsMsg(''); loadAlerts(); })
+      .catch(function(){ _alertsMsg(_alertsT('alerts.err_network', 'Erreur réseau.')); });
+  }
+
+  function saveMailPrefs() {
+    var sub_alerts = document.getElementById('pref-sub-alerts').checked;
+    var sub_weekly = document.getElementById('pref-sub-weekly').checked;
+    fetch('/auth/alerts/mail-prefs', {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ sub_alerts: sub_alerts, sub_weekly: sub_weekly })
+    }).then(function(r){ return r.json(); }).then(function(d) {
+      if (d.ok) {
+        var msg = document.getElementById('prefs-save-msg');
+        msg.style.display = '';
+        setTimeout(function(){ msg.style.display = 'none'; }, 2000);
+      }
+    }).catch(function(){});
+  }
+  </script>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       MODAL CONTACT / DEMANDE RSS
+  ════════════════════════════════════════════════════════════════ -->
+  <div id="contact-modal" style="display:none;position:fixed;inset:0;z-index:8200;
+       background:rgba(0,0,0,.82);backdrop-filter:blur(6px);
+       align-items:center;justify-content:center">
+    <div style="background:rgba(10,20,18,.97);border:1px solid rgba(255,255,255,.18);
+                border-radius:10px;width:min(480px,96vw);box-shadow:0 20px 60px rgba(0,0,0,.55);
+                font-family:'Space Grotesk',sans-serif;overflow:hidden">
+
+      <div style="padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.08);
+                  display:flex;justify-content:space-between;align-items:center">
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:12px;
+                     color:#ccc;letter-spacing:.12em" data-i18n="contact.title">CONTACT / DEMANDE</span>
+        <button onclick="closeContactModal()"
+                style="background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer">×</button>
+      </div>
+
+      <div style="padding:18px 20px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <input id="contact-name" type="text" placeholder="Nom (optionnel)" data-i18n-placeholder="contact.name_placeholder"
+                 style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                        border-radius:5px;color:#ddd;padding:8px 10px;font-size:12px">
+          <input id="contact-email" type="email" placeholder="Votre email *" data-i18n-placeholder="contact.email_placeholder"
+                 style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                        border-radius:5px;color:#ddd;padding:8px 10px;font-size:12px">
+        </div>
+        <textarea id="contact-message" placeholder="Votre message *" data-i18n-placeholder="contact.message_placeholder" rows="4"
+                  style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                         border-radius:5px;color:#ddd;padding:8px 10px;font-size:12px;
+                         resize:vertical;box-sizing:border-box;margin-bottom:10px"></textarea>
+
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:10px">
+          <input type="checkbox" id="contact-is-rss" onchange="contactRssToggle()"
+                 style="width:14px;height:14px;accent-color:#64f0c8;cursor:pointer">
+          <span style="font-size:12px;color:#bbb" data-i18n="contact.rss_checkbox">Il s'agit d'une demande d'ajout de source RSS</span>
+        </label>
+
+        <div id="contact-rss-field" style="display:none;margin-bottom:10px">
+          <input id="contact-rss-url" type="url" placeholder="URL du flux RSS (https://…)" data-i18n-placeholder="contact.rss_url_placeholder"
+                 style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+                        border-radius:5px;color:#ddd;padding:8px 10px;font-size:12px;box-sizing:border-box">
+        </div>
+
+        <div id="contact-error"
+             style="display:none;padding:7px 10px;background:rgba(255,95,99,.1);
+                    border:1px solid rgba(255,95,99,.3);border-radius:5px;
+                    color:#ff5f63;font-size:11px;margin-bottom:10px"></div>
+        <div id="contact-success"
+             style="display:none;padding:7px 10px;background:rgba(100,240,200,.08);
+                    border:1px solid rgba(100,240,200,.25);border-radius:5px;
+                    color:#64f0c8;font-size:11px;margin-bottom:10px">
+          <span data-i18n="contact.success">✓ Message envoyé. Nous vous répondrons à l'adresse indiquée.</span>
+        </div>
+
+        <button onclick="submitContact()"
+                style="width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);
+                       border-radius:5px;color:#ccc;font-family:var(--mono);font-size:11px;
+                       padding:9px;cursor:pointer;letter-spacing:.06em">
+          <span data-i18n="contact.submit">ENVOYER</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  function openContactModal() {
+    var m = document.getElementById('contact-modal');
+    // Pré-remplir email si connecté
+    if (window.GEOPOL_USER && window.GEOPOL_USER.authenticated) {
+      var emailEl = document.getElementById('contact-email');
+      if (!emailEl.value) emailEl.value = window.GEOPOL_USER.email || '';
+    }
+    document.getElementById('contact-error').style.display   = 'none';
+    document.getElementById('contact-success').style.display = 'none';
+    m.style.display = 'flex';
+  }
+  function closeContactModal() {
+    document.getElementById('contact-modal').style.display = 'none';
+  }
+  function contactRssToggle() {
+    var show = document.getElementById('contact-is-rss').checked;
+    document.getElementById('contact-rss-field').style.display = show ? '' : 'none';
+  }
+  document.getElementById('contact-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeContactModal();
+  });
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeContactModal();
+  });
+  function submitContact() {
+    var errEl = document.getElementById('contact-error');
+    var okEl  = document.getElementById('contact-success');
+    errEl.style.display = 'none'; okEl.style.display = 'none';
+    var email   = (document.getElementById('contact-email').value   || '').trim();
+    var message = (document.getElementById('contact-message').value || '').trim();
+    if (!email || !message) {
+      errEl.textContent = 'Email et message sont requis.'; errEl.style.display = ''; return;
+    }
+    fetch('/contact', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        name:           (document.getElementById('contact-name').value    || '').trim(),
+        email:          email,
+        message:        message,
+        is_rss_request: document.getElementById('contact-is-rss').checked,
+        rss_url:        (document.getElementById('contact-rss-url').value || '').trim()
+      })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(d) {
+      if (d.ok) {
+        okEl.style.display = '';
+        document.getElementById('contact-message').value = '';
+        document.getElementById('contact-rss-url').value = '';
+        document.getElementById('contact-is-rss').checked = false;
+        contactRssToggle();
+      } else {
+        errEl.textContent = d.error || 'Erreur lors de l\'envoi.'; errEl.style.display = '';
+      }
+    })
+    .catch(function(){ errEl.textContent = 'Erreur réseau.'; errEl.style.display = ''; });
+  }
+  </script>
+</body>
+</html>

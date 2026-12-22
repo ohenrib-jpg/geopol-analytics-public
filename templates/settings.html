@@ -1,0 +1,1474 @@
+{% extends 'base_emma.html' %}
+{% block title %}Paramètres — EMMA Intelligence{% endblock %}
+
+{% block head %}
+<style>
+.emma-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.emma-modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+}
+.emma-tab {
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--dim);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border-radius: 4px 4px 0 0;
+  border-bottom: none;
+}
+.emma-tab:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
+}
+.emma-tab-active {
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.advanced-tab-content {
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.space-y-4 > * + * {
+  margin-top: 16px;
+}
+.emma-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.emma-checkbox input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="module-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1>PARAMÈTRES</h1>
+    <div class="mod-desc">Configuration de la plateforme EMMA</div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:900px">
+
+    <!-- Flux RSS -->
+    <section class="glass-panel">
+      <h3>FLUX RSS <span class="panel-action" onclick="loadFeeds()">↺</span></h3>
+      <div style="margin-bottom:8px;display:flex;gap:6px">
+        <input id="feed-url-input" type="text" placeholder="https://…/rss" class="emma-select" style="flex:1;font-size:10px">
+        <button class="btn-emma" style="font-size:10px;padding:4px 10px" onclick="addFeed()">✚ AJOUTER</button>
+      </div>
+      <!-- Santé des flux : bilan, filtre, liste complète (rss_health.py) -->
+      <div id="feeds-summary" class="mono dim" style="font-size:9px;line-height:1.5;margin-bottom:6px"></div>
+      <select id="feeds-filter" class="emma-select" style="font-size:9px;padding:2px 6px;margin-bottom:6px" onchange="renderFeeds()">
+        <option value="all">Tous les flux</option>
+        <option value="failing">En panne (échecs, quarantaine)</option>
+        <option value="blocked">Accès refusé par le site (403, 429…)</option>
+        <option value="disabled">Inactifs automatiques</option>
+        <option value="silent">Muets (répondent, rien de neuf)</option>
+        <option value="candidates">Candidats à la suppression</option>
+      </select>
+      <div id="feeds-list" style="max-height:340px;overflow-y:auto">
+        <div class="empty-state"><span class="spinner"></span></div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="updateAllFeeds()">⬇ METTRE À JOUR TOUS</button>
+        <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="resetFeeds()">⌫ RESET</button>
+        {% if is_superadmin %}
+        <button class="btn-emma" style="font-size:9px;padding:3px 8px;border-color:rgba(255,184,76,.5)" onclick="cleanupFeeds(true)">🧹 NETTOYAGE (SIMULATION)</button>
+        {% endif %}
+      </div>
+      <div id="feeds-cleanup" class="mono dim" style="font-size:9px;line-height:1.5;margin-top:6px"></div>
+    </section>
+
+    <!-- Thèmes -->
+    <section class="glass-panel">
+      <h3>THÈMES <span class="panel-action" onclick="loadThemes()">↺</span></h3>
+      <div style="margin-bottom:8px;display:flex;gap:6px">
+        <input id="theme-name-input" type="text" placeholder="Nom du thème…" class="emma-select" style="flex:1;font-size:10px">
+        <button class="btn-emma" style="font-size:10px;padding:4px 10px" onclick="createTheme()">✚ CRÉER</button>
+      </div>
+      <div id="themes-list">
+        <div class="empty-state"><span class="spinner"></span></div>
+      </div>
+    </section>
+
+    <!-- Cache & Performance -->
+    <section class="glass-panel">
+      <h3>CACHE &amp; PERFORMANCE</h3>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px">
+          <span class="dim">Articles en cache</span>
+          <span id="cache-articles-count" class="mono">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px">
+          <span class="dim">Index RAG (docs)</span>
+          <span id="cache-rag-count" class="mono">—</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+          <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="clearCache('articles')">⌫ Cache Articles</button>
+          <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="clearCache('rag')">⌫ Cache RAG</button>
+          <button class="btn-emma" style="font-size:9px;padding:3px 8px" onclick="clearCache('all')">⌫ Tout vider</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sources API -->
+    <section class="glass-panel">
+      <h3>SOURCES API <span class="panel-action" onclick="loadApiStatus()">↺</span></h3>
+      <div id="api-status-list">
+        <div class="empty-state"><span class="spinner"></span></div>
+      </div>
+    </section>
+
+    <!-- Configuration IA — Enrichissement -->
+    <section class="glass-panel" style="grid-column:1/-1">
+      <h3>CONFIGURATION IA — ENRICHISSEMENT <span class="panel-action" onclick="loadProviders()">↺</span>
+        <span class="panel-action" onclick="showAdvancedConfig()" style="margin-left:8px" title="Configuration avancée">⚙ AVANCÉ</span>
+        <span id="ia-save-msg" style="font-size:9px;color:var(--safe);margin-left:8px;display:none"></span>
+      </h3>
+      <div style="font-size:9px;color:var(--dim);margin:-4px 0 8px;letter-spacing:.02em">
+        Provider utilisé par le pipeline d'enrichissement (RAG FAISS2, CLI, archiviste). Indépendant de la génération de rapports.
+      </div>
+      <div style="display:grid;grid-template-columns:200px 1fr 1fr 1fr;gap:10px;align-items:end">
+        <!-- Provider -->
+        <div>
+          <div class="dim" style="font-size:9px;margin-bottom:3px">PROVIDER</div>
+          <select id="ia-provider" class="emma-select" style="width:100%;font-size:11px" onchange="onProviderChange()">
+            <option value="openrouter">OpenRouter</option>
+            <option value="anthropic">Anthropic</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="openai">OpenAI</option>
+            <option value="llamaclient">LlamaClient (local)</option>
+          </select>
+        </div>
+        <!-- Modèle -->
+        <div>
+          <div class="dim" style="font-size:9px;margin-bottom:3px">MODÈLE
+            <span id="ia-model-tag" class="badge badge-info" style="font-size:8px;margin-left:4px;display:none">GRATUIT</span>
+          </div>
+          <select id="ia-model" class="emma-select" style="width:100%;font-size:11px" onchange="onModelChange()"></select>
+        </div>
+        <!-- Température -->
+        <div>
+          <div class="dim" style="font-size:9px;margin-bottom:3px">TEMPÉRATURE
+            <span id="ia-temp-val" class="mono" style="color:var(--accent);margin-left:4px">0.7</span>
+          </div>
+          <input id="ia-temperature" type="range" min="0" max="2" step="0.1" value="0.7"
+            style="width:100%;accent-color:var(--accent)"
+            oninput="document.getElementById('ia-temp-val').textContent=this.value">
+        </div>
+        <!-- Max tokens -->
+        <div>
+          <div class="dim" style="font-size:9px;margin-bottom:3px">MAX TOKENS</div>
+          <input id="ia-max-tokens" type="number" class="emma-select" style="width:100%;font-size:11px" value="4096" min="256" max="128000">
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:10px;margin-top:8px;align-items:end">
+        <!-- Timeout -->
+        <div>
+          <div class="dim" style="font-size:9px;margin-bottom:3px">TIMEOUT (s)</div>
+          <input id="ia-timeout" type="number" class="emma-select" style="width:100%;font-size:11px" value="30" min="5" max="300">
+        </div>
+        <!-- Status actuel -->
+        <div>
+          <div class="dim" style="font-size:9px;margin-bottom:3px">STATUT ACTUEL</div>
+          <div id="ia-current-status" class="mono" style="font-size:10px;padding:5px 0">—</div>
+        </div>
+        <!-- Bouton sauver -->
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <button class="btn-emma" style="font-size:10px" onclick="saveIAConfig()">💾 SAUVEGARDER</button>
+          <button class="btn-emma" style="font-size:9px;padding:2px 8px" onclick="testProvider()">⚡ TESTER</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alertes & Notifications -->
+    <section class="glass-panel" style="grid-column:1/-1">
+      <h3>ALERTES &amp; NOTIFICATIONS</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:11px">
+        <div>
+          <div class="dim" style="font-size:9px;letter-spacing:.1em;margin-bottom:4px">TELEGRAM</div>
+          <div id="tg-status" class="mono">Vérification…</div>
+        </div>
+        <div>
+          <div class="dim" style="font-size:9px;letter-spacing:.1em;margin-bottom:4px">DISCORD</div>
+          <div id="dc-status" class="mono">Vérification…</div>
+        </div>
+        <div>
+          <div class="dim" style="font-size:9px;letter-spacing:.1em;margin-bottom:4px">OMEGA SWEEP</div>
+          <div id="omega-sweep-status" class="mono">—</div>
+          <button class="btn-emma" style="font-size:9px;padding:2px 8px;margin-top:4px" onclick="triggerOmegaSweep()">⟳ BALAYER</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal Configuration Avancée IA -->
+    <div id="advanced-config-modal" class="emma-modal" style="display:none">
+      <div class="emma-modal-overlay" onclick="hideAdvancedConfig()"></div>
+      <div class="glass-panel" style="width:95%;max-width:1200px;max-height:90vh;overflow:hidden;display:flex;flex-direction:column">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.1)">
+          <h3 style="margin:0">CONFIGURATION AVANCÉE IA</h3>
+          <button class="btn-emma" style="font-size:10px;padding:4px 10px" onclick="hideAdvancedConfig()">✕ FERMER</button>
+        </div>
+
+        <!-- Tabs -->
+        <div style="display:flex;gap:2px;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.2)">
+          <button onclick="showAdvancedTab('providers', event)" class="emma-tab emma-tab-active">Providers IA</button>
+          <button onclick="showAdvancedTab('preferences', event)" class="emma-tab">Préférences</button>
+          <button onclick="showAdvancedTab('performance', event)" class="emma-tab">Performance</button>
+          <button onclick="showAdvancedTab('analytics', event)" class="emma-tab">Analytics</button>
+          <button onclick="showAdvancedTab('security', event)" class="emma-tab">Sécurité</button>
+          <button onclick="showAdvancedTab('cache', event)" class="emma-tab">Cache</button>
+        </div>
+
+        <!-- Content -->
+        <div style="flex:1;overflow-y:auto;padding:16px">
+          <div id="advanced-providers-tab" class="advanced-tab-content">
+            <div style="margin-bottom:16px">
+              <h4 style="margin:0 0 8px 0">Gestion des Providers IA</h4>
+              <div style="font-size:11px;color:var(--dim)">Activation, configuration et test des providers disponibles.</div>
+            </div>
+            <div id="advanced-providers-list" class="space-y-4">
+              <div class="empty-state"><span class="spinner"></span> Chargement...</div>
+            </div>
+          </div>
+
+          <div id="advanced-preferences-tab" class="advanced-tab-content" style="display:none">
+            <div style="margin-bottom:16px">
+              <h4 style="margin:0 0 8px 0">Préférences Globales</h4>
+              <div style="font-size:11px;color:var(--dim)">Configuration des comportements généraux de l'IA.</div>
+            </div>
+            <form id="advanced-preferences-form" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));gap:12px">
+              <div>
+                <label class="dim" style="font-size:9px;display:block;margin-bottom:4px">Provider par défaut</label>
+                <select id="advanced-default-provider" class="emma-select" style="width:100%">
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="deepseek">DeepSeek</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="llamaclient">LlamaClient (local)</option>
+                </select>
+              </div>
+              <div>
+                <label class="dim" style="font-size:9px;display:block;margin-bottom:4px">Préférence IA</label>
+                <select id="advanced-ai-preference" class="emma-select" style="width:100%">
+                  <option value="local">Local</option>
+                  <option value="remote">Distant</option>
+                </select>
+              </div>
+              <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-top:8px">
+                <label class="emma-checkbox">
+                  <input type="checkbox" id="advanced-rag-enabled">
+                  <span>RAG activé</span>
+                </label>
+                <label class="emma-checkbox">
+                  <input type="checkbox" id="advanced-auto-switch-provider">
+                  <span>Auto-switch provider</span>
+                </label>
+                <label class="emma-checkbox">
+                  <input type="checkbox" id="advanced-batch-processing">
+                  <span>Traitement par lots</span>
+                </label>
+                <label class="emma-checkbox">
+                  <input type="checkbox" id="advanced-performance-monitoring">
+                  <span>Monitoring performance</span>
+                </label>
+              </div>
+              <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;margin-top:16px">
+                <button type="button" class="btn-emma" onclick="saveAdvancedPreferences()">💾 Sauvegarder</button>
+                <button type="button" class="btn-emma" style="background:var(--danger)" onclick="resetAdvancedToDefaults()">↺ Réinitialiser</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="advanced-performance-tab" class="advanced-tab-content" style="display:none">
+            <div style="margin-bottom:16px">
+              <h4 style="margin:0 0 8px 0">Statistiques de Performance</h4>
+              <div style="font-size:11px;color:var(--dim)">Mesures de temps de réponse et taux de succès.</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:12px;margin-bottom:20px">
+              <div class="glass-panel" style="padding:12px;text-align:center">
+                <div style="font-size:24px;font-weight:600;color:var(--accent)" id="advanced-total-requests">0</div>
+                <div style="font-size:10px;color:var(--dim)">Requêtes totales</div>
+              </div>
+              <div class="glass-panel" style="padding:12px;text-align:center">
+                <div style="font-size:24px;font-weight:600;color:var(--safe)" id="advanced-success-rate">0%</div>
+                <div style="font-size:10px;color:var(--dim)">Taux de succès</div>
+              </div>
+              <div class="glass-panel" style="padding:12px;text-align:center">
+                <div style="font-size:24px;font-weight:600;color:var(--warn)" id="advanced-avg-response">0.0s</div>
+                <div style="font-size:10px;color:var(--dim)">Temps moyen</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div class="glass-panel" style="padding:12px">
+                <h5 style="margin:0 0 12px 0">Performance par Provider</h5>
+                <div style="height:200px">
+                  <canvas id="advanced-performance-chart"></canvas>
+                </div>
+              </div>
+              <div class="glass-panel" style="padding:12px">
+                <h5 style="margin:0 0 12px 0">Tendances (24h)</h5>
+                <div style="height:200px">
+                  <canvas id="advanced-trends-chart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="advanced-analytics-tab" class="advanced-tab-content" style="display:none">
+            <div style="margin-bottom:16px">
+              <h4 style="margin:0 0 8px 0">Analytics et Utilisation</h4>
+              <div style="font-size:11px;color:var(--dim)">Suivi des tokens, coûts et modèles les plus utilisés.</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:12px;margin-bottom:20px">
+              <div class="glass-panel" style="padding:12px;text-align:center">
+                <div style="font-size:24px;font-weight:600;color:var(--accent)" id="advanced-requests-today">0</div>
+                <div style="font-size:10px;color:var(--dim)">Requêtes aujourd'hui</div>
+              </div>
+              <div class="glass-panel" style="padding:12px;text-align:center">
+                <div style="font-size:24px;font-weight:600;color:var(--safe)" id="advanced-tokens-used">0</div>
+                <div style="font-size:10px;color:var(--dim)">Tokens utilisés</div>
+              </div>
+              <div class="glass-panel" style="padding:12px;text-align:center">
+                <div style="font-size:24px;font-weight:600;color:var(--warn)" id="advanced-cost-estimate">$0.00</div>
+                <div style="font-size:10px;color:var(--dim)">Coût estimé</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+              <div class="glass-panel" style="padding:12px">
+                <h5 style="margin:0 0 12px 0">Utilisation par Provider</h5>
+                <div style="height:200px">
+                  <canvas id="advanced-usage-chart"></canvas>
+                </div>
+              </div>
+              <div class="glass-panel" style="padding:12px">
+                <h5 style="margin:0 0 12px 0">Top Modèles</h5>
+                <div id="advanced-top-models" style="height:200px;overflow-y:auto">
+                  <div class="empty-state">Chargement...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="advanced-security-tab" class="advanced-tab-content" style="display:none">
+            <div style="margin-bottom:16px">
+              <h4 style="margin:0 0 8px 0">Sécurité</h4>
+              <div style="font-size:11px;color:var(--dim)">Chiffrement, limites de taux et liste blanche IP.</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));gap:12px;margin-bottom:20px">
+              <div class="glass-panel" style="padding:12px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <span class="dot-ok"></span>
+                  <span style="font-weight:500">Chiffrement</span>
+                </div>
+                <div style="font-size:11px;color:var(--dim)">Le chiffrement des clés API est <span id="advanced-encryption-status" style="color:var(--safe)">activé</span>.</div>
+              </div>
+              <div class="glass-panel" style="padding:12px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <span class="dot-ok"></span>
+                  <span style="font-weight:500">Limite de taux</span>
+                </div>
+                <div style="font-size:11px;color:var(--dim)">Limite: <span id="advanced-rate-limit" style="color:var(--accent)">60 req/min</span></div>
+              </div>
+            </div>
+            <div class="glass-panel" style="padding:12px">
+              <h5 style="margin:0 0 12px 0">Adresses IP autorisées</h5>
+              <div id="advanced-ip-whitelist" style="display:grid;gap:8px">
+                <div class="empty-state">Chargement...</div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px">
+                <input type="text" id="advanced-ip-input" placeholder="Adresse IP" class="emma-select" style="flex:1">
+                <button class="btn-emma" onclick="addAdvancedIP()">✚ Ajouter</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="advanced-cache-tab" class="advanced-tab-content" style="display:none">
+            <div style="margin-bottom:16px">
+              <h4 style="margin:0 0 8px 0">Cache</h4>
+              <div style="font-size:11px;color:var(--dim)">Statut du cache et gestion de la mémoire.</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));gap:12px;margin-bottom:20px">
+              <div class="glass-panel" style="padding:12px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <span class="dot-ok"></span>
+                  <span style="font-weight:500">Statut</span>
+                </div>
+                <div style="font-size:11px;color:var(--dim)">Cache <span id="advanced-cache-status" style="color:var(--safe)">activé</span>.</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px">Redis: <span id="advanced-redis-status" style="color:var(--dim)">désactivé</span></div>
+              </div>
+              <div class="glass-panel" style="padding:12px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <span class="dot-ok"></span>
+                  <span style="font-weight:500">Statistiques</span>
+                </div>
+                <div style="font-size:11px;color:var(--dim)">Items: <span id="advanced-cache-items" style="color:var(--accent)">0</span></div>
+                <div style="font-size:11px;color:var(--dim)">Mémoire: <span id="advanced-cache-memory" style="color:var(--accent)">0 B</span></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-emma" onclick="clearAdvancedCache()">⌫ Vider le cache</button>
+              <button class="btn-emma" style="background:var(--warn)" onclick="refreshAdvancedCacheStatus()">↺ Rafraîchir</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Flux RSS ──────────────────────────────────────────────────
+let _feedHealth = null;
+const IS_SUPERADMIN = {{ 'true' if is_superadmin else 'false' }};
+const _feedSuggest = {};          // id du flux -> {loading, error, data} (survit au rafraîchissement de la liste)
+
+function loadFeeds() {
+  fetch('/api/feeds/health')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) throw new Error(data.error || 'health');
+      _feedHealth = data;
+      renderFeeds();
+    })
+    .catch(() => {
+      document.getElementById('feeds-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+function _ago(iso) {
+  if (!iso) return '—';
+  const d = Math.floor((Date.now() - new Date(iso + 'Z').getTime()) / 86400000);
+  return d <= 0 ? "aujourd'hui" : 'il y a ' + d + ' j';
+}
+
+// Une pastille avec icône ET texte (jamais la couleur seule)
+function _feedBadge(f) {
+  if (f.status === 'auto_disabled') {
+    return f.recovered
+      ? ['↺ de nouveau joignable', 'var(--accent2)']
+      : ['⛔ inactif automatique', 'var(--danger)'];
+  }
+  if (!f.enabled) return ['⏸ inactif (manuel)', 'var(--dim)'];
+  if (f.kind === 'blocked') return ['🚫 accès refusé', 'var(--warn)'];       // vivant, mais fermé à ce serveur : pas une source morte
+  if (f.status === 'quarantined') return ['⏸ quarantaine', 'var(--warn)'];
+  if (f.status === 'degraded') return ['⚠ échec récent', 'var(--warn)'];
+  if (f.silent_days != null) return ['🔇 muet', 'var(--dim)'];
+  return ['● sain', 'var(--accent)'];
+}
+
+function renderFeeds() {
+  if (!_feedHealth) return;
+  const t = _feedHealth.totals, th = _feedHealth.thresholds;
+  document.getElementById('feeds-summary').innerHTML =
+    escHtml(`${_feedHealth.feeds.length} flux · ${t.ok} actifs sans incident (dont ${t.silent} muet(s)) · ${t.degraded + t.quarantined - t.blocked} en panne · ${t.blocked} accès refusé`
+      + ` · ${t.auto_disabled} inactif(s) automatique(s) · ${t.disabled_by_hand} désactivé(s) à la main · ${t.delete_candidates} candidat(s) à la suppression`)
+    + `<br><span style="opacity:.7">${escHtml(`Règles : quarantaine après ${th.quarantine_after_failures} échecs ; inactif après ${th.disable_after_days} jours d'échecs continus ; `
+      + `muet après ${th.silent_after_days} jours sans article ; rien n'est supprimé sans confirmation.`)}</span>`;
+  const filter = document.getElementById('feeds-filter').value;
+  const keep = {
+    all: () => true,
+    failing: f => f.enabled && (f.status === 'degraded' || f.status === 'quarantined') && f.kind !== 'blocked',
+    blocked: f => f.enabled && f.kind === 'blocked',
+    disabled: f => f.status === 'auto_disabled',
+    silent: f => f.silent_days != null,
+    candidates: f => !!f.delete_candidate,
+  }[filter];
+  // Les flux à problème d'abord : dans une longue liste, ce sont eux qu'on vient chercher
+  const rank = f => f.delete_candidate ? 0 : (f.enabled && (f.status === 'quarantined' || f.status === 'degraded')) ? 1
+    : f.status === 'auto_disabled' ? 2 : f.silent_days != null ? 3 : !f.enabled ? 4 : 5;
+  // (les flux dont le site refuse l'accès sont classés avec les flux en panne : ce sont aussi des flux qui ne livrent rien)
+  const rows = _feedHealth.feeds.filter(keep).sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
+  const el = document.getElementById('feeds-list');
+  if (!rows.length) { el.innerHTML = '<div class="empty-state">Aucun flux dans cette catégorie</div>'; return; }
+  el.innerHTML = rows.map(f => {
+    const [label, color] = _feedBadge(f);
+    const detail = [];
+    if (f.last_error && f.status !== 'ok') detail.push('dernière erreur : ' + f.last_error);
+    if (f.status === 'quarantined' && f.next_retry_at) detail.push('prochain essai : ' + new Date(f.next_retry_at + 'Z').toLocaleString('fr-FR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}));
+    if (f.disabled_reason) detail.push(f.disabled_reason);
+    if (f.silent_days != null) detail.push('aucun article neuf depuis ' + f.silent_days + ' j');
+    if (f.last_new_article_at) detail.push('dernier article : ' + _ago(f.last_new_article_at));
+    const cand = f.delete_candidate
+      ? `<span style="color:var(--danger)"> · 🗑 candidat à la suppression (${f.delete_candidate === 'panne_prolongee' ? 'panne prolongée' : 'muet depuis longtemps'})</span>` : '';
+    const toggle = f.enabled
+      ? `<button title="Désactiver" onclick="toggleFeed(${f.id}, false)" style="background:none;border:none;color:var(--warn);cursor:pointer;font-size:10px;padding:0 3px">⏸</button>`
+      : `<button title="Réactiver" onclick="toggleFeed(${f.id}, true)" style="background:none;border:none;color:var(--accent);cursor:pointer;font-size:10px;padding:0 3px">▶</button>`;
+    return `<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:10px">
+      <div style="display:flex;align-items:center;gap:5px">
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--mono)" title="${escHtml(f.url)}">${escHtml(f.name || f.url || '—')}${f.is_default ? ' <span class="dim" style="font-size:8px">(défaut)</span>' : ''}</span>
+        <span style="color:${color};font-size:9px;flex-shrink:0">${escHtml(label)}</span>
+        ${toggle}
+        <button title="Supprimer" onclick="deleteFeed(${f.id})" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:10px;padding:0 2px">✕</button>
+      </div>
+      ${detail.length || cand ? `<div class="dim" style="font-size:9px;line-height:1.4;margin-top:1px">${escHtml(detail.join(' · '))}${cand}</div>` : ''}
+      ${_feedUrlLine(f)}
+      ${_feedSuggestPanel(f)}
+    </div>`;
+  }).join('');
+}
+
+// Flux qui ne livre rien : on montre l'adresse enregistrée (souvent une page web, pas un flux) et, à l'administrateur,
+// la recherche du vrai flux du site
+function _feedNeedsLook(f) {
+  return f.status !== 'ok' || f.silent_days != null;
+}
+
+function _feedUrlLine(f) {
+  if (!_feedNeedsLook(f)) return '';
+  const btn = IS_SUPERADMIN
+    ? ` <button onclick="suggestFeed(${f.id})" ${(_feedSuggest[f.id] || {}).loading ? 'disabled' : ''} style="background:none;border:1px solid rgba(255,255,255,.18);border-radius:3px;color:var(--accent);cursor:pointer;font-size:9px;padding:0 5px">🔎 chercher un flux</button>`
+    : '';
+  return `<div class="dim" style="font-size:9px;line-height:1.5;margin-top:1px;word-break:break-all">adresse : <span style="font-family:var(--mono);user-select:all">${escHtml(f.url)}</span>${btn}</div>`;
+}
+
+function _feedSuggestPanel(f) {
+  const st = _feedSuggest[f.id];
+  if (!st) return '';
+  const box = inner => `<div style="margin:3px 0 2px 8px;padding:4px 6px;border-left:2px solid rgba(255,184,76,.5);font-size:9px;line-height:1.5">${inner}</div>`;
+  if (st.loading) return box('Recherche en cours (jusqu\'à 30 s)…');
+  if (st.error) return box(escHtml(st.error));
+  const d = st.data, sugs = d.suggestions || [];
+  if (!sugs.length) {
+    const why = d.original && d.original.outcome ? ' Réponse de l\'adresse actuelle : ' + escHtml(String(d.original.outcome)) + '.' : '';
+    return box(`Aucun flux valide trouvé (${d.tested} adresse(s) essayée(s)).${why} Cherchez l'adresse du flux sur le site (« RSS », « Flux ») et ajoutez-la avec « ✚ AJOUTER ».`);
+  }
+  const hostChanged = new Set(d.host_changes || []);
+  return box(sugs.map((sg, i) => `<div style="margin-bottom:3px">
+      <span style="font-family:var(--mono);word-break:break-all;user-select:all">${escHtml(sg.url)}</span>
+      <span class="dim"> — ${sg.entries} article(s), ${escHtml(sg.source)}</span>
+      ${sg.sample_title ? `<div class="dim">ex. « ${escHtml(sg.sample_title)} »</div>` : ''}
+      ${hostChanged.has(sg.url) ? '<div style="color:var(--warn)">⚠ Autre site que l\'adresse actuelle : vérifiez que c\'est bien la même source avant de remplacer.</div>' : ''}
+      ${sg.already_registered ? '<div class="dim">Déjà enregistrée sous un autre flux.</div>'
+        : `<button onclick="replaceFeedUrl(${f.id}, ${i})" style="background:none;border:1px solid rgba(255,255,255,.25);border-radius:3px;color:var(--accent);cursor:pointer;font-size:9px;padding:0 6px;margin-top:2px">Remplacer l'adresse</button>`}
+    </div>`).join('') + '<div class="dim">Rien n\'est modifié tant que vous ne cliquez pas sur « Remplacer l\'adresse ».</div>');
+}
+
+function suggestFeed(id) {
+  _feedSuggest[id] = { loading: true };
+  renderFeeds();
+  fetch('/api/feeds/' + id + '/suggest', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => { _feedSuggest[id] = d.success ? { data: d } : { error: d.error || 'Recherche refusée' }; renderFeeds(); })
+    .catch(() => { _feedSuggest[id] = { error: 'Erreur lors de la recherche.' }; renderFeeds(); });
+}
+
+function replaceFeedUrl(id, index) {
+  const st = _feedSuggest[id], sg = st && st.data && st.data.suggestions[index];
+  if (!sg) return;
+  const changed = (st.data.host_changes || []).includes(sg.url) ? '\n\nATTENTION : ce flux est hébergé sur un autre site que l\'adresse actuelle.' : '';
+  if (!confirm('Remplacer l\'adresse de ce flux ?\n\nAncienne : ' + st.data.url + '\nNouvelle : ' + sg.url + changed
+      + '\n\nLes articles déjà collectés sont conservés ; le flux est réactivé et son suivi de santé repart de zéro.')) return;
+  fetch('/api/feeds/' + id + '/replace-url', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ url: sg.url }) })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.success) { _feedSuggest[id] = { error: d.error || 'Remplacement refusé' }; renderFeeds(); return; }
+      delete _feedSuggest[id];
+      loadFeeds();
+    })
+    .catch(() => alert('Erreur lors du remplacement.'));
+}
+
+function toggleFeed(id, enabled) {
+  fetch('/api/feeds/' + id, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ enabled }) })
+    .then(r => r.json())
+    .then(d => { if (!d.success) alert(d.error || 'Action refusée'); loadFeeds(); })
+    .catch(() => alert('Erreur lors de la modification.'));
+}
+
+// Nettoyage : simulation d'abord, suppression seulement sur confirmation, et seulement des candidats listés
+function cleanupFeeds(dryRun) {
+  const out = document.getElementById('feeds-cleanup');
+  out.textContent = '…';
+  fetch('/api/feeds/health/purge', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ dry_run: dryRun }) })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.success) { out.textContent = d.error || 'Action refusée'; return; }
+      if (!dryRun) { out.textContent = `${d.deleted.length} flux supprimé(s). Les articles déjà collectés sont conservés.`; loadFeeds(); return; }
+      if (!d.candidates.length) { out.textContent = 'Simulation : aucun candidat à la suppression.'; return; }
+      out.innerHTML = `Simulation : ${d.candidates.length} flux seraient supprimés (les articles déjà collectés sont conservés ; les flux « par défaut » reviennent au RESET) :<br>`
+        + d.candidates.map(c => '• ' + escHtml(c.name) + ' — ' + (c.delete_candidate === 'panne_prolongee' ? 'inactif automatique depuis longtemps' : 'muet depuis longtemps')).join('<br>')
+        + `<br><button class="btn-emma" style="font-size:9px;padding:3px 8px;margin-top:4px;border-color:rgba(255,95,99,.6)" onclick="if (confirm('Supprimer définitivement ces ${d.candidates.length} flux ?')) cleanupFeeds(false)">SUPPRIMER CES ${d.candidates.length} FLUX</button>`;
+    })
+    .catch(() => { out.textContent = 'Erreur lors du nettoyage.'; });
+}
+
+function addFeed() {
+  const url = document.getElementById('feed-url-input').value.trim();
+  if (!url) return;
+  fetch('/api/feeds', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ url, active: true })
+  }).then(r => r.json()).then(() => {
+    document.getElementById('feed-url-input').value = '';
+    loadFeeds();
+  }).catch(() => alert('Erreur lors de l\'ajout du flux.'));
+}
+
+function deleteFeed(id) {
+  if (!confirm('Supprimer ce flux ?')) return;
+  fetch('/api/feeds/' + id, { method: 'DELETE' })
+    .then(() => loadFeeds())
+    .catch(() => alert('Erreur lors de la suppression.'));
+}
+
+function updateAllFeeds() {
+  fetch('/api/update-feeds', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => alert(`Mise à jour : ${d.updated || d.count || '?'} flux traités.`))
+    .catch(() => alert('Erreur lors de la mise à jour.'));
+}
+
+function resetFeeds() {
+  if (!confirm('Remettre les flux à leur état initial ?')) return;
+  fetch('/api/feeds/reset', { method: 'POST' })
+    .then(() => loadFeeds())
+    .catch(() => alert('Erreur lors du reset.'));
+}
+
+// ── Thèmes ───────────────────────────────────────────────────
+function loadThemes() {
+  fetch('/api/themes')
+    .then(r => r.json())
+    .then(data => {
+      const themes = data.themes || data || [];
+      const el = document.getElementById('themes-list');
+      if (!themes.length) {
+        el.innerHTML = '<div class="empty-state">Aucun thème</div>';
+        return;
+      }
+      el.innerHTML = themes.slice(0,12).map(t =>
+        `<div style="display:flex;align-items:center;gap:5px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:10px">
+          <span class="dot-ok" style="flex-shrink:0"></span>
+          <span style="flex:1;font-family:var(--mono)">${escHtml(t.name||t.label||t.id||'—')}</span>
+          <span class="dim" style="font-size:8px">${t.articles_count??''}</span>
+        </div>`
+      ).join('');
+    })
+    .catch(() => {
+      document.getElementById('themes-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+function createTheme() {
+  const nom = document.getElementById('theme-name-input').value.trim();
+  if (!nom) return;
+  fetch('/api/themes', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name: nom, keywords: [] })
+  }).then(r => r.json()).then(() => {
+    document.getElementById('theme-name-input').value = '';
+    loadThemes();
+  }).catch(() => alert('Erreur lors de la création du thème.'));
+}
+
+// ── Cache ────────────────────────────────────────────────────
+function clearCache(type) {
+  const endpoints = {
+    articles: '/api/articles/cache/clear',
+    rag: '/api/rag/cache/clear',
+    all: '/api/cache/invalidate'
+  };
+  const url = endpoints[type] || '/api/cache/invalidate';
+  fetch(url, { method: 'POST' })
+    .then(r => r.json().then(d => ({ ok: r.ok, d })))
+    // 401/403 : route reservee au super-admin — ne pas afficher « Cache vide »
+    .then(({ ok, d }) => alert(ok ? (d.message || 'Cache vidé.') : (d.error || 'Action refusée.')))
+    .catch(() => alert('Échec du vidage du cache.'));
+}
+
+// ── Sources API ──────────────────────────────────────────────
+function loadApiStatus() {
+  fetch('/api/monitoring/sources')
+    .then(r => r.json())
+    .then(data => {
+      const sources = data.sources || [];
+      const el = document.getElementById('api-status-list');
+      el.innerHTML = sources.slice(0,12).map(s => {
+        const ok = s.status === 'ok';
+        return `<div style="display:flex;align-items:center;gap:5px;padding:2px 0;font-size:10px">
+          <span class="${ok?'dot-ok':s.status==='warn'?'dot-warn':'dot-err'}" style="flex-shrink:0"></span>
+          <span style="flex:1;font-family:var(--mono)">${escHtml(s.name||'—')}</span>
+          <span class="dim" style="font-size:9px">${escHtml(s.detail||s.status||'')}</span>
+        </div>`;
+      }).join('') || '<div class="empty-state">Aucune source</div>';
+    })
+    .catch(() => {
+      document.getElementById('api-status-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+// ── Alertes ──────────────────────────────────────────────────
+function loadAlertStatus() {
+  fetch('/api/omega/current')
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('omega-sweep-status').textContent = d.direction || 'STABLE';
+    }).catch(() => {});
+}
+
+function triggerOmegaSweep() {
+  fetch('/api/omega/sweep', { method: 'POST' })
+    .then(() => { loadAlertStatus(); })
+    .catch(() => {});
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+
+// ── Configuration IA ─────────────────────────────────────────
+
+// Catalogue de secours (fallback si l'appel dynamique échoue, ou pour providers non-OpenRouter)
+const FALLBACK_MODELS = {
+  openrouter: [
+    { id: 'google/gemma-4-31b-it:free',                      label: 'Gemma 4 31B IT',                free: true,  tokens: 262144 },
+    { id: 'google/gemma-4-26b-a4b-it:free',                  label: 'Gemma 4 26B A4B IT',            free: true,  tokens: 262144 },
+    { id: 'inclusionai/ring-2.6-1t:free',                    label: 'Ring 2.6 1T',                   free: true,  tokens: 131072 },
+    { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', label: 'Nemotron 3 Nano 30B',       free: true,  tokens: 131072 },
+    { id: 'baidu/cobuddy:free',                              label: 'CoBuddy',                       free: true,  tokens: 131072 },
+    { id: 'poolside/laguna-m.1:free',                        label: 'Laguna M.1',                    free: true,  tokens: 131072 },
+    { id: 'poolside/laguna-xs.2:free',                       label: 'Laguna XS.2',                   free: true,  tokens: 131072 },
+    { id: 'anthropic/claude-sonnet-4-5',                     label: 'Claude Sonnet 4.5',             free: false, tokens: 200000 },
+    { id: 'openai/gpt-4o-mini',                              label: 'GPT-4o Mini',                   free: false, tokens: 128000 },
+  ],
+  anthropic: [
+    { id: 'claude-sonnet-4-5',              label: 'Claude Sonnet 4.5',       free: false, tokens: 200000 },
+    { id: 'claude-opus-4-5',                label: 'Claude Opus 4.5',         free: false, tokens: 200000 },
+    { id: 'claude-3-5-sonnet-20241022',     label: 'Claude 3.5 Sonnet',       free: false, tokens: 200000 },
+    { id: 'claude-3-5-haiku-20241022',      label: 'Claude 3.5 Haiku',        free: false, tokens: 200000 },
+  ],
+  deepseek: [
+    { id: 'deepseek-chat',     label: 'DeepSeek Chat (V3)',  free: false, tokens: 65536  },
+    { id: 'deepseek-reasoner', label: 'DeepSeek Reasoner',   free: false, tokens: 65536  },
+  ],
+  openai: [
+    { id: 'gpt-4o',         label: 'GPT-4o',         free: false, tokens: 128000 },
+    { id: 'gpt-4o-mini',    label: 'GPT-4o Mini',     free: false, tokens: 128000 },
+    { id: 'o1',             label: 'o1',              free: false, tokens: 200000 },
+    { id: 'o3-mini',        label: 'o3-mini',         free: false, tokens: 200000 },
+  ],
+  llamaclient: [
+    { id: 'llama-3.1-70b-instruct', label: 'Llama 3.1 70B',  free: true, tokens: 131072 },
+    { id: 'llama-3.1-8b-instruct',  label: 'Llama 3.1 8B',   free: true, tokens: 131072 },
+    { id: 'mistral-7b',             label: 'Mistral 7B',      free: true, tokens: 32768  },
+    { id: 'custom',                 label: '(modèle custom)', free: true, tokens: 4096   },
+  ],
+};
+
+const IA_DEFAULTS = {
+  temperature: { deepseek: 1.0, anthropic: 1.0, default: 0.7 },
+  max_tokens:  { llamaclient: 2048, default: 4096 },
+  timeout:     { llamaclient: 120, default: 30 },
+};
+
+let _currentProviderConfig = {};
+
+function loadProviders() {
+  fetch('/api/config/ia/providers')
+    .then(r => r.json())
+    .then(d => {
+      if (!d.success) return;
+      const prefs = d.preferences || {};
+      const providers = d.providers || {};
+      // Sélectionner le provider actif
+      const active = prefs.default_provider || 'openrouter';
+      document.getElementById('ia-provider').value = active;
+      _currentProviderConfig = providers;
+      onProviderChange();
+    }).catch(() => {
+      // Juste pré-remplir avec OpenRouter par défaut
+      onProviderChange();
+    });
+}
+
+function onProviderChange() {
+  const provider = document.getElementById('ia-provider').value;
+  const sel = document.getElementById('ia-model');
+
+  // Reconstruire la liste de modèles
+  sel.innerHTML = '<option value="">Chargement...</option>';
+
+  if (provider === 'openrouter') {
+    // Charger dynamiquement depuis l'API
+    fetch('/api/free-models')
+      .then(r => r.json())
+      .then(d => {
+        if (d.success && d.models && d.models.length) {
+          _populateModelSelect(d.models.map(m => ({
+            id: m.id || m.name,
+            label: m.name || m.id,
+            free: true,
+            tokens: m.context_length || 8192
+          })));
+        } else {
+          _populateModelSelect(FALLBACK_MODELS.openrouter || []);
+        }
+      })
+      .catch(() => {
+        _populateModelSelect(FALLBACK_MODELS.openrouter || []);
+      });
+  } else {
+    // Pour les autres providers : utiliser le fallback directement
+    _populateModelSelect(FALLBACK_MODELS[provider] || []);
+  }
+
+  // Appliquer config sauvegardée si disponible (après remplissage async, sera ré-appliqué)
+  const saved = (_currentProviderConfig[provider] || {}).config || {};
+
+  // Appliquer températures/tokens/timeout sauvegardés ou défauts
+  document.getElementById('ia-temperature').value = saved.temperature ?? (IA_DEFAULTS.temperature[provider] ?? IA_DEFAULTS.temperature.default);
+  document.getElementById('ia-temp-val').textContent = document.getElementById('ia-temperature').value;
+  document.getElementById('ia-max-tokens').value = saved.max_tokens ?? (IA_DEFAULTS.max_tokens[provider] ?? IA_DEFAULTS.max_tokens.default);
+  document.getElementById('ia-timeout').value = saved.timeout ?? (IA_DEFAULTS.timeout[provider] ?? IA_DEFAULTS.timeout.default);
+
+  onModelChange();
+
+  // Statut
+  const status = (_currentProviderConfig[provider] || {}).status || '—';
+  const enabled = (_currentProviderConfig[provider] || {}).enabled;
+  document.getElementById('ia-current-status').innerHTML =
+    `<span class="${enabled?'dot-ok':'dot-err'}" style="margin-right:4px"></span>${escHtml(status)}`;
+}
+
+function _populateModelSelect(models) {
+  const sel = document.getElementById('ia-model');
+  sel.innerHTML = '';
+  const freeGroup  = document.createElement('optgroup');
+  freeGroup.label  = '★ Gratuits';
+  const paidGroup  = document.createElement('optgroup');
+  paidGroup.label  = 'Payants';
+
+  models.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value       = m.id;
+    opt.textContent = m.free ? `★ ${m.label}` : m.label;
+    opt.dataset.tokens = m.tokens;
+    opt.dataset.free   = m.free;
+    (m.free ? freeGroup : paidGroup).appendChild(opt);
+  });
+
+  if (freeGroup.children.length)  sel.appendChild(freeGroup);
+  if (paidGroup.children.length)  sel.appendChild(paidGroup);
+
+  // Ré-appliquer config sauvegardée
+  const provider = document.getElementById('ia-provider').value;
+  const saved = (_currentProviderConfig[provider] || {}).config || {};
+  if (saved.model && [...sel.options].some(o => o.value === saved.model)) {
+    sel.value = saved.model;
+  }
+
+  onModelChange();
+}
+
+function onModelChange() {
+  const sel = document.getElementById('ia-model');
+  const opt = sel.options[sel.selectedIndex];
+  const isFree = opt?.dataset?.free === 'true';
+  const maxTok = parseInt(opt?.dataset?.tokens || 4096);
+  // Badge
+  const tag = document.getElementById('ia-model-tag');
+  if (isFree) { tag.style.display = ''; tag.textContent = 'GRATUIT'; }
+  else { tag.style.display = 'none'; }
+  // Ajuster max_tokens si la valeur actuelle dépasse la limite du modèle
+  const tokInput = document.getElementById('ia-max-tokens');
+  if (parseInt(tokInput.value) > maxTok) tokInput.value = Math.min(maxTok, 4096);
+  tokInput.max = maxTok;
+}
+
+function saveIAConfig() {
+  const provider    = document.getElementById('ia-provider').value;
+  const model       = document.getElementById('ia-model').value;
+  const temperature = parseFloat(document.getElementById('ia-temperature').value);
+  const max_tokens  = parseInt(document.getElementById('ia-max-tokens').value);
+  const timeout     = parseInt(document.getElementById('ia-timeout').value);
+
+  const msg = document.getElementById('ia-save-msg');
+  msg.style.display = '';
+  msg.style.color = 'var(--dim)';
+  msg.textContent = '…';
+
+  fetch('/api/config/ia/providers/config', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      provider,
+      config: { model, temperature, max_tokens, timeout, enabled: true }
+    })
+  }).then(r => r.json()).then(d => {
+    if (d.success) {
+      msg.style.color = 'var(--safe)';
+      msg.textContent = '✓ Sauvegardé';
+    } else {
+      msg.style.color = 'var(--danger)';
+      msg.textContent = '✕ ' + escHtml(d.error || 'Erreur');
+    }
+    setTimeout(() => { msg.style.display = 'none'; }, 3000);
+  }).catch(() => {
+    msg.style.color = 'var(--danger)';
+    msg.textContent = '✕ Erreur réseau';
+    setTimeout(() => { msg.style.display = 'none'; }, 3000);
+  });
+}
+
+function testProvider() {
+  const provider = document.getElementById('ia-provider').value;
+  const msg = document.getElementById('ia-save-msg');
+  msg.style.display = '';
+  msg.style.color = 'var(--dim)';
+  msg.textContent = '⚡ Test en cours…';
+
+  fetch('/api/config/ia/providers/test', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ provider })
+  }).then(r => r.json()).then(d => {
+    if (d.success && d.connected) {
+      msg.style.color = 'var(--safe)';
+      msg.textContent = `✓ Connecté (${(d.response_time||0).toFixed(2)}s)`;
+    } else {
+      msg.style.color = 'var(--danger)';
+      msg.textContent = '✕ ' + escHtml(d.message || 'Échec connexion');
+    }
+    setTimeout(() => { msg.style.display = 'none'; }, 5000);
+  }).catch(() => {
+    msg.style.color = 'var(--danger)';
+    msg.textContent = '✕ Erreur réseau';
+    setTimeout(() => { msg.style.display = 'none'; }, 3000);
+  });
+}
+
+// ── Configuration Avancée IA ────────────────────────────────────
+// Fonction d'échappement HTML (si non définie dans le template de base)
+if (typeof escHtml !== 'function') {
+  window.escHtml = function(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  };
+}
+
+let _advancedCharts = {};
+
+function showAdvancedConfig() {
+  document.getElementById('advanced-config-modal').style.display = 'block';
+  showAdvancedTab('providers', null);
+  loadAdvancedProviders();
+  loadAdvancedPreferences();
+  loadAdvancedPerformanceStats();
+  loadAdvancedUsageStats();
+  loadAdvancedSecurityStatus();
+  loadAdvancedCacheStatus();
+}
+
+function hideAdvancedConfig() {
+  document.getElementById('advanced-config-modal').style.display = 'none';
+  // Détruire les graphiques pour libérer la mémoire
+  Object.values(_advancedCharts).forEach(chart => chart.destroy());
+  _advancedCharts = {};
+}
+
+function showAdvancedTab(tabName, event) {
+  // Mettre à jour les tabs
+  document.querySelectorAll('.emma-tab').forEach(tab => {
+    tab.classList.remove('emma-tab-active');
+  });
+
+  // Trouver le bouton correspondant au tabName
+  let targetButton = null;
+  if (event && event.target) {
+    // Si event est passé, trouver le bouton parent si nécessaire
+    targetButton = event.target.closest('.emma-tab');
+  }
+  if (!targetButton) {
+    // Sinon, trouver le bouton par son onclick
+    targetButton = document.querySelector(`.emma-tab[onclick*="${tabName}"]`);
+  }
+  if (targetButton) {
+    targetButton.classList.add('emma-tab-active');
+  }
+
+  // Afficher le contenu correspondant
+  document.querySelectorAll('.advanced-tab-content').forEach(content => {
+    content.style.display = 'none';
+  });
+  document.getElementById(`advanced-${tabName}-tab`).style.display = 'block';
+
+  // Charger les données spécifiques à l'onglet
+  switch(tabName) {
+    case 'performance':
+      loadAdvancedPerformanceStats();
+      break;
+    case 'analytics':
+      loadAdvancedUsageStats();
+      break;
+    case 'security':
+      loadAdvancedSecurityStatus();
+      break;
+    case 'cache':
+      loadAdvancedCacheStatus();
+      break;
+  }
+}
+
+function loadAdvancedProviders() {
+  fetch('/api/config/ia/providers')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) return;
+      const providers = data.providers || {};
+      const container = document.getElementById('advanced-providers-list');
+
+      let html = '';
+      for (const [providerName, provider] of Object.entries(providers)) {
+        const enabled = provider.enabled ? 'checked' : '';
+        const statusClass = provider.status === 'online' ? 'dot-ok' :
+                           provider.status === 'offline' ? 'dot-err' : 'dot-warn';
+        html += `
+        <div class="glass-panel" style="padding:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="${statusClass}"></span>
+              <span style="font-weight:500">${escHtml(provider.name || providerName)}</span>
+            </div>
+            <label class="emma-checkbox">
+              <input type="checkbox" ${enabled} onchange="toggleProviderEnabled('${providerName}', this.checked)">
+              <span>Actif</span>
+            </label>
+          </div>
+          <div style="font-size:11px;color:var(--dim);margin-bottom:8px">
+            Modèle: <span style="color:var(--accent)">${escHtml(provider.model || '—')}</span> |
+            Statut: <span style="color:var(--${provider.status === 'online' ? 'safe' : 'danger'})">${escHtml(provider.status || 'unknown')}</span> |
+            Dernier test: ${escHtml(provider.last_test ? new Date(provider.last_test).toLocaleString() : '—')}
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-emma" style="font-size:10px;padding:4px 10px" onclick="testAdvancedProvider('${providerName}')">⚡ Tester</button>
+            <button class="btn-emma" style="font-size:10px;padding:4px 10px;background:var(--warn)" onclick="configureAdvancedProvider('${providerName}')">⚙ Configurer</button>
+          </div>
+        </div>`;
+      }
+      container.innerHTML = html || '<div class="empty-state">Aucun provider configuré</div>';
+    })
+    .catch(err => {
+      document.getElementById('advanced-providers-list').innerHTML =
+        '<div class="empty-state">Erreur de chargement</div>';
+      console.error('Erreur loadAdvancedProviders:', err);
+    });
+}
+
+function toggleProviderEnabled(providerName, enabled) {
+  fetch('/api/config/ia/providers/config', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      provider: providerName,
+      config: { enabled: enabled }
+    })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      loadAdvancedProviders(); // Recharger la liste
+    }
+  })
+  .catch(console.error);
+}
+
+function testAdvancedProvider(providerName) {
+  fetch('/api/config/ia/providers/test', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ provider: providerName })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      alert(`Test ${providerName}: ${data.connected ? '✓ Connecté' : '✕ Échec'} (${(data.response_time||0).toFixed(2)}s)`);
+      loadAdvancedProviders(); // Recharger pour mettre à jour le statut
+    }
+  })
+  .catch(err => alert('Erreur réseau'));
+}
+
+function configureAdvancedProvider(providerName) {
+  // Pour l'instant, simple alerte avec redirection vers la config de base
+  alert(`Configuration avancée pour ${providerName} - À implémenter`);
+  // TODO: Ouvrir un sous-modal de configuration détaillée
+}
+
+function loadAdvancedPreferences() {
+  fetch('/api/config/ia/preferences')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) return;
+      const prefs = data.preferences || {};
+
+      // Remplir les champs du formulaire
+      document.getElementById('advanced-default-provider').value = prefs.default_provider || 'openrouter';
+      document.getElementById('advanced-ai-preference').value = prefs.ai_preference || 'remote';
+      document.getElementById('advanced-rag-enabled').checked = prefs.rag_enabled || false;
+      document.getElementById('advanced-auto-switch-provider').checked = prefs.auto_switch_provider || false;
+      document.getElementById('advanced-batch-processing').checked = prefs.batch_processing || false;
+      document.getElementById('advanced-performance-monitoring').checked = prefs.performance_monitoring || false;
+    })
+    .catch(console.error);
+}
+
+function saveAdvancedPreferences() {
+  const prefs = {
+    default_provider: document.getElementById('advanced-default-provider').value,
+    ai_preference: document.getElementById('advanced-ai-preference').value,
+    rag_enabled: document.getElementById('advanced-rag-enabled').checked,
+    auto_switch_provider: document.getElementById('advanced-auto-switch-provider').checked,
+    batch_processing: document.getElementById('advanced-batch-processing').checked,
+    performance_monitoring: document.getElementById('advanced-performance-monitoring').checked
+  };
+
+  fetch('/api/config/ia/preferences', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ preferences: prefs })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      alert('✓ Préférences sauvegardées');
+    } else {
+      alert('✕ Erreur: ' + (data.error || 'Inconnue'));
+    }
+  })
+  .catch(err => alert('Erreur réseau'));
+}
+
+function resetAdvancedToDefaults() {
+  if (!confirm('Réinitialiser toutes les préférences aux valeurs par défaut ?')) return;
+
+  fetch('/api/config/ia/reset?confirm=true', {
+    method: 'POST'
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      alert('✓ Configuration réinitialisée');
+      loadAdvancedPreferences();
+      loadAdvancedProviders();
+    } else {
+      alert('✕ Erreur: ' + (data.error || 'Inconnue'));
+    }
+  })
+  .catch(err => alert('Erreur réseau'));
+}
+
+function loadAdvancedPerformanceStats() {
+  fetch('/api/config/ia/performance/stats')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) return;
+      const stats = data.stats || {};
+
+      // Mettre à jour les métriques
+      document.getElementById('advanced-total-requests').textContent = stats.total_requests || 0;
+      document.getElementById('advanced-success-rate').textContent =
+        (stats.success_rate || 0).toFixed(1) + '%';
+      document.getElementById('advanced-avg-response').textContent =
+        (stats.avg_response_time || 0).toFixed(2) + 's';
+
+      // Créer les graphiques si Chart.js est disponible
+      if (typeof Chart !== 'undefined') {
+        createPerformanceCharts(stats);
+      }
+    })
+    .catch(console.error);
+}
+
+function loadAdvancedUsageStats() {
+  fetch('/api/config/ia/usage/stats')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) return;
+      const stats = data.stats || {};
+
+      // Utiliser total_requests car requests_today n'est pas retourné
+      document.getElementById('advanced-requests-today').textContent = stats.total_requests || 0;
+      document.getElementById('advanced-tokens-used').textContent = stats.tokens_used || 0;
+
+      // Estimation de coût approximative (0.001$ par 1000 tokens)
+      const estimatedCost = (stats.tokens_used || 0) * 0.001 / 1000;
+      document.getElementById('advanced-cost-estimate').textContent =
+        '$' + estimatedCost.toFixed(2);
+
+      if (typeof Chart !== 'undefined') {
+        createUsageCharts(stats);
+      }
+
+      // Top modèles - non disponible dans l'API, on peut afficher un message
+      const container = document.getElementById('advanced-top-models');
+      if (stats.usage_by_provider && Object.keys(stats.usage_by_provider).length) {
+        // Afficher les providers à la place
+        const providers = Object.entries(stats.usage_by_provider);
+        container.innerHTML = providers.map(([provider, count], i) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="color:var(--dim);font-size:10px">${i+1}.</span>
+              <span style="font-size:11px">${escHtml(provider)}</span>
+            </div>
+            <span style="font-size:10px;color:var(--accent)">${count} req</span>
+          </div>
+        `).join('');
+      } else {
+        container.innerHTML = '<div class="empty-state">Aucune donnée d\'utilisation</div>';
+      }
+    })
+    .catch(console.error);
+}
+
+function loadAdvancedSecurityStatus() {
+  fetch('/api/config/ia/security/status')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) return;
+      const security = data.security || {};
+
+      document.getElementById('advanced-encryption-status').textContent =
+        security.encryption_enabled ? 'activé' : 'désactivé';
+      document.getElementById('advanced-encryption-status').style.color =
+        security.encryption_enabled ? 'var(--safe)' : 'var(--danger)';
+
+      document.getElementById('advanced-rate-limit').textContent =
+        (security.rate_limit || 60) + ' req/min';
+
+      // Liste IP
+      const ipList = security.ip_whitelist || [];
+      const container = document.getElementById('advanced-ip-whitelist');
+      if (ipList.length) {
+        container.innerHTML = ipList.map(ip => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:rgba(255,255,255,.03);border-radius:4px">
+            <span style="font-family:var(--mono);font-size:11px">${escHtml(ip)}</span>
+            <button onclick="removeAdvancedIP('${ip}')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:10px">✕</button>
+          </div>
+        `).join('');
+      } else {
+        container.innerHTML = '<div class="empty-state">Aucune IP autorisée</div>';
+      }
+    })
+    .catch(console.error);
+}
+
+function addAdvancedIP() {
+  const ipInput = document.getElementById('advanced-ip-input');
+  const ip = ipInput.value.trim();
+  if (!ip) return;
+
+  // TODO: Implémenter l'endpoint pour ajouter une IP
+  alert(`Ajout IP ${ip} - À implémenter (endpoint manquant)`);
+  ipInput.value = '';
+}
+
+function removeAdvancedIP(ip) {
+  if (!confirm(`Supprimer l'IP ${ip} de la liste blanche ?`)) return;
+  // TODO: Implémenter l'endpoint pour supprimer une IP
+  alert(`Suppression IP ${ip} - À implémenter (endpoint manquant)`);
+}
+
+function loadAdvancedCacheStatus() {
+  fetch('/api/config/ia/cache/status')
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) return;
+      const cache = data.cache || {};
+
+      document.getElementById('advanced-cache-status').textContent =
+        cache.enabled ? 'activé' : 'désactivé';
+      document.getElementById('advanced-cache-status').style.color =
+        cache.enabled ? 'var(--safe)' : 'var(--danger)';
+
+      document.getElementById('advanced-redis-status').textContent =
+        cache.redis_enabled ? 'activé' : 'désactivé';
+      document.getElementById('advanced-redis-status').style.color =
+        cache.redis_enabled ? 'var(--safe)' : 'var(--warn)';
+
+      document.getElementById('advanced-cache-items').textContent = cache.items_count || 0;
+      document.getElementById('advanced-cache-memory').textContent = cache.memory_usage || '0 B';
+    })
+    .catch(console.error);
+}
+
+function clearAdvancedCache() {
+  if (!confirm('Vider tout le cache IA ?')) return;
+  // TODO: Implémenter l'endpoint pour vider le cache
+  alert('Vider le cache - À implémenter (endpoint manquant)');
+}
+
+function refreshAdvancedCacheStatus() {
+  loadAdvancedCacheStatus();
+}
+
+// Fonctions pour les graphiques Chart.js
+function createPerformanceCharts(stats) {
+  const ctx1 = document.getElementById('advanced-performance-chart');
+  const ctx2 = document.getElementById('advanced-trends-chart');
+
+  if (!ctx1 || !ctx2) return;
+
+  // Détruire les anciens graphiques
+  if (_advancedCharts.performance) _advancedCharts.performance.destroy();
+  if (_advancedCharts.trends) _advancedCharts.trends.destroy();
+
+  // Performance par provider
+  const providerData = stats.requests_by_provider || {};
+  _advancedCharts.performance = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(providerData),
+      datasets: [{
+        label: 'Requêtes',
+        data: Object.values(providerData),
+        backgroundColor: 'rgba(59, 130, 246, 0.5)',
+        borderColor: 'rgb(59, 130, 246)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Tendances (exemple avec données fictives)
+  const trends = stats.performance_trend || Array(24).fill(0).map((_, i) => Math.random() * 100);
+  _advancedCharts.trends = new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: trends.map((_, i) => i + 'h'),
+      datasets: [{
+        label: 'Temps réponse (ms)',
+        data: trends,
+        borderColor: 'rgb(34, 197, 94)',
+        backgroundColor: 'rgba(34, 197, 94, 0.1)',
+        tension: 0.4,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { grid: { color: 'rgba(255,255,255,0.05)' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+function createUsageCharts(stats) {
+  const ctx = document.getElementById('advanced-usage-chart');
+  if (!ctx) return;
+
+  if (_advancedCharts.usage) _advancedCharts.usage.destroy();
+
+  const usageData = stats.usage_by_provider || {};
+  _advancedCharts.usage = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(usageData),
+      datasets: [{
+        data: Object.values(usageData),
+        backgroundColor: [
+          'rgba(59, 130, 246, 0.7)',
+          'rgba(34, 197, 94, 0.7)',
+          'rgba(245, 158, 11, 0.7)',
+          'rgba(239, 68, 68, 0.7)',
+          'rgba(168, 85, 247, 0.7)'
+        ],
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { color: 'var(--dim)', font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+// Vérifier si Chart.js est chargé, sinon le charger dynamiquement
+function ensureChartJS() {
+  if (typeof Chart !== 'undefined') return Promise.resolve();
+
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js';
+    script.onload = () => resolve();
+    script.onerror = () => reject();
+    document.head.appendChild(script);
+  });
+}
+
+// Intercepter les clics sur les tabs performance/analytics pour charger Chart.js si besoin
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.emma-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      const tabName = this.getAttribute('onclick')?.match(/showAdvancedTab\('(\w+)'\)/)?.[1];
+      if ((tabName === 'performance' || tabName === 'analytics') && typeof Chart === 'undefined') {
+        ensureChartJS().catch(() => console.warn('Chart.js non chargé'));
+      }
+    });
+  });
+});
+
+// Init
+loadFeeds();
+loadThemes();
+loadApiStatus();
+loadAlertStatus();
+loadProviders();
+</script>
+{% endblock %}

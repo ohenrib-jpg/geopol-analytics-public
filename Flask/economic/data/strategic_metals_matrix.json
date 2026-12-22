@@ -1,0 +1,549 @@
+{
+  "metadata": {
+    "title": "Matrice d'Utilisation des Métaux Stratégiques",
+    "description": "Analyse des applications, production mondiale et criticité des métaux stratégiques pour la transition énergétique",
+    "sources": [
+      "Le Grand Continent - 10 points sur les métaux stratégiques (2023)",
+      "International Energy Agency (IEA)",
+      "U.S. Geological Survey (USGS)"
+    ],
+    "last_updated": "2026-01-17",
+    "version": "1.0"
+  },
+
+  "metaux": {
+    "lithium": {
+      "nom": "Lithium",
+      "symbole": "Li",
+      "numero_atomique": 3,
+      "categorie": "metal_alcalin",
+      "criticite": "tres_elevee",
+
+      "applications": {
+        "batteries_lithium_ion": {
+          "importance": "critique",
+          "pourcentage": 60,
+          "secteurs": ["Véhicules électriques", "Stockage énergie", "Électronique portable"],
+          "croissance_prevue": "+400% d'ici 2040"
+        },
+        "verre_ceramique": {
+          "importance": "secondaire",
+          "pourcentage": 25,
+          "secteurs": ["Verre renforcé", "Céramique haute température"]
+        },
+        "lubrifiants": {
+          "importance": "secondaire",
+          "pourcentage": 10,
+          "secteurs": ["Graisses industrielles"]
+        },
+        "autres": {
+          "importance": "mineur",
+          "pourcentage": 5,
+          "secteurs": ["Médical", "Climatisation"]
+        }
+      },
+
+      "production_mondiale": {
+        "total_2023": "130000 tonnes",
+        "principaux_producteurs": {
+          "australie": {"pourcentage": 47, "reserves": "elevees"},
+          "chili": {"pourcentage": 23, "reserves": "tres_elevees"},
+          "chine": {"pourcentage": 13, "reserves": "elevees"},
+          "argentine": {"pourcentage": 6, "reserves": "elevees"}
+        },
+        "concentration": "elevee"
+      },
+
+      "risques_geopolitiques": {
+        "niveau": "eleve",
+        "facteurs": [
+          "Concentration production (Triangle du lithium)",
+          "Contrôle chinois du raffinage (>60%)",
+          "Tensions USA-Chine",
+          "Instabilité politique Amérique du Sud"
+        ]
+      },
+
+      "substituabilite": {
+        "niveau": "faible",
+        "alternatives": [
+          {"nom": "Sodium-ion", "maturite": "emergente", "performance": "60-70% du lithium"},
+          {"nom": "Zinc-air", "maturite": "recherche", "performance": "prometteuse"}
+        ]
+      },
+
+      "ticker_proxy": "LIT",
+      "type_ticker": "etf"
+    },
+
+    "cobalt": {
+      "nom": "Cobalt",
+      "symbole": "Co",
+      "numero_atomique": 27,
+      "categorie": "metal_transition",
+      "criticite": "tres_elevee",
+
+      "applications": {
+        "batteries_lithium_ion": {
+          "importance": "critique",
+          "pourcentage": 50,
+          "secteurs": ["Batteries VE (NMC, NCA)", "Électronique portable"],
+          "tendance": "Réduction progressive (LFP alternative)"
+        },
+        "superalliages": {
+          "importance": "importante",
+          "pourcentage": 20,
+          "secteurs": ["Turbines aéronautiques", "Réacteurs nucléaires"]
+        },
+        "catalyseurs": {
+          "importance": "secondaire",
+          "pourcentage": 15,
+          "secteurs": ["Raffinage pétrole", "Chimie"]
+        },
+        "aimants_permanents": {
+          "importance": "secondaire",
+          "pourcentage": 10,
+          "secteurs": ["Moteurs électriques", "Disques durs"]
+        }
+      },
+
+      "production_mondiale": {
+        "total_2023": "190000 tonnes",
+        "principaux_producteurs": {
+          "rdc": {"pourcentage": 70, "reserves": "tres_elevees", "risque": "tres_eleve"},
+          "russie": {"pourcentage": 4, "reserves": "moyennes", "risque": "eleve"},
+          "australie": {"pourcentage": 4, "reserves": "moyennes", "risque": "faible"},
+          "philippines": {"pourcentage": 4, "reserves": "moyennes"}
+        },
+        "concentration": "extreme"
+      },
+
+      "risques_geopolitiques": {
+        "niveau": "tres_eleve",
+        "facteurs": [
+          "Quasi-monopole RDC (70%)",
+          "Instabilité politique RDC",
+          "Travail enfants (mines artisanales)",
+          "Contrôle chinois raffinage (>80%)",
+          "Dépendance européenne et américaine"
+        ]
+      },
+
+      "substituabilite": {
+        "niveau": "moyenne",
+        "alternatives": [
+          {"nom": "Batteries LFP", "maturite": "commerciale", "cobalt": "0%"},
+          {"nom": "Chimies NMC à faible Co", "maturite": "commerciale", "reduction": "70%"}
+        ]
+      },
+
+      "ticker_proxy": "BATT",
+      "type_ticker": "etf"
+    },
+
+    "cuivre": {
+      "nom": "Cuivre",
+      "symbole": "Cu",
+      "numero_atomique": 29,
+      "categorie": "metal_industriel",
+      "criticite": "elevee",
+
+      "applications": {
+        "infrastructures_electriques": {
+          "importance": "critique",
+          "pourcentage": 35,
+          "secteurs": ["Réseaux électriques", "Câblage", "Transformateurs"]
+        },
+        "transport_electrique": {
+          "importance": "critique",
+          "pourcentage": 25,
+          "secteurs": ["Véhicules électriques (80kg/VE)", "Bornes recharge", "Réseaux ferroviaires"],
+          "croissance": "Un VE contient 4x plus de cuivre qu'un véhicule thermique"
+        },
+        "construction": {
+          "importance": "importante",
+          "pourcentage": 20,
+          "secteurs": ["Plomberie", "Toitures", "Climatisation"]
+        },
+        "electronique": {
+          "importance": "importante",
+          "pourcentage": 15,
+          "secteurs": ["Circuits imprimés", "Semiconducteurs"]
+        }
+      },
+
+      "production_mondiale": {
+        "total_2023": "22000000 tonnes",
+        "principaux_producteurs": {
+          "chili": {"pourcentage": 28, "reserves": "tres_elevees"},
+          "perou": {"pourcentage": 12, "reserves": "elevees"},
+          "chine": {"pourcentage": 9, "reserves": "moyennes"},
+          "rdc": {"pourcentage": 8, "reserves": "elevees"},
+          "usa": {"pourcentage": 6, "reserves": "elevees"}
+        },
+        "concentration": "moderee"
+      },
+
+      "risques_geopolitiques": {
+        "niveau": "moyen",
+        "facteurs": [
+          "Demande explosive transition énergétique",
+          "Épuisement gisements haute teneur",
+          "Tensions Chili-nationalisation",
+          "90% ressources connues consommées d'ici 2050 (scénario IEA)"
+        ]
+      },
+
+      "substituabilite": {
+        "niveau": "faible",
+        "alternatives": [
+          {"nom": "Aluminium", "applications": "Câblage haute tension", "limitation": "Conductivité moindre"}
+        ]
+      },
+
+      "ticker_direct": "HG=F",
+      "type_ticker": "futures"
+    },
+
+    "nickel": {
+      "nom": "Nickel",
+      "symbole": "Ni",
+      "numero_atomique": 28,
+      "categorie": "metal_transition",
+      "criticite": "elevee",
+
+      "applications": {
+        "batteries_lithium_ion": {
+          "importance": "critique",
+          "pourcentage": 35,
+          "secteurs": ["Batteries NMC/NCA VE", "Stockage énergie"],
+          "tendance": "Croissance forte (+250% d'ici 2030)"
+        },
+        "aciers_inoxydables": {
+          "importance": "importante",
+          "pourcentage": 50,
+          "secteurs": ["Construction", "Alimentaire", "Chimie"]
+        },
+        "superalliages": {
+          "importance": "secondaire",
+          "pourcentage": 10,
+          "secteurs": ["Aéronautique", "Turbines"]
+        }
+      },
+
+      "production_mondiale": {
+        "total_2023": "3300000 tonnes",
+        "principaux_producteurs": {
+          "indonesie": {"pourcentage": 37, "reserves": "elevees"},
+          "philippines": {"pourcentage": 13, "reserves": "elevees"},
+          "russie": {"pourcentage": 10, "reserves": "elevees"},
+          "nouvelle_caledonie": {"pourcentage": 7, "reserves": "tres_elevees"},
+          "canada": {"pourcentage": 7, "reserves": "moyennes"}
+        },
+        "concentration": "moderee"
+      },
+
+      "risques_geopolitiques": {
+        "niveau": "moyen_eleve",
+        "facteurs": [
+          "Sanctions Russie (10% production)",
+          "Instabilité Indonésie",
+          "Coûts extraction croissants",
+          "Pollution environnementale"
+        ]
+      },
+
+      "substituabilite": {
+        "niveau": "moyenne",
+        "alternatives": [
+          {"nom": "Batteries LFP", "maturite": "commerciale", "nickel": "0%"}
+        ]
+      },
+
+      "ticker_direct": "NI=F",
+      "type_ticker": "futures"
+    },
+
+    "terres_rares": {
+      "nom": "Terres rares (ensemble)",
+      "symbole": "REE",
+      "categorie": "lanthanides",
+      "criticite": "tres_elevee",
+      "elements": ["Néodyme (Nd)", "Dysprosium (Dy)", "Praséodyme (Pr)", "Terbium (Tb)", "Europium (Eu)"],
+
+      "applications": {
+        "aimants_permanents": {
+          "importance": "critique",
+          "pourcentage": 40,
+          "secteurs": ["Éoliennes offshore", "Moteurs VE", "Robotique"],
+          "metaux_cles": ["Néodyme", "Dysprosium", "Praséodyme"]
+        },
+        "catalyseurs": {
+          "importance": "importante",
+          "pourcentage": 25,
+          "secteurs": ["Raffinage pétrole", "Pots catalytiques"],
+          "metaux_cles": ["Lanthane", "Cérium"]
+        },
+        "polissage_verre": {
+          "importance": "secondaire",
+          "pourcentage": 15,
+          "secteurs": ["Optique", "Écrans"]
+        },
+        "phosphores_ecrans": {
+          "importance": "secondaire",
+          "pourcentage": 10,
+          "secteurs": ["LED", "Écrans"],
+          "metaux_cles": ["Europium", "Terbium", "Yttrium"]
+        }
+      },
+
+      "production_mondiale": {
+        "total_2023": "300000 tonnes",
+        "principaux_producteurs": {
+          "chine": {"pourcentage": 60, "raffinage": 90, "reserves": "elevees"},
+          "usa": {"pourcentage": 15, "raffinage": 0, "reserves": "moyennes"},
+          "myanmar": {"pourcentage": 10, "raffinage": 0, "reserves": "moyennes"},
+          "australie": {"pourcentage": 8, "raffinage": 0, "reserves": "elevees"}
+        },
+        "concentration": "extreme"
+      },
+
+      "risques_geopolitiques": {
+        "niveau": "extreme",
+        "facteurs": [
+          "Quasi-monopole chinois raffinage (90%)",
+          "Exportations chinoises restreintes (2023)",
+          "Tensions USA-Chine",
+          "Dépendance totale Europe et USA",
+          "Pas de substituts pour aimants haute performance"
+        ]
+      },
+
+      "substituabilite": {
+        "niveau": "tres_faible",
+        "alternatives": [
+          {"nom": "Aimants ferrite", "performance": "30% des terres rares", "applications": "limitées"},
+          {"nom": "Recyclage", "maturite": "emergente", "taux": "<1%"}
+        ]
+      },
+
+      "ticker_proxy": "REMX",
+      "type_ticker": "etf"
+    },
+
+    "graphite": {
+      "nom": "Graphite",
+      "symbole": "C",
+      "numero_atomique": 6,
+      "categorie": "non_metal",
+      "criticite": "elevee",
+
+      "applications": {
+        "anodes_batteries": {
+          "importance": "critique",
+          "pourcentage": 65,
+          "secteurs": ["Batteries lithium-ion", "VE"],
+          "quantite": "50-100 kg par batterie VE"
+        },
+        "refractaires": {
+          "importance": "secondaire",
+          "pourcentage": 20,
+          "secteurs": ["Sidérurgie", "Fonderie"]
+        },
+        "lubrifiants": {
+          "importance": "mineur",
+          "pourcentage": 10,
+          "secteurs": ["Industrie"]
+        }
+      },
+
+      "production_mondiale": {
+        "total_2023": "1500000 tonnes",
+        "principaux_producteurs": {
+          "chine": {"pourcentage": 70, "reserves": "moyennes"},
+          "bresil": {"pourcentage": 9, "reserves": "moyennes"},
+          "mozambique": {"pourcentage": 6, "reserves": "moyennes"},
+          "canada": {"pourcentage": 3, "reserves": "faibles"}
+        },
+        "concentration": "tres_elevee"
+      },
+
+      "risques_geopolitiques": {
+        "niveau": "eleve",
+        "facteurs": [
+          "Domination chinoise (70% production)",
+          "Contrôle chinois graphite sphérique (>90%)",
+          "Exportations chinoises restreintes (déc. 2023)",
+          "Demande explosive batteries VE"
+        ]
+      },
+
+      "substituabilite": {
+        "niveau": "faible",
+        "alternatives": [
+          {"nom": "Graphite synthétique", "cout": "3-5x plus cher", "empreinte_carbone": "10x supérieure"}
+        ]
+      },
+
+      "ticker_proxy": "BATT",
+      "type_ticker": "etf"
+    },
+
+    "aluminium": {
+      "nom": "Aluminium",
+      "symbole": "Al",
+      "numero_atomique": 13,
+      "categorie": "metal_leger",
+      "criticite": "moyenne",
+
+      "applications": {
+        "transport": {
+          "importance": "critique",
+          "pourcentage": 35,
+          "secteurs": ["Automobile", "Aéronautique", "Ferroviaire"]
+        },
+        "construction": {
+          "importance": "importante",
+          "pourcentage": 25,
+          "secteurs": ["Bâtiment", "Menuiserie"]
+        },
+        "emballage": {
+          "importance": "secondaire",
+          "pourcentage": 20,
+          "secteurs": ["Canettes", "Alimentaire"]
+        },
+        "electrique": {
+          "importance": "secondaire",
+          "pourcentage": 15,
+          "secteurs": ["Câbles haute tension", "Réseaux"]
+        }
+      },
+
+      "production_mondiale": {
+        "total_2023": "68000000 tonnes",
+        "principaux_producteurs": {
+          "chine": {"pourcentage": 57, "reserves": "moyennes"},
+          "inde": {"pourcentage": 6, "reserves": "elevees"},
+          "russie": {"pourcentage": 6, "reserves": "moyennes"},
+          "canada": {"pourcentage": 5, "reserves": "moyennes"},
+          "emirats": {"pourcentage": 4, "reserves": "faibles"}
+        },
+        "concentration": "elevee"
+      },
+
+      "risques_geopolitiques": {
+        "niveau": "moyen",
+        "facteurs": [
+          "Forte dépendance électricité (intensité énergétique)",
+          "Concentration production chinoise (57%)",
+          "Sanctions Russie (6%)"
+        ]
+      },
+
+      "substituabilite": {
+        "niveau": "moyenne",
+        "alternatives": [
+          {"nom": "Acier", "cout": "comparable", "poids": "3x supérieur"},
+          {"nom": "Composites", "cout": "2-5x supérieur"}
+        ]
+      },
+
+      "ticker_direct": "ALI=F",
+      "type_ticker": "futures"
+    },
+
+    "zinc": {
+      "nom": "Zinc",
+      "symbole": "Zn",
+      "numero_atomique": 30,
+      "categorie": "metal_transition",
+      "criticite": "moyenne",
+
+      "applications": {
+        "galvanisation": {
+          "importance": "critique",
+          "pourcentage": 50,
+          "secteurs": ["Protection acier", "Construction", "Automobile"]
+        },
+        "alliages_laiton": {
+          "importance": "importante",
+          "pourcentage": 20,
+          "secteurs": ["Robinetterie", "Connecteurs électriques"]
+        },
+        "piles_batteries": {
+          "importance": "secondaire",
+          "pourcentage": 15,
+          "secteurs": ["Piles alcalines", "Batteries zinc-air (émergent)"]
+        }
+      },
+
+      "production_mondiale": {
+        "total_2023": "13000000 tonnes",
+        "principaux_producteurs": {
+          "chine": {"pourcentage": 35, "reserves": "moyennes"},
+          "perou": {"pourcentage": 11, "reserves": "elevees"},
+          "australie": {"pourcentage": 9, "reserves": "elevees"},
+          "inde": {"pourcentage": 6, "reserves": "moyennes"}
+        },
+        "concentration": "moderee"
+      },
+
+      "risques_geopolitiques": {
+        "niveau": "faible_moyen",
+        "facteurs": [
+          "Marché relativement diversifié",
+          "Recyclage efficace (30%)"
+        ]
+      },
+
+      "substituabilite": {
+        "niveau": "faible",
+        "alternatives": [
+          {"nom": "Aluminium", "applications": "Galvanisation limitée"},
+          {"nom": "Peinture anti-corrosion", "performance": "inférieure"}
+        ]
+      },
+
+      "ticker_direct": "ZN=F",
+      "type_ticker": "futures"
+    }
+  },
+
+  "indices_criticite": {
+    "tres_elevee": {
+      "score": 5,
+      "metaux": ["lithium", "cobalt", "terres_rares"],
+      "criteres": "Concentration extrême + Faible substituabilité + Demande explosive"
+    },
+    "elevee": {
+      "score": 4,
+      "metaux": ["cuivre", "nickel", "graphite"],
+      "criteres": "Concentration forte + Demande croissante + Tensions géopolitiques"
+    },
+    "moyenne": {
+      "score": 3,
+      "metaux": ["aluminium", "zinc"],
+      "criteres": "Marché diversifié + Substituabilité partielle"
+    }
+  },
+
+  "scenarios_prospectifs": {
+    "transition_energetique_2050": {
+      "hypothese": "Scénario IEA Net Zero 2050",
+      "croissance_demande": {
+        "lithium": "+4200%",
+        "cobalt": "+2100%",
+        "nickel": "+1900%",
+        "terres_rares": "+700%",
+        "cuivre": "+200%",
+        "graphite": "+2500%"
+      },
+      "tensions_attendues": [
+        "Épuisement gisements haute teneur (cuivre, nickel)",
+        "Guerres commerciales métaux critiques",
+        "Course à la sécurisation ressources (Arctique, fonds marins)",
+        "Émergence filières recyclage stratégiques"
+      ]
+    }
+  }
+}

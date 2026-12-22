@@ -1,0 +1,89 @@
+{% extends "base_emma.html" %}
+
+{% set c_title = course.title.fr if course.title is mapping else course.title %}
+{% set cat_label = category.label.fr if category.label is mapping else category.label %}
+
+{% block title %}{{ c_title }} — GEOPOL Academy{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academy.css') }}?v=1">
+{% endblock %}
+
+{% block body %}
+<div class="acad-reader" id="acad-reader"
+     data-course-id="{{ course.id }}"
+     data-content-file="{{ course.content_file }}"
+     data-available-langs='{{ (course.available_langs or ["fr"]) | tojson }}'>
+
+  <!-- Navigation -->
+  <div class="acad-reader-nav">
+    <a href="{{ url_for('academy.category', category_id=category.id) }}" class="acad-back">
+      <i class="fas fa-chevron-left"></i> {{ cat_label | upper }}
+    </a>
+  </div>
+
+  <!-- Campaign progress (if course is in a campaign) -->
+  {% if campaign %}
+  {% set camp_title = campaign.title.fr if campaign.title is mapping else campaign.title %}
+  <div class="acad-reader-campaign">
+    <i class="fas {{ campaign.icon }}" style="color:{{ campaign.color }}"></i>
+    <span class="acad-rc-title">{{ camp_title }}</span>
+    <div class="acad-rc-bar">
+      <div class="acad-rc-fill" id="acad-rc-fill"
+           style="width:0%;background:{{ campaign.color }}"
+           data-course-ids='{{ campaign.course_ids | tojson }}'></div>
+    </div>
+    <span class="acad-rc-pct" id="acad-rc-pct" style="color:{{ campaign.color }}">0%</span>
+  </div>
+  {% endif %}
+
+  <!-- Briefing panel -->
+  <div class="acad-briefing">
+    <!-- Header metadata -->
+    <div class="acad-briefing-header">
+      <span class="acad-bh-label">BRIEFING</span>
+      <span class="acad-bh-badge {{ course.level }}">
+        {% if course.level == 'debutant' %}DEBUTANT
+        {% elif course.level == 'intermediaire' %}INTERMEDIAIRE
+        {% else %}AVANCE{% endif %}
+      </span>
+      <span class="acad-bh-stars">
+        {% for s in range(course.difficulty_stars) %}&#9733;{% endfor %}{% for s in range(3 - course.difficulty_stars) %}&#9734;{% endfor %}
+      </span>
+      <span class="acad-bh-duration"><i class="fas fa-clock"></i> {{ course.duration_min }} MIN</span>
+      <span class="acad-bh-id">{{ course.id | upper }}</span>
+    </div>
+
+    <!-- Title -->
+    <h1 class="acad-briefing-title">{{ c_title }}</h1>
+
+    <!-- Body (loaded via JS from markdown with language resolution) -->
+    <div class="acad-briefing-body" id="acad-briefing-body">
+      <div class="acad-briefing-loading">
+        <i class="fas fa-spinner fa-spin"></i>
+        Chargement du briefing...
+      </div>
+    </div>
+
+    <!-- Footer navigation -->
+    <div class="acad-briefing-footer">
+      {% if prev_course %}
+      <a href="{{ url_for('academy.course', category_id=category.id, course_id=prev_course.id) }}"
+         class="acad-bf-prev"><i class="fas fa-chevron-left"></i> PREC.</a>
+      {% endif %}
+
+      <button id="acad-complete-btn" class="acad-bf-complete">MARQUER COMPLETE</button>
+
+      {% if next_course %}
+      <a href="{{ url_for('academy.course', category_id=category.id, course_id=next_course.id) }}"
+         class="acad-bf-next">SUIV. <i class="fas fa-chevron-right"></i></a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="{{ url_for('static', filename='js/academy.js') }}?v=1"></script>
+{% endblock %}

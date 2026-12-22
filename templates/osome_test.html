@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+{% extends "base.html" %}
+
+{% block title %}Test OSoME API{% endblock %}
+
+{% block extra_css %}
+<style>
+body {
+            font-family: monospace;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 2rem;
+        }
+        .test-section {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        button {
+            background: #8b5cf6;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            margin-right: 0.5rem;
+        }
+        button:hover {
+            background: #7c3aed;
+        }
+        pre {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            overflow-x: auto;
+            font-size: 0.875rem;
+        }
+        .success { color: #10b981; }
+        .error { color: #ef4444; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>🧪 Test OSoME API</h1>
+
+    <div class="test-section">
+        <h2>Test 1: Health Check</h2>
+        <button onclick="testHealth()">Tester /api/osome/health</button>
+        <pre id="health-result">Pas encore testé</pre>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: Stats</h2>
+        <button onclick="testStats()">Tester /api/osome/stats</button>
+        <pre id="stats-result">Pas encore testé</pre>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 3: Network (POST)</h2>
+        <button onclick="testNetwork()">Tester /api/osome/network</button>
+        <pre id="network-result">Pas encore testé</pre>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 4: Analyze (POST)</h2>
+        <button onclick="testAnalyze()">Tester /api/osome/analyze</button>
+        <pre id="analyze-result">Pas encore testé</pre>
+    </div>
+
+    
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function testHealth() {
+            const result = document.getElementById('health-result');
+            result.textContent = 'Chargement...';
+
+            try {
+                const response = await fetch('/api/osome/health');
+                const data = await response.json();
+
+                result.innerHTML = `<span class="success">✅ Status: ${response.status}</span>\n${JSON.stringify(data, null, 2)}`;
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Erreur: ${error.message}</span>`;
+            }
+        }
+
+        async function testStats() {
+            const result = document.getElementById('stats-result');
+            result.textContent = 'Chargement...';
+
+            try {
+                const response = await fetch('/api/osome/stats');
+                const data = await response.json();
+
+                result.innerHTML = `<span class="success">✅ Status: ${response.status}</span>\n${JSON.stringify(data, null, 2)}`;
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Erreur: ${error.message}</span>`;
+            }
+        }
+
+        async function testNetwork() {
+            const result = document.getElementById('network-result');
+            result.textContent = 'Chargement...';
+
+            try {
+                const response = await fetch('/api/osome/network', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        topic: 'general',
+                        days: 7
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    result.innerHTML = `<span class="success">✅ Status: ${response.status}</span>\nNœuds: ${(data.network.graph_data || data.network).nodes.length}\nLiens: ${(data.network.graph_data || data.network).edges.length}\n${JSON.stringify(data.network.metrics, null, 2)}`;
+                } else {
+                    result.innerHTML = `<span class="error">⚠️ Status: ${response.status}</span>\n${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Erreur: ${error.message}</span>`;
+            }
+        }
+
+        async function testAnalyze() {
+            const result = document.getElementById('analyze-result');
+            result.textContent = 'Chargement...';
+
+            try {
+                const response = await fetch('/api/osome/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        days: 7
+                    })
+                });
+
+                const data = await response.json();
+
+                result.innerHTML = `<span class="success">✅ Status: ${response.status}</span>\n${JSON.stringify(data, null, 2)}`;
+            } catch (error) {
+                result.innerHTML = `<span class="error">❌ Erreur: ${error.message}</span>`;
+            }
+        }
+
+        console.log('✅ Page de test OSoME chargée');
+        console.log('URLs disponibles:');
+        console.log('  - /api/osome/health (GET)');
+        console.log('  - /api/osome/stats (GET)');
+        console.log('  - /api/osome/network (POST)');
+        console.log('  - /api/osome/analyze (POST)');
+</script>
+{% endblock %}

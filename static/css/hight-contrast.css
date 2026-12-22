@@ -1,0 +1,90 @@
+/* Haut contraste pour la lisibilité */
+.high-contrast-card {
+    background: #1f2937 !important;
+    border: 3px solid #4b5563 !important;
+    color: #ffffff !important;
+}
+
+.high-contrast-text {
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.high-contrast-accent {
+    border-color: #60a5fa !important;
+    background: #3b82f6 !important;
+}
+
+/* Amélioration des graphiques */
+.chart-container {
+    background: #ffffff !important;
+    border: 2px solid #374151 !important;
+    border-radius: 8px;
+}
+
+/* Boutons avec meilleur contraste */
+.high-contrast-btn {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: 2px solid #fecaca !important;
+    font-weight: bold !important;
+}
+
+/* Tableaux améliorés */
+.high-contrast-table {
+    background: #ffffff !important;
+}
+
+.high-contrast-table th {
+    background: #374151 !important;
+    color: #ffffff !important;
+    font-weight: bold !important;
+}
+
+.high-contrast-table td {
+    background: #f9fafb !important;
+    color: #1f2937 !important;
+    border-color: #d1d5db !important;
+}
+
+/* FORCER les textes en blanc dans les widgets nanamarre des wouijette-moi-a-terre*/
+.high-contrast-card h1,
+.high-contrast-card h2, 
+.high-contrast-card h3,
+.high-contrast-card h4,
+.high-contrast-card .text-value,
+.high-contrast-card .indicator-value,
+.high-contrast-card .stat-number {
+    color: #ffffff !important;
+    font-weight: 600 !important;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.3) !important;
+}
+
+/* Textes secondaires en gris clair */
+.high-contrast-card .text-secondary,
+.high-contrast-card .indicator-period,
+.high-contrast-card .stat-label {
+    color: #e5e7eb !important;
+    font-weight: 500 !important;
+}
+
+/* Couleurs distinctives par type d'indicateur */
+.indicator-eurostat {
+    border-left: 4px solid #2563eb !important;
+    background: linear-gradient(135deg, #1e40af20, #1e40af10) !important;
+}
+
+.indicator-insee {
+    border-left: 4px solid #059669 !important;
+    background: linear-gradient(135deg, #05966920, #05966910) !important;
+}
+
+.indicator-finance {
+    border-left: 4px solid #dc2626 !important;
+    background: linear-gradient(135deg, #dc262620, #dc262610) !important;
+}
+
+.indicator-international {
+    border-left: 4px solid #7c3aed !important;
+    background: linear-gradient(135deg, #7c3aed20, #7c3aed10) !important;
+}

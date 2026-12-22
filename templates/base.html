@@ -1,0 +1,690 @@
+<!-- templates/base.html - VERSION AMÉLIORÉE AVEC MODULE ÉCONOMIQUE -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Consentement : la mesure d'audience (Google Analytics) ne se charge qu'après accord du visiteur -->
+    <script src="{{ url_for('static', filename='js/cookie_consent.js') }}?v=20261012" defer></script>
+
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌍</text></svg>">
+
+    <!-- Tailwind CSS v3 - Compiled (Production) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    <!-- Styles de base personnalises -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base-styles.css') }}">
+    <!-- Design System Unifié GEOPOL - DOIT ÊTRE EN DERNIER pour override -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/geopol-unified.css') }}">
+    <!-- Corrections Leaflet pour compatibilite Tailwind v3 -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/leaflet-fixes.css') }}">
+
+
+
+    <!-- Block pour CSS personnalisé par page -->
+    {% block extra_css %}{% endblock %}
+
+    <!-- Chart.js (defer — ne bloque pas le rendu) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"
+            integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ"
+            crossorigin="anonymous" defer></script>
+
+    <!-- Font Awesome (chargement non-bloquant) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0"
+          crossorigin="anonymous"
+          media="print" onload="this.media='all'">
+
+
+  <!-- i18n Engine (multi-langue FR/EN/ES/ZH/RU) -->
+  <script src="{{ url_for('static', filename='js/i18n.js') }}?v=20261221"></script>
+  <script src="{{ url_for('static', filename='js/access_notice.js') }}?v=20261010a"></script>
+  <script>
+    window.GEOPOL_USER = window.GEOPOL_USER || {
+      authenticated: {{ (user_authenticated or false) | tojson }},
+      superadmin: {{ (is_superadmin or false) | tojson }}
+    };
+  </script>
+</head>
+<body class="bg-slate-50">
+
+    <!-- EN-TÊTE MISSION CONTROL -->
+    <header class="mission-header">
+
+        <div class="container mx-auto px-6 h-full flex items-center justify-between">
+            <!-- Logo et identité -->
+            <div class="flex items-center space-x-6 h-full">
+                <div class="relative group flex items-center">
+                    <img src="{{ url_for('static', filename='logo.png') }}?v=2"
+                         alt="GEOPOL Analytics"
+                         class="h-16 w-auto object-contain drop-shadow-lg">
+                    <div class="absolute -inset-2 bg-yellow-500/20 rounded-full blur-md group-hover:blur-lg transition-all duration-300 -z-10"></div>
+                </div>
+
+                <div class="flex flex-col justify-center h-full">
+                    <h1 class="mission-title text-4xl">GEOPOL ANALYTICS</h1>
+                    <p class="mission-subtitle text-sm mt-1">
+                        <i class="fas fa-satellite-dish mr-2 pulse-indicator"></i>
+                        Système de Veille Géopolitique et Stratégique
+                    </p>
+                </div>
+            </div>
+
+            <!-- Badges et notifications (zone droite) -->
+            <div class="flex items-center space-x-4">
+                <!-- Badge d'alertes -->
+                <div id="alertsBadge" class="alert-badge" title="Alertes géopolitiques">
+                    <i class="fas fa-bell"></i>
+                    <span class="alert-count">0</span>
+                </div>
+
+                <!-- Statuts et informations -->
+                <div class="flex flex-col space-y-1 items-end">
+                    <div class="flex space-x-3">
+                        <div class="status-badge status-online flex items-center space-x-2">
+                            <i class="fas fa-circle text-green-500 text-xs"></i>
+                            <span>En ligne</span>
+                        </div>
+                        <div class="status-badge status-dev flex items-center space-x-2">
+                            <i class="fas fa-code-branch text-yellow-500 text-xs"></i>
+                            <span>Version 0.8PP</span>
+                        </div>
+                    </div>
+
+                <div class="text-slate-300 text-xs font-mono">
+                    <div class="flex items-center space-x-2 mb-1">
+                        <span class="tech-indicator tech-roberta"></span>
+                        <span class="tech-indicator tech-spacy"></span>
+                        <span class="tech-indicator tech-mistral"></span>
+                        <span>RoBERTa • SpaCy • IA GGUF</span>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-graduation-cap text-blue-400"></i>
+                    <span class="text-pink-300">ohenri.b@gmail.com</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <script>
+        // Mise à jour du badge d'alertes
+        async function updateAlertsBadge() {
+            try {
+                const res = await fetch("/economic/api/alerts/triggered?hours=24");
+                const data = await res.json();
+                const badge = document.getElementById("alertsBadge");
+                if (badge) {
+                    const countSpan = badge.querySelector(".alert-count");
+                    if (countSpan) {
+                        const alerts = data.data || data.alerts || [];
+                        countSpan.textContent = alerts.length;
+                    }
+                }
+            } catch (error) {
+                console.error("Erreur mise à jour badge alertes:", error);
+            }
+        }
+
+        // Mettre à jour toutes les minutes
+        setInterval(updateAlertsBadge, 60000);
+        // Au chargement
+        updateAlertsBadge();
+    </script>
+
+    <!-- BARRE D'OUTILS -->
+    <nav class="bg-slate-800 border-b border-slate-700 shadow-lg">
+        <div class="container mx-auto px-6">
+            <div class="flex justify-between items-center py-3">
+                <div>
+                    <button id="menuToggle" class="text-slate-300 hover:text-yellow-400 transition-colors text-xl md:hidden">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="flex items-center space-x-4 text-slate-300 text-sm">
+                        <div class="flex items-center space-x-1">
+                            <i class="fas fa-database text-green-400"></i>
+                            <span>Base active</span>
+                        </div>
+                        <div class="flex items-center space-x-1">
+                            <i class="fas fa-bolt text-yellow-400"></i>
+                            <span>IA Opérationnelle</span>
+                        </div>
+                        <!-- Badge indicateur économique -->
+                        <div class="flex items-center space-x-1 bg-blue-900/50 px-2 py-1 rounded">
+                            <i class="fas fa-chart-line text-blue-400"></i>
+                            <span class="text-blue-300">Éco. Inter.</span>
+                            <span class="badge-economy">ACTIF</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <span id="currentTime" class="text-slate-300 font-mono text-sm"></span>
+                    <div class="w-2 h-2 bg-green-500 rounded-full pulse-indicator"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex">
+        <!-- PANEL DE NAVIGATION -->
+        <div class="nav-panel bg-black w-64 min-h-screen fixed md:relative z-10">
+            <div class="p-6">
+                <!-- Bannière latérale -->
+                <div class="side-banner mb-6">
+                    <img src="{{ url_for('static', filename='bandeau.png') }}"
+                         alt="Interface GEOPOL"
+                         class="w-full h-auto object-contain p-2">
+                </div>
+
+                <!-- Navigation principale -->
+                <nav class="space-y-2">
+                    <a href="/" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white">
+                        <i class="nav-icon fas fa-home"></i>
+                        <span class="font-medium">Tableau de Bord Principal</span>
+                    </a>
+
+                    <a href="/dashboard" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white">
+                        <i class="nav-icon fas fa-chart-bar"></i>
+                        <span class="font-medium">Analyses & Statistiques</span>
+                    </a>
+
+                    <a href="/social" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-sky-500">
+                        <i class="nav-icon fas fa-users"></i>
+                        <div class="flex-1">
+                            <div class="font-medium">Veille Réseaux Sociaux</div>
+                            <div class="text-xs text-sky-300/80 mt-0.5">Surveillance X & Réseaux</div>
+                        </div>
+                        <span class="badge bg-sky-500 text-white px-2 py-1 rounded-full text-xs font-bold">👥</span>
+                    </a>
+
+                    <!-- DASHBOARD OSOME - Visualisations -->
+                    <a href="/osome/" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-fuchsia-500">
+                        <i class="nav-icon fas fa-project-diagram"></i>
+                        <div class="flex-1">
+                            <div class="font-medium flex items-center">
+                                <span>Dashboard OSoME</span>
+                                <span class="badge-new">NOUVEAU</span>
+                            </div>
+                            <div class="text-xs text-fuchsia-300/80 mt-0.5">Relationnel & Influence</div>
+                        </div>
+                        <span class="badge bg-fuchsia-500 text-white px-2 py-1 rounded-full text-xs font-bold">🕸️</span>
+                    </a>
+
+                    <!-- CENTRE DE PRESSE (Articles) -->
+                    <a href="#" class="nav-item nav-articles flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-red-500">
+                        <i class="nav-icon fas fa-newspaper"></i>
+                        <div class="flex-1">
+                            <div class="font-medium">Centre de Presse</div>
+                            <div class="text-xs text-red-300/80 mt-0.5">Flux d'Actualités</div>
+                        </div>
+                        <span class="badge bg-red-500 text-white px-2 py-1 rounded-full text-xs font-bold">📰</span>
+                    </a>
+
+                    <!-- FILTRES TACTIQUES (Filtres avancés) -->
+                    <a href="#" class="nav-item nav-filters flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-teal-500">
+                        <i class="nav-icon fas fa-filter"></i>
+                        <div class="flex-1">
+                            <div class="font-medium">Filtres Thématiques</div>
+                            <div class="text-xs text-teal-300/80 mt-0.5">Affinage de l'information</div>
+                        </div>
+                        <span class="badge bg-teal-500 text-white px-2 py-1 rounded-full text-xs font-bold">🔍</span>
+                    </a>
+
+                    <a href="#" class="nav-item nav-advanced flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-violet-500">
+                        <i class="nav-icon fas fa-microscope"></i>
+                        <div class="flex-1">
+                            <div class="font-medium">Analyses Profondes</div>
+                            <div class="text-xs text-violet-300/80 mt-0.5">Intelligence Avancée</div>
+                        </div>
+                        <span class="badge bg-violet-500 text-white px-2 py-1 rounded-full text-xs font-bold">🔬</span>
+                    </a>
+
+                    <a href="/cartographie/" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-indigo-500">
+                        <i class="nav-icon fas fa-map-marked-alt"></i>
+                        <div class="flex-1">
+                            <div class="font-medium flex items-center">
+                                <span>Cartographie</span>
+                            </div>
+                            <div class="text-xs text-indigo-300/80 mt-0.5">Visualisation des données géopolitiques</div>
+                        </div>
+                        <span class="badge bg-indigo-500 text-white px-2 py-1 rounded-full text-xs font-bold">🌍</span>
+                    </a>
+
+                    <a href="/satellite/" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-cyan-500">
+                        <i class="nav-icon fas fa-satellite"></i>
+                        <div class="flex-1">
+                            <div class="font-medium flex items-center">
+                                <span>Imagerie Satellite</span>
+                            </div>
+                            <div class="text-xs text-cyan-300/80 mt-0.5">Sentinel, Landsat, MODIS</div>
+                        </div>
+                        <span class="badge bg-cyan-500 text-white px-2 py-1 rounded-full text-xs font-bold">🛰️</span>
+                    </a>
+
+                    <a href="/sdr/global" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-amber-500">
+                        <i class="nav-icon fa-wave-square"></i>
+                        <div class="flex-1">
+                            <div class="font-medium">Le Bruit des Ondes</div>
+                            <div class="text-xs text-amber-300/80 mt-0.5">WebSDR Global</div>
+                        </div>
+                        <span class="badge bg-amber-500 text-white px-2 py-1 rounded-full text-xs font-bold">📡</span>
+                    </a>
+
+                    <a href="/archiviste-v4" class="nav-item nav-archiviste flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-pink-500">
+                        <i class="nav-icon fas fa-brain"></i>
+                        <div class="flex-1">
+                            <div class="font-medium">Archiviste comparatif</div>
+                            <div class="text-xs text-pink-300/80 mt-0.5">Mémoire Historique</div>
+                        </div>
+                        <span class="badge bg-pink-500 text-white px-2 py-1 rounded-full text-xs font-bold">🧠</span>
+                    </a>
+
+                    <!-- DASHBOARD INDICATEURS ÉCONOMIQUES UNIFIÉ (REFONTE COMPLÈTE) -->
+                    <a href="/economic/" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-emerald-500">
+                        <i class="nav-icon fas fa-chart-line"></i>
+                        <div class="flex-1">
+                            <div class="font-medium flex items-center">
+                                <span>Ind. Economiques</span>
+                                <span class="ml-2 flex space-x-1">
+                                    <span class="badge bg-green-500 text-white px-2 py-1 rounded-full text-xs">F/I</span>                          
+                                </span>
+                            </div>
+                            <div class="text-xs opacity-75 mt-1">France, International & Marches</div>
+                        </div>
+                        <span class="badge-dashboard">v2.0</span>
+                    </a>
+
+                    <!-- MODULE DEMOGRAPHIE ET STATS - Style Économique -->
+                    <a href="/demographic/" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-blue-500">
+                        <i class="nav-icon">wo</i>
+                        <div class="flex-1">
+                            <div class="font-medium flex items-center">
+                                <span>ind.socio-économiques</span>
+                            </div>
+                            <div class="text-xs text-blue-300/80 mt-0.5">Données Internationales</div>
+                        </div>
+                        <span class="badge bg-blue-500 text-white px-2 py-1 rounded-full text-xs font-bold" id="demographicDataCount">0</span>
+                    </a>
+
+                    <!-- MODULE FLUX STRATEGIQUES - Risques d'approvisionnement -->
+                    <a href="/flux-strategiques/" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-orange-500">
+                        <i class="nav-icon fas fa-industry"></i>
+                        <div class="flex-1">
+                            <div class="font-medium flex items-center">
+                                <span>Flux Stratégiques</span>
+                            </div>
+                            <div class="text-xs text-orange-300/80 mt-0.5">Risques d'Approvisionnement</div>
+                        </div>
+                        <span class="badge bg-orange-500 text-white px-2 py-1 rounded-full text-xs font-bold">14</span>
+                    </a>
+
+                    <!-- MODULE SÉCURITÉ & GOUVERNANCE - Sanctions, Corruption, Menaces -->
+                    <a href="/security-governance/" class="nav-item flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-purple-500">
+                        <i class="nav-icon fas fa-shield-alt"></i>
+                        <div class="flex-1">
+                            <div class="font-medium flex items-center">
+                                <span>Sécurité & Gouvernance</span>
+                            </div>
+                            <div class="text-xs text-purple-300/80 mt-0.5">Sanctions, Corruption, Menaces</div>
+                        </div>
+                        <span class="badge bg-purple-500 text-white px-2 py-1 rounded-full text-xs font-bold">🛡️</span>
+                    </a>
+
+                    <!-- GESTION DES THÈMES (Thèmes) -->
+                    <a href="#" class="nav-item nav-themes flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-lime-500">
+                        <i class="nav-icon fas fa-tags"></i>
+                        <div class="flex-1">
+                            <div class="font-medium">Gestion des Thèmes</div>
+                            <div class="text-xs text-lime-300/80 mt-0.5">Classification & Taxonomie</div>
+                        </div>
+                        <span class="badge bg-lime-500 text-white px-2 py-1 rounded-full text-xs font-bold">🏷️</span>
+                    </a>
+
+                    <!-- CONFIGURATION (Paramètres) -->
+                    <a href="#" class="nav-item nav-settings flex items-center space-x-3 p-3 text-slate-200 hover:text-white bg-gray-900 border-l-4 border-slate-500">
+                        <i class="nav-icon fas fa-cog"></i>
+                        <div class="flex-1">
+                            <div class="font-medium">Configuration</div>
+                            <div class="text-xs text-slate-300/80 mt-0.5">Paramètres Système</div>
+                        </div>
+                        <span class="badge bg-slate-500 text-white px-2 py-1 rounded-full text-xs font-bold">⚙️</span>
+                    </a>
+                </nav>
+
+                <!-- Statut système -->
+                <div class="mt-8 p-4 bg-slate-900/50 rounded-lg border border-slate-700">
+                    <div class="text-slate-400 text-xs font-mono">
+                        <div class="flex justify-between items-center mb-2">
+                            <span>Système</span>
+                            <span id="system-status" class="text-green-400">● ACTIF</span>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between">
+                                <span>CPU:</span>
+                                <span id="cpu-usage" class="text-yellow-400">--</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Mémoire:</span>
+                                <span id="memory-usage" class="text-blue-400">--</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>IA gguf:</span>
+                                <span id="llama-status" class="text-gray-400">● INACTIF</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- CONTENU PRINCIPAL -->
+        <div class="mission-content flex-1 md:ml-0">
+            <main class="container mx-auto px-6 py-8 main-content-overlay rounded-lg shadow-lg min-h-screen data-card">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Overlay for mobile menu -->
+    <div id="overlay" class="fixed inset-0 bg-black bg-opacity-50 z-0 hidden md:hidden"></div>
+
+    <!-- MODALE GESTION DES THÈMES -->
+    <div id="themeManagerModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl data-card"
+                 style="max-height: 90vh; height: 90vh; overflow: clip;">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-2xl font-bold text-gray-800" id="modalTitle">Centre de Contrôle des Thèmes</h3>
+                        <button id="closeThemeManager" class="text-gray-500 hover:text-gray-700 text-xl">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="p-6 overflow-y-auto" id="themeManagerContent"
+                     style="max-height: calc(90vh - 120px);">
+                    <!-- Contenu chargé dynamiquement -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts JavaScript — Global (toutes pages) -->
+    <script src="{{ url_for('static', filename='js/safeHTML.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/themes.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/themes-advanced.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ticker-banner.js') }}?v=6"></script>
+    <script src="{{ url_for('static', filename='js/system-monitor.js') }}"></script>
+
+    <!-- Scripts conditionnels — Articles/Dashboard/Archiviste uniquement -->
+    {% set _p = request.path %}
+    {% if _p == '/dashboard' or _p.startswith('/articles') or _p.startswith('/feeds') or _p.startswith('/archiviste') or _p.startswith('/settings') %}
+    <script src="{{ url_for('static', filename='js/articles.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/feeds.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/filters.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/continuous-learning.js') }}"></script>
+    <script src="/static/js/article-analysis-feedback.js"></script>
+    <script src="{{ url_for('static', filename='js/continuous-learning-integration.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/report_print.js') }}?v=1"></script>
+    <script src="{{ url_for('static', filename='js/advanced-analysis.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/geo-narrative.js') }}"></script>
+    <script src="/static/js/archiviste-enhanced.js"></script>
+    {% endif %}
+    <script src="{{ url_for('static', filename='js/shutdown.js') }}"></script>
+    {% if _p == '/dashboard' %}
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    {% endif %}
+
+    <script>
+        // Gestionnaire de navigation
+        document.addEventListener('DOMContentLoaded', function () {
+            // Archiviste historique — page standalone
+            const navArchiviste = document.querySelector('.nav-archiviste');
+            if (navArchiviste) {
+                navArchiviste.onclick = null;
+                navArchiviste.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    console.log('📚 Accès Archiviste historique');
+                    window.location.href = '/archiviste-v4/';
+                });
+            }
+
+            // CENTRE DE PRESSE (Articles)
+            const navArticles = document.querySelector('.nav-articles');
+            if (navArticles) {
+                navArticles.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    console.log('📰 Accès Centre de Presse');
+                    if (typeof ArticleManager !== 'undefined' && typeof ArticleManager.showAllArticles === 'function') {
+                        ArticleManager.showAllArticles();
+                    } else {
+                        console.error('❌ ArticleManager non disponible');
+                        alert('Le module Centre de Presse est en cours de chargement...');
+                    }
+                });
+            }
+
+            // FILTRES TACTIQUES (Filtres)
+            const navFilters = document.querySelector('.nav-filters');
+            if (navFilters) {
+                navFilters.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    console.log('🔍 Accès Filtres Tactiques');
+                    if (typeof FilterManager !== 'undefined' && typeof FilterManager.showAdvancedFilters === 'function') {
+                        FilterManager.showAdvancedFilters();
+                    } else {
+                        console.error('❌ FilterManager non disponible');
+                        alert('Le module Filtres Tactiques est en cours de chargement...');
+                    }
+                });
+            }
+
+            // GESTION DES THÈMES (Thèmes)
+            const navThemes = document.querySelector('.nav-themes');
+            if (navThemes) {
+                navThemes.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    console.log('🏷️ Accès Gestion des Thèmes');
+                    if (typeof ThemeManager !== 'undefined' && typeof ThemeManager.loadThemes === 'function') {
+                        ThemeManager.loadThemes();
+                        ModalManager.showModal('themeManagerModal');
+                    } else {
+                        console.error('❌ ThemeManager non disponible');
+                        alert('Le module Gestion des Thèmes est en cours de chargement...');
+                    }
+                });
+            }
+
+            // APPRENTISSAGE CONTINU
+            (function () {
+                console.log('🚀 Initialisation apprentissage continu...');
+
+                const initLearning = async () => {
+                    try {
+                        const li = window.LearningIntegration;
+                        if (!li || typeof li.initialize !== 'function') {
+                            console.warn('⚠️ LearningIntegration non chargé ou initialize non défini');
+                            return;
+                        }
+
+                        const success = await li.initialize();
+                        console.log(success ? '✅ Apprentissage actif' : '⚠️ Apprentissage inactif');
+                    } catch (error) {
+                        console.error('❌ Erreur:', error);
+                    }
+                };
+
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', () => setTimeout(initLearning, 500));
+                } else {
+                    setTimeout(initLearning, 500);
+                }
+            })();
+
+            // ANALYSES PROFONDES
+            const navAdvanced = document.querySelector('.nav-advanced');
+            if (navAdvanced) {
+                navAdvanced.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    console.log('🔬 Accès Analyses Profondes');
+
+                    const aam = window.AdvancedAnalysisManager;
+                    const gnm = window.GeoNarrativeManager;
+
+                    if (aam && typeof aam.showAnalysisPanel === 'function') {
+                        try { aam.showAnalysisPanel(); } catch (err) { console.error('Erreur AdvancedAnalysisManager:', err); }
+                    }
+                    else if (gnm && typeof gnm.showNarrativeAnalysis === 'function') {
+                        try { gnm.showNarrativeAnalysis(); } catch (err) { console.error('Erreur GeoNarrativeManager:', err); }
+                    }
+                    else {
+                        console.error('❌ Aucun manager d\'analyse disponible');
+                        alert('Le module Analyses Profondes est en cours de chargement...\n\nVeuillez vérifier que le fichier advanced-analysis.js est bien chargé.');
+                    }
+                });
+            }
+
+            // CONFIGURATION (Paramètres)
+            const navSettings = document.querySelector('.nav-settings');
+            if (navSettings) {
+                navSettings.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    console.log('⚙️ Accès Configuration');
+                    const sm = window.SettingsManager;
+                    if (sm && typeof sm.showSettings === 'function') {
+                        try { sm.showSettings(); } catch (err) { console.error('Erreur SettingsManager:', err); }
+                    } else {
+                        console.error('❌ SettingsManager non disponible');
+                        alert('Le module Configuration est en cours de chargement...');
+                    }
+                });
+            }
+
+            // Mise à jour de l'heure en temps réel
+            function updateTime() {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('fr-FR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                const dateString = now.toLocaleDateString('fr-FR', {
+                    weekday: 'short',
+                    day: '2-digit',
+                    month: 'short'
+                });
+
+                const timeElement = document.getElementById('currentTime');
+                if (timeElement) {
+                    timeElement.textContent = `${dateString} • ${timeString}`;
+                }
+            }
+
+            updateTime();
+            setInterval(updateTime, 1000);
+
+            // Animation d'indicators de statut
+            const indicators = document.querySelectorAll('.pulse-indicator');
+            indicators.forEach(indicator => {
+                setInterval(() => {
+                    indicator.style.opacity = indicator.style.opacity === '0.7' ? '1' : '0.7';
+                }, 2000);
+            });
+
+            // Gestionnaire de modale simple
+            const modal = document.getElementById('themeManagerModal');
+            const closeBtn = document.getElementById('closeThemeManager');
+
+            if (modal && closeBtn) {
+                closeBtn.addEventListener('click', function () {
+                    modal.classList.add('hidden');
+                });
+
+                // Fermer en cliquant en dehors
+                modal.addEventListener('click', function (e) {
+                    if (e.target === modal) {
+                        modal.classList.add('hidden');
+                    }
+                });
+            }
+        });
+
+        // Configuration Chart.js globale
+        Chart.defaults.font.family = "'Segoe UI', 'Inter', system-ui, sans-serif";
+        Chart.defaults.color = '#374151';
+        Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(15, 23, 42, 0.9)';
+        Chart.defaults.plugins.tooltip.titleColor = '#f59e0b';
+        Chart.defaults.plugins.tooltip.bodyColor = '#e2e8f0';
+
+        // Gestionnaire de modale global
+        window.ModalManager = {
+            showModal: function (modalId) {
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+            },
+            hideModal: function (modalId) {
+                const modal = document.getElementById(modalId);
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            }
+        };
+
+        console.log('🎯 GEOPOL Analytics - Mission Control Initialized');
+        console.log('⭐ Module Économique disponible sur /indicators');
+
+        // Mettre à jour le compteur de données disponibles
+        async function updateDemographicBadge() {
+            try {
+                const response = await fetch('/demographic/api/stats');
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                const data = await response.json();
+
+                if (data.success) {
+                    const badge = document.getElementById('demographicDataCount');
+                    if (badge) {
+                        badge.textContent = data.stats.total_countries;
+                        badge.title = `${data.stats.total_indicators} indicateurs disponibles`;
+                    }
+                }
+            } catch (error) {
+                console.error('Erreur mise à jour badge démographique:', error);
+            }
+        }
+
+        // Appeler au chargement de la page
+        if (document.getElementById('demographicDataCount')) {
+            updateDemographicBadge();
+        }
+
+        // ============================================================================
+        // ANIMATION VIDÉO DU HEADER
+        // ============================================================================
+
+        // Animation vidéo du header désactivée (remplacé par image statique)
+
+    </script>
+
+
+    <!-- DEV CLI AGENT - Bouton flottant (process séparé) -->
+    <div id="dev-cli-fab" class="fixed bottom-6 right-6 z-50 hidden">
+        <a href="/dev-cli/" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-full p-4 shadow-lg transition-all hover:scale-110 flex items-center" title="Dev CLI Agent">
+            <i class="fas fa-terminal text-xl"></i>
+        </a>
+    </div>
+    <script src="{{ url_for('static', filename='js/dev_console.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/error_capture.js') }}"></script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
+

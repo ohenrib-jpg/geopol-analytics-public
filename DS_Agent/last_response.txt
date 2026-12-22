@@ -1,0 +1,400 @@
+=== WRITE FILE: tests/test_shapely.py ===
+import numpy as np
+import pytest
+import shapely
+from shapely import (
+    GeometryCollection,
+    LinearRing,
+    LineString,
+    MultiLineString,
+    MultiPoint,
+    MultiPolygon,
+    Point,
+    Polygon,
+    box,
+    get_coordinates,
+)
+from shapely.testing import assert_geometries_equal
+from shapely.tests.common import (
+    all_types,
+    empty,
+    empty_line_string,
+    empty_point,
+    geometry_collection,
+    ignore_invalid,
+    line_string,
+    linear_ring,
+    multi_line_string,
+    multi_point,
+    multi_polygon,
+    point,
+    polygon,
+    polygon_with_hole,
+)
+
+
+def test_point_creation():
+    p = Point(1, 2)
+    assert p.x == 1
+    assert p.y == 2
+    assert p.wkt == "POINT (1 2)"
+
+
+def test_linestring_creation():
+    ls = LineString([(0, 0), (1, 1), (2, 0)])
+    assert ls.length == pytest.approx(2.414213562373095)
+    assert ls.wkt == "LINESTRING (0 0, 1 1, 2 0)"
+
+
+def test_polygon_creation():
+    poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+    assert poly.area == 1.0
+    assert poly.wkt == "POLYGON ((0 0, 1 0, 1 1, 0 1, 0 0))"
+
+
+def test_multipoint_creation():
+    mp = MultiPoint([(0, 0), (1, 1)])
+    assert len(mp.geoms) == 2
+    assert mp.wkt == "MULTIPOINT (0 0, 1 1)"
+
+
+def test_multilinestring_creation():
+    mls = MultiLineString([[(0, 0), (1, 1)], [(2, 0), (3, 1)]])
+    assert len(mls.geoms) == 2
+    assert mls.wkt == "MULTILINESTRING ((0 0, 1 1), (2 0, 3 1))"
+
+
+def test_multipolygon_creation():
+    mp = MultiPolygon(
+        [
+            Polygon([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)]),
+            Polygon([(2, 0), (3, 0), (3, 1), (2, 1), (2, 0)]),
+        ]
+    )
+    assert len(mp.geoms) == 2
+    assert mp.area == 2.0
+
+
+def test_geometry_collection_creation():
+    gc = GeometryCollection([Point(0, 0), LineString([(0, 0), (1, 1)])])
+    assert len(gc.geoms) == 2
+    assert gc.wkt == "GEOMETRYCOLLECTION (POINT (0 0), LINESTRING (0 0, 1 1))"
+
+
+def test_box_creation():
+    b = box(0, 0, 1, 1)
+    assert isinstance(b, Polygon)
+    assert b.area == 1.0
+    assert b.wkt == "POLYGON ((1 0, 1 1, 0 1, 0 0, 1 0))"
+
+
+def test_get_coordinates():
+    ls = LineString([(0, 0), (1, 1), (2, 0)])
+    coords = get_coordinates(ls)
+    expected = np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 0.0]])
+    np.testing.assert_array_equal(coords, expected)
+
+
+def test_area():
+    poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+    assert shapely.area(poly) == 1.0
+    assert shapely.area([poly, poly]).tolist() == [1.0, 1.0]
+
+
+def test_length():
+    ls = LineString([(0, 0), (1, 1)])
+    assert shapely.length(ls) == pytest.approx(1.4142135623730951)
+    assert shapely.length([ls, ls]).tolist() == pytest.approx([1.4142135623730951, 1.4142135623730951])
+
+
+def test_distance():
+    p1 = Point(0, 0)
+    p2 = Point(1, 1)
+    assert shapely.distance(p1, p2) == pytest.approx(1.4142135623730951)
+    assert shapely.distance([p1, p1], [p2, p2]).tolist() == pytest.approx([1.4142135623730951, 1.4142135623730951])
+
+
+def test_buffer():
+    p = Point(0, 0)
+    buffered = shapely.buffer(p, 1.0)
+    assert isinstance(buffered, Polygon)
+    assert buffered.area > 0
+
+
+def test_convex_hull():
+    points = MultiPoint([(0, 0), (1, 1), (2, 0)])
+    hull = shapely.convex_hull(points)
+    assert isinstance(hull, Polygon)
+    assert hull.area > 0
+
+
+def test_envelope():
+    ls = LineString([(0, 0), (1, 2)])
+    env = shapely.envelope(ls)
+    assert isinstance(env, Polygon)
+    assert env.area == 2.0
+
+
+def test_intersection():
+    poly1 = box(0, 0, 2, 2)
+    poly2 = box(1, 1, 3, 3)
+    inter = shapely.intersection(poly1, poly2)
+    assert isinstance(inter, Polygon)
+    assert inter.area == 1.0
+
+
+def test_union():
+    poly1 = box(0, 0, 1, 2)
+    poly2 = box(1, 0, 2, 2)
+    union = shapely.union(poly1, poly2)
+    assert isinstance(union, Polygon)
+    assert union.area == 4.0
+
+
+def test_difference():
+    poly1 = box(0, 0, 2, 2)
+    poly2 = box(1, 1, 3, 3)
+    diff = shapely.difference(poly1, poly2)
+    assert isinstance(diff, Polygon)
+    assert diff.area == 3.0
+
+
+def test_symmetric_difference():
+    poly1 = box(0, 0, 2, 2)
+    poly2 = box(1, 1, 3, 3)
+    sym_diff = shapely.symmetric_difference(poly1, poly2)
+    assert isinstance(sym_diff, MultiPolygon)
+    assert sym_diff.area == 6.0
+
+
+def test_centroid():
+    poly = box(0, 0, 2, 2)
+    centroid = shapely.centroid(poly)
+    assert isinstance(centroid, Point)
+    assert centroid.x == 1.0
+    assert centroid.y == 1.0
+
+
+def test_repr():
+    p = Point(1, 2)
+    assert repr(p) == "<POINT (1 2)>"
+    ls = LineString([(0, 0), (1, 1)])
+    assert repr(ls) == "<LINESTRING (0 0, 1 1)>"
+
+
+def test_equals():
+    p1 = Point(1, 2)
+    p2 = Point(1, 2)
+    p3 = Point(3, 4)
+    assert shapely.equals(p1, p2)
+    assert not shapely.equals(p1, p3)
+
+
+def test_equals_exact():
+    p1 = Point(1.0, 2.0)
+    p2 = Point(1.0, 2.0000001)
+    assert shapely.equals_exact(p1, p2, tolerance=0.001)
+    assert not shapely.equals_exact(p1, p2, tolerance=0.00000001)
+
+
+def test_contains():
+    poly = box(0, 0, 2, 2)
+    p_inside = Point(1, 1)
+    p_outside = Point(3, 3)
+    assert shapely.contains(poly, p_inside)
+    assert not shapely.contains(poly, p_outside)
+
+
+def test_intersects():
+    poly = box(0, 0, 2, 2)
+    p_inside = Point(1, 1)
+    p_outside = Point(3, 3)
+    assert shapely.intersects(poly, p_inside)
+    assert not shapely.intersects(poly, p_outside)
+
+
+def test_within():
+    poly = box(0, 0, 2, 2)
+    p_inside = Point(1, 1)
+    p_outside = Point(3, 3)
+    assert shapely.within(p_inside, poly)
+    assert not shapely.within(p_outside, poly)
+
+
+def test_touches():
+    poly = box(0, 0, 2, 2)
+    point_on_edge = Point(2, 1)
+    point_inside = Point(1, 1)
+    assert shapely.touches(point_on_edge, poly)
+    assert not shapely.touches(point_inside, poly)
+
+
+def test_crosses():
+    line1 = LineString([(0, 0), (2, 2)])
+    line2 = LineString([(0, 2), (2, 0)])
+    line3 = LineString([(0, 0), (1, 1)])
+    assert shapely.crosses(line1, line2)
+    assert not shapely.crosses(line1, line3)
+
+
+def test_overlaps():
+    poly1 = box(0, 0, 2, 2)
+    poly2 = box(1, 1, 3, 3)
+    poly3 = box(5, 5, 6, 6)
+    assert shapely.overlaps(poly1, poly2)
+    assert not shapely.overlaps(poly1, poly3)
+
+
+def test_covers():
+    poly = box(0, 0, 2, 2)
+    p_on_edge = Point(2, 1)
+    p_outside = Point(3, 3)
+    assert shapely.covers(poly, p_on_edge)
+    assert not shapely.covers(poly, p_outside)
+
+
+def test_covered_by():
+    poly = box(0, 0, 2, 2)
+    p_on_edge = Point(2, 1)
+    p_outside = Point(3, 3)
+    assert shapely.covered_by(p_on_edge, poly)
+    assert not shapely.covered_by(p_outside, poly)
+
+
+def test_disjoint():
+    poly = box(0, 0, 2, 2)
+    p_inside = Point(1, 1)
+    p_outside = Point(3, 3)
+    assert not shapely.disjoint(poly, p_inside)
+    assert shapely.disjoint(poly, p_outside)
+
+
+def test_relate():
+    poly = box(0, 0, 2, 2)
+    p_inside = Point(1, 1)
+    result = shapely.relate(poly, p_inside)
+    assert result == "0FFFFF212"
+
+
+def test_is_empty():
+    p = Point()
+    assert shapely.is_empty(p)
+    p2 = Point(1, 2)
+    assert not shapely.is_empty(p2)
+
+
+def test_is_simple():
+    ls = LineString([(0, 0), (1, 1), (2, 0)])
+    assert shapely.is_simple(ls)
+    ls_self_intersect = LineString([(0, 0), (2, 2), (2, 0), (0, 2)])
+    assert not shapely.is_simple(ls_self_intersect)
+
+
+def test_is_ring():
+    lr = LinearRing([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+    assert shapely.is_ring(lr)
+    ls = LineString([(0, 0), (1, 1)])
+    assert not shapely.is_ring(ls)
+
+
+def test_is_closed():
+    lr = LinearRing([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+    assert shapely.is_closed(lr)
+    ls = LineString([(0, 0), (1, 1)])
+    assert not shapely.is_closed(ls)
+
+
+def test_is_valid():
+    poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+    assert shapely.is_valid(poly)
+    poly_invalid = Polygon([(0, 0), (1, 1), (0, 1), (1, 0), (0, 0)])
+    assert not shapely.is_valid(poly_invalid)
+
+
+def test_has_z():
+    p = Point(1, 2)
+    assert not shapely.has_z(p)
+    p_z = Point(1, 2, 3)
+    assert shapely.has_z(p_z)
+
+
+def test_type_id():
+    p = Point(1, 2)
+    assert shapely.get_type_id(p) == 0
+    ls = LineString([(0, 0), (1, 1)])
+    assert shapely.get_type_id(ls) == 1
+    poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+    assert shapely.get_type_id(poly) == 3
+
+
+def test_num_points():
+    ls = LineString([(0, 0), (1, 1), (2, 0)])
+    assert shapely.get_num_points(ls) == 3
+    p = Point(1, 2)
+    assert shapely.get_num_points(p) == 0
+
+
+def test_num_geometries():
+    mp = MultiPoint([(0, 0), (1, 1)])
+    assert shapely.get_num_geometries(mp) == 2
+    p = Point(1, 2)
+    assert shapely.get_num_geometries(p) == 1
+
+
+def test_get_point():
+    ls = LineString([(0, 0), (1, 1), (2, 0)])
+    p0 = shapely.get_point(ls, 0)
+    assert p0.wkt == "POINT (0 0)"
+    p1 = shapely.get_point(ls, 1)
+    assert p1.wkt == "POINT (1 1)"
+    p_neg = shapely.get_point(ls, -1)
+    assert p_neg.wkt == "POINT (2 0)"
+
+
+def test_get_exterior_ring():
+    poly = Polygon([(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+    ring = shapely.get_exterior_ring(poly)
+    assert isinstance(ring, LinearRing)
+    assert ring.wkt == "LINEARRING (0 0, 1 0, 1 1, 0 1, 0 0)"
+
+
+def test_get_interior_ring():
+    poly_with_hole = Polygon(
+        [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)],
+        [[(1, 1), (1, 9), (9, 9), (9, 1), (1, 1)]]
+    )
+    ring = shapely.get_interior_ring(poly_with_hole, 0)
+    assert isinstance(ring, LinearRing)
+    assert ring.wkt == "LINEARRING (1 1, 1 9, 9 9, 9 1, 1 1)"
+
+
+def test_get_geometry():
+    mp = MultiPoint([(0, 0), (1, 1)])
+    p0 = shapely.get_geometry(mp, 0)
+    assert p0.wkt == "POINT (0 0)"
+    p1 = shapely.get_geometry(mp, 1)
+    assert p1.wkt == "POINT (1 1)"
+
+
+def test_get_parts():
+    mp = MultiPoint([(0, 0), (1, 1)])
+    parts = shapely.get_parts(mp)
+    assert len(parts) == 2
+    assert parts[0].wkt == "POINT (0 0)"
+    assert parts[1].wkt == "POINT (1 1)"
+
+
+def test_get_rings():
+    poly_with_hole = Polygon(
+        [(0, 0), (10, 0), (10, 10), (0, 10), (0, 0)],
+        [[(1, 1), (1, 9), (9, 9), (9, 1), (1, 1)]]
+    )
+    rings = shapely.get_rings(poly_with_hole)
+    assert len(rings) == 2
+    assert rings[0].wkt == "LINEARRING (0 0, 10 0, 10 10, 0 10, 0 0)"
+    assert rings[1].wkt == "LINEARRING (1 1, 1 9, 9 9, 9 1, 1 1)"
+
+
+def test_set_precision():
+    poly = Polygon([(0.123, 0.456), (1.123, 0.456), (1.123, 1.456), (0.123, 1.456), (0.123, 0.456)])
+    poly_precise = shapely.set_precision(poly, 0.1)

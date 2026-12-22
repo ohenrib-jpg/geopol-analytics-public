@@ -1,0 +1,413 @@
+{% extends "base_emma.html" %}
+{% block title %}Politico-meter — Configuration{% endblock %}
+
+{% block head %}
+<style>
+:root {
+  --sent-pos:#64f0c8;--sent-neup:#44ccff;--sent-neun:#ffb84c;--sent-neg:#ff5f63;
+  --tone-nat:#64f0c8;--tone-nat-border:rgba(100,240,200,.22);
+  --tone-int:#bda4ff;--tone-int-border:rgba(189,164,255,.22);
+  --font-mono:"JetBrains Mono","IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+.pmc-wrap{max-width:1200px;margin:0 auto;padding:10px 16px 40px}
+.pmc-header{display:flex;align-items:center;gap:14px;margin-bottom:12px;flex-wrap:wrap}
+.pmc-title{font-family:var(--font-mono);font-size:14px;font-weight:600;letter-spacing:.08em;color:var(--text)}
+.pmc-subtitle{font-size:9px;color:var(--dim);font-family:var(--font-mono);letter-spacing:.06em}
+.pmc-nav{display:flex;gap:2px;margin-left:auto}
+.pmc-nav a{font-family:var(--font-mono);font-size:9px;letter-spacing:.08em;padding:4px 12px;
+  color:var(--dim);text-decoration:none;border:1px solid var(--border);border-radius:3px}
+.pmc-nav a.active{background:rgba(100,240,200,.12);color:var(--accent);border-color:rgba(100,240,200,.3)}
+
+/* country tabs */
+.pmc-ctabs{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.pmc-ctab{font-family:var(--font-mono);font-size:10px;letter-spacing:.06em;padding:5px 14px;
+  color:var(--dim);cursor:pointer;border:1px solid var(--border);background:none;border-radius:3px;transition:all .15s}
+.pmc-ctab:hover{color:var(--text)}
+.pmc-ctab.active{color:var(--accent);border-color:rgba(100,240,200,.3);background:rgba(100,240,200,.06)}
+.pmc-add-country{font-family:var(--font-mono);font-size:9px;padding:5px 12px;cursor:pointer;
+  border:1px dashed rgba(100,240,200,.3);background:none;color:var(--accent);border-radius:3px}
+
+/* toolbar */
+.pmc-toolbar{display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap}
+.pmc-toolbar-label{font-family:var(--font-mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
+  padding:4px 10px;border:1px solid var(--border);border-radius:3px;background:rgba(0,0,0,.2)}
+.pmc-search{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:3px;
+  color:var(--text);font-family:var(--font-mono);font-size:10px;padding:4px 10px;flex:1;min-width:200px}
+.pmc-search:focus{outline:none;border-color:rgba(100,240,200,.3)}
+.pmc-btn{font-family:var(--font-mono);font-size:9px;letter-spacing:.06em;padding:5px 14px;
+  border:1px solid rgba(100,240,200,.3);background:rgba(100,240,200,.08);color:var(--accent);
+  border-radius:3px;cursor:pointer;white-space:nowrap}
+.pmc-btn:hover{background:rgba(100,240,200,.15)}
+.pmc-btn.danger{border-color:rgba(255,95,99,.3);background:rgba(255,95,99,.08);color:var(--sent-neg)}
+
+/* table */
+.pmc-table{width:100%;border-collapse:collapse;font-size:11px}
+.pmc-table th{font-family:var(--font-mono);font-size:8px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--dim);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+.pmc-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text);vertical-align:middle}
+.pmc-table tr:hover td{background:rgba(255,255,255,.02)}
+.pmc-table .pm-tag{font-size:8px}
+.pmc-table .pm-avatar-sm{width:28px;height:28px;border-radius:3px;background:rgba(0,0,0,.35);border:1px solid var(--border);
+  display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:10px;
+  font-weight:600;color:var(--accent);vertical-align:middle;margin-right:6px}
+.pmc-status{font-family:var(--font-mono);font-size:9px}
+.pmc-status.on{color:var(--sent-pos)}
+.pmc-status.off{color:var(--dim)}
+.pmc-actions{display:flex;gap:4px}
+.pmc-actions button{background:none;border:1px solid var(--border);border-radius:3px;color:var(--dim);
+  cursor:pointer;padding:2px 6px;font-size:10px}
+.pmc-actions button:hover{color:var(--text);border-color:rgba(255,255,255,.2)}
+
+/* feeds NAT/INT */
+.pmc-feeds-section{margin-top:20px;border-top:1px solid var(--border);padding-top:14px}
+.pmc-feeds-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.pmc-feeds-title{font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.pmc-feeds-stats{font-family:var(--font-mono);font-size:9px;color:var(--accent);margin-left:auto}
+.pmc-feeds-search{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:3px;
+  color:var(--text);font-family:var(--font-mono);font-size:10px;padding:4px 10px;width:220px}
+.pmc-feeds-search:focus{outline:none;border-color:rgba(100,240,200,.3)}
+.pmc-feeds-scroll{max-height:400px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;background:rgba(0,0,0,.15)}
+.pmc-feed-row{display:flex;align-items:center;gap:10px;padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.03);font-size:10px}
+.pmc-feed-row:hover{background:rgba(100,240,200,.04)}
+.pmc-feed-row label{display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0}
+.pmc-feed-row input[type=checkbox]{accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.pmc-feed-name{font-family:var(--font-mono);color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.pmc-feed-cat{font-family:var(--font-mono);font-size:8px;color:var(--dim);padding:1px 6px;border:1px solid var(--border);border-radius:2px}
+.pmc-feed-lang{font-family:var(--font-mono);font-size:8px;color:var(--dim)}
+.pmc-feed-url{font-family:var(--font-mono);font-size:8px;color:rgba(255,255,255,.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:300px;margin-left:auto}
+
+/* modale */
+.pmc-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:none;align-items:center;justify-content:center}
+.pmc-modal-bg.open{display:flex}
+.pmc-modal{background:#111a14;border:1px solid var(--border);border-radius:6px;padding:20px;width:440px;max-height:80vh;overflow-y:auto}
+.pmc-modal h3{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;color:var(--accent);margin-bottom:14px}
+.pmc-field{margin-bottom:10px}
+.pmc-field label{display:block;font-family:var(--font-mono);font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
+.pmc-field input,.pmc-field textarea{width:100%;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:3px;
+  color:var(--text);font-family:var(--font-mono);font-size:10px;padding:5px 8px;box-sizing:border-box}
+.pmc-field input:focus,.pmc-field textarea:focus{outline:none;border-color:rgba(100,240,200,.3)}
+.pmc-modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="pmc-wrap">
+
+  <!-- Header -->
+  <div class="pmc-header">
+    <div>
+      <div class="pmc-title">POLITICO-METER</div>
+      <div class="pmc-subtitle">GeopolAnalytics</div>
+    </div>
+    <div class="pmc-nav">
+      <a href="/politico-meter/">AFFICHAGE</a>
+      <a href="/politico-meter/config" class="active">CONFIGURATION</a>
+    </div>
+  </div>
+
+  <!-- Onglets pays -->
+  <div class="pmc-ctabs" id="countryTabs">
+    {% for c in countries %}
+    <button class="pmc-ctab{% if loop.first %} active{% endif %}" data-code="{{ c.code }}"
+            onclick="switchCountry('{{ c.code }}',this)">
+      <span style="font-weight:700;margin-right:3px">{{ c.code }}</span> {{ c.label }}
+    </button>
+    {% endfor %}
+    <button class="pmc-add-country" onclick="openAddCountry()">+ ajouter un pays</button>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="pmc-toolbar">
+    <div class="pmc-toolbar-label" id="toolbarLabel">PERSONNALITES &mdash; <span id="countryLabel">{{ countries[0].label if countries else '' }}</span> (<span id="countryCode">{{ countries[0].code if countries else '' }}</span>)</div>
+    <input type="text" class="pmc-search" placeholder="rechercher..." id="searchInput" oninput="filterTable()">
+    <button class="pmc-btn" onclick="openAddPersonality()">+ AJOUTER &mdash; <span id="addCountryLabel">{{ countries[0].label if countries else '' }}</span></button>
+  </div>
+
+  <!-- Table -->
+  <table class="pmc-table" id="persTable">
+    <thead>
+      <tr>
+        <th>NOM</th>
+        <th>ROLE</th>
+        <th>ETIQUETTE</th>
+        <th>MOTS-CLES</th>
+        <th>WIKIPEDIA</th>
+        <th>STATUT</th>
+        <th>ACTIONS</th>
+      </tr>
+    </thead>
+    <tbody id="persBody">
+      <tr><td colspan="7" style="text-align:center;color:var(--dim);padding:30px">Chargement...</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Section flux RSS NAT/INT -->
+  <div class="pmc-feeds-section">
+    <div class="pmc-feeds-header">
+      <div class="pmc-feeds-title">FLUX RSS &mdash; DISCRIMINATION NAT / INT</div>
+      <input type="text" class="pmc-feeds-search" placeholder="filtrer les flux..." id="feedSearchInput" oninput="filterFeeds()">
+      <div class="pmc-feeds-stats" id="feedStats"></div>
+      <button class="pmc-btn" onclick="saveNatFeeds()" id="saveFeedsBtn">SAUVEGARDER</button>
+    </div>
+    <div class="pmc-feeds-scroll" id="feedsScroll">
+      <div style="text-align:center;padding:20px;color:var(--dim);font-family:var(--font-mono);font-size:10px">Chargement des flux...</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modale ajout personnalite -->
+<div class="pmc-modal-bg" id="addPersonalityModal">
+  <div class="pmc-modal">
+    <h3>AJOUTER UNE PERSONNALITE</h3>
+    <div class="pmc-field"><label>Nom complet</label><input type="text" id="fName"></div>
+    <div class="pmc-field"><label>Role</label><input type="text" id="fRole"></div>
+    <div class="pmc-field"><label>Affiliation (parti)</label><input type="text" id="fAffiliation"></div>
+    <div class="pmc-field"><label>Mots-cles / alias (virgule)</label><input type="text" id="fKeywords" placeholder="Prenom Nom, Nom"></div>
+    <div class="pmc-field"><label>URL Wikipedia</label><input type="text" id="fWikiUrl"></div>
+    <div class="pmc-field"><label>Date de naissance</label><input type="text" id="fBorn" placeholder="YYYY-MM-DD"></div>
+    <div class="pmc-modal-actions">
+      <button class="pmc-btn" style="background:none;color:var(--dim);border-color:var(--border)" onclick="closeModal('addPersonalityModal')">Annuler</button>
+      <button class="pmc-btn" onclick="submitAddPersonality()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modale ajout pays -->
+<div class="pmc-modal-bg" id="addCountryModal">
+  <div class="pmc-modal">
+    <h3>AJOUTER UN PAYS</h3>
+    <div class="pmc-field"><label>Code (2 lettres)</label><input type="text" id="fCountryCode" maxlength="4" placeholder="US"></div>
+    <div class="pmc-field"><label>Nom</label><input type="text" id="fCountryLabel" placeholder="Etats-Unis"></div>
+    <div class="pmc-field"><label>Drapeau (emoji)</label><input type="text" id="fCountryFlag" placeholder=""></div>
+    <div class="pmc-field"><label>Langue</label><input type="text" id="fCountryLang" placeholder="en"></div>
+    <div class="pmc-modal-actions">
+      <button class="pmc-btn" style="background:none;color:var(--dim);border-color:var(--border)" onclick="closeModal('addCountryModal')">Annuler</button>
+      <button class="pmc-btn" onclick="submitAddCountry()">Ajouter</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  const API = '/politico-meter/api';
+  let currentCountry = '{{ countries[0].code if countries else "FR" }}';
+  let personalities = [];
+
+  function escH(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+  function initials(name){return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}
+
+  window.switchCountry = function(code, btn){
+    currentCountry = code;
+    document.querySelectorAll('.pmc-ctab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('countryLabel').textContent = btn.textContent.trim();
+    document.getElementById('countryCode').textContent = code;
+    document.getElementById('addCountryLabel').textContent = btn.textContent.trim().replace(/^[A-Z]{2}\s*/,'');
+    loadPersonalities();
+  };
+
+  function loadPersonalities(){
+    fetch(API+'/personalities?country='+currentCountry)
+      .then(r=>r.json()).then(res=>{
+        if(res.status==='ok') personalities = res.personalities;
+        else personalities = [];
+        renderTable();
+      }).catch(()=>{
+        document.getElementById('persBody').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--dim)">Erreur chargement</td></tr>';
+      });
+  }
+
+  function renderTable(){
+    const search = (document.getElementById('searchInput').value||'').toLowerCase();
+    const list = personalities.filter(p=>!search || p.name.toLowerCase().includes(search));
+    const body = document.getElementById('persBody');
+    if(!list.length){
+      body.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--dim);padding:30px">Aucune personnalite pour ce pays.</td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(p=>{
+      const kw = (p.keywords||[]).join(', ');
+      const wikiShort = p.wiki_url ? escH(p.wiki_url).replace('https://','').slice(0,30) : '';
+      return '<tr data-id="'+p.id+'">'+
+        '<td><span class="pm-avatar-sm">'+initials(p.name)+'</span><strong>'+escH(p.name)+'</strong></td>'+
+        '<td>'+escH(p.role||'')+'</td>'+
+        '<td>'+(p.affiliation?'<span class="pm-tag">'+escH(p.affiliation)+'</span>':'')+'</td>'+
+        '<td style="font-family:var(--font-mono);font-size:9px;color:var(--dim)">'+escH(kw)+'</td>'+
+        '<td style="font-size:9px"><a href="'+escH(p.wiki_url||'#')+'" target="_blank" style="color:var(--accent)">'+wikiShort+'</a></td>'+
+        '<td><span class="pmc-status '+(p.enabled?'on':'off')+'">'+(p.enabled?'actif':'inactif')+'</span></td>'+
+        '<td><div class="pmc-actions">'+
+          '<button title="Toggle" onclick="togglePers('+p.id+','+(!p.enabled)+')">'+(!p.enabled?'&#9654;':'&#9646;')+'</button>'+
+          '<button title="Supprimer" onclick="deletePers('+p.id+',\''+escH(p.name)+'\')" style="color:var(--sent-neg)">&times;</button>'+
+        '</div></td></tr>';
+    }).join('');
+  }
+
+  window.filterTable = renderTable;
+
+  window.togglePers = function(id, enabled){
+    fetch(API+'/personality/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({enabled:enabled})}).then(()=>loadPersonalities());
+  };
+
+  window.deletePers = function(id, name){
+    if(!confirm('Supprimer '+name+' et toutes ses donnees ?')) return;
+    fetch(API+'/personality/'+id,{method:'DELETE'}).then(()=>loadPersonalities());
+  };
+
+  window.openAddPersonality = function(){
+    document.getElementById('addPersonalityModal').classList.add('open');
+    document.getElementById('fName').focus();
+  };
+
+  window.openAddCountry = function(){
+    document.getElementById('addCountryModal').classList.add('open');
+    document.getElementById('fCountryCode').focus();
+  };
+
+  window.closeModal = function(id){
+    document.getElementById(id).classList.remove('open');
+  };
+
+  window.submitAddPersonality = function(){
+    const kwRaw = document.getElementById('fKeywords').value;
+    const keywords = kwRaw ? kwRaw.split(',').map(s=>s.trim()).filter(Boolean) : null;
+    fetch(API+'/personality',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        country_code: currentCountry,
+        name: document.getElementById('fName').value,
+        role: document.getElementById('fRole').value,
+        affiliation: document.getElementById('fAffiliation').value,
+        keywords: keywords,
+        wiki_url: document.getElementById('fWikiUrl').value,
+        born: document.getElementById('fBorn').value,
+      })
+    }).then(r=>r.json()).then(res=>{
+      if(res.status==='ok'){
+        closeModal('addPersonalityModal');
+        ['fName','fRole','fAffiliation','fKeywords','fWikiUrl','fBorn'].forEach(id=>document.getElementById(id).value='');
+        loadPersonalities();
+      } else {
+        alert('Erreur: '+(res.error||'inconnue'));
+      }
+    });
+  };
+
+  window.submitAddCountry = function(){
+    fetch(API+'/country',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        code: document.getElementById('fCountryCode').value,
+        label: document.getElementById('fCountryLabel').value,
+        flag: document.getElementById('fCountryFlag').value,
+        lang: document.getElementById('fCountryLang').value,
+      })
+    }).then(r=>r.json()).then(res=>{
+      if(res.status==='ok'){
+        closeModal('addCountryModal');
+        location.reload();
+      } else {
+        alert('Erreur: '+(res.error||'inconnue'));
+      }
+    });
+  };
+
+  // Close modal on bg click
+  document.querySelectorAll('.pmc-modal-bg').forEach(el=>{
+    el.addEventListener('click', e=>{if(e.target===el) el.classList.remove('open')});
+  });
+
+  // ──────────────────────────────────────────────────────────────────
+  // Flux RSS NAT/INT
+  // ──────────────────────────────────────────────────────────────────
+  let allFeeds = [];
+
+  function loadFeeds(){
+    fetch(API+'/feeds?country='+currentCountry)
+      .then(r=>r.json()).then(res=>{
+        if(res.status==='ok') allFeeds = res.feeds;
+        else allFeeds = [];
+        renderFeeds();
+      }).catch(()=>{
+        document.getElementById('feedsScroll').innerHTML='<div style="text-align:center;padding:20px;color:var(--sent-neg)">Erreur chargement flux</div>';
+      });
+  }
+
+  function renderFeeds(){
+    const search = (document.getElementById('feedSearchInput').value||'').toLowerCase();
+    const list = allFeeds.filter(f=>!search ||
+      (f.name||'').toLowerCase().includes(search) ||
+      (f.url||'').toLowerCase().includes(search) ||
+      (f.category||'').toLowerCase().includes(search));
+    const natCount = allFeeds.filter(f=>f.is_nat).length;
+    const derived = allFeeds.length && allFeeds[0].derived;
+    document.getElementById('feedStats').textContent = natCount+' NAT / '+allFeeds.length+' flux'+
+      (derived ? ' — bloc : flux nationaux déduits du pays de chaque flux (Réglages, flux RSS)' : '');
+    const container = document.getElementById('feedsScroll');
+    if(!list.length){
+      container.innerHTML='<div style="text-align:center;padding:20px;color:var(--dim);font-family:var(--font-mono);font-size:10px">Aucun flux correspondant</div>';
+      return;
+    }
+    container.innerHTML = list.map(f=>{
+      const dim = f.active ? '' : ' style="opacity:.35"';
+      const tag = f.active ? '' : ' <span style="font-size:7px;color:var(--sent-neg);margin-left:4px">OFF</span>';
+      return '<div class="pmc-feed-row"'+dim+'>'+
+        '<label><input type="checkbox" data-feed-id="'+f.id+'" '+(f.is_nat?'checked':'')+(f.derived?' disabled':'')+' onchange="updateFeedStats()">'+
+        '<span class="pmc-feed-name" title="'+escH(f.name)+'">'+escH(f.name)+tag+'</span></label>'+
+        (f.category?'<span class="pmc-feed-cat">'+escH(f.category)+'</span>':'')+
+        (f.language?'<span class="pmc-feed-lang">'+escH(f.language)+'</span>':'')+
+        '<span class="pmc-feed-url" title="'+escH(f.url)+'">'+escH(f.url)+'</span>'+
+        '</div>';
+    }).join('');
+  }
+
+  window.filterFeeds = renderFeeds;
+
+  window.updateFeedStats = function(){
+    const checks = document.querySelectorAll('#feedsScroll input[type=checkbox]');
+    let natCount = 0;
+    checks.forEach(cb=>{ if(cb.checked) natCount++; });
+    // Mettre à jour le modèle local
+    const checkedIds = new Set();
+    checks.forEach(cb=>{ if(cb.checked) checkedIds.add(parseInt(cb.dataset.feedId)); });
+    allFeeds.forEach(f=>{ f.is_nat = checkedIds.has(f.id); });
+    document.getElementById('feedStats').textContent = natCount+' NAT / '+allFeeds.length+' flux';
+  };
+
+  window.saveNatFeeds = function(){
+    const checks = document.querySelectorAll('#feedsScroll input[type=checkbox]:checked');
+    const natIds = [];
+    checks.forEach(cb=>natIds.push(parseInt(cb.dataset.feedId)));
+    const btn = document.getElementById('saveFeedsBtn');
+    btn.textContent = 'SAUVEGARDE...';
+    btn.disabled = true;
+    fetch(API+'/feeds/bulk',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({country: currentCountry, nat_feed_ids: natIds})
+    }).then(r=>r.json()).then(res=>{
+      if(res.status==='ok'){
+        btn.textContent = res.updated+' FLUX MIS A JOUR';
+        setTimeout(()=>{ btn.textContent='SAUVEGARDER'; btn.disabled=false; },2000);
+      } else {
+        btn.textContent = 'ERREUR';
+        if(res.error) alert(res.error);
+        setTimeout(()=>{ btn.textContent='SAUVEGARDER'; btn.disabled=false; },2000);
+      }
+    }).catch(()=>{
+      btn.textContent = 'ERREUR RESEAU';
+      setTimeout(()=>{ btn.textContent='SAUVEGARDER'; btn.disabled=false; },2000);
+    });
+  };
+
+  // Recharger les feeds quand on change de pays
+  const origSwitchCountry = window.switchCountry;
+  window.switchCountry = function(code, btn){
+    origSwitchCountry(code, btn);
+    loadFeeds();
+  };
+
+  loadPersonalities();
+  loadFeeds();
+})();
+</script>
+{% endblock %}

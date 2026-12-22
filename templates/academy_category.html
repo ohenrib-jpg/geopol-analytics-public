@@ -1,0 +1,55 @@
+{% extends "base_emma.html" %}
+
+{% set cat_label = category.label.fr if category.label is mapping else category.label %}
+
+{% block title %}GEOPOL Academy — {{ cat_label }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/academy.css') }}?v=1">
+{% endblock %}
+
+{% block body %}
+<div class="acad-cat-page" id="acad-category">
+
+  <div class="acad-cat-header">
+    <a href="{{ url_for('academy.lobby') }}" class="acad-back"><i class="fas fa-chevron-left"></i> LOBBY</a>
+    <h2 style="color: {{ category.color }}">
+      <i class="fas {{ category.icon }}"></i>{{ cat_label | upper }}
+    </h2>
+  </div>
+
+  <div class="acad-columns">
+    {% set levels = [('debutant', 'DEBUTANT', 'College'), ('intermediaire', 'INTERMEDIAIRE', 'Lycee'), ('avance', 'AVANCE', 'Superieur')] %}
+    {% for level_id, level_name, level_sub in levels %}
+    <div class="acad-level-col">
+      <div class="acad-level-header {{ level_id }}">
+        {{ level_name }}
+        <span class="acad-level-sub">{{ level_sub }}</span>
+      </div>
+      <div class="acad-level-list">
+        {% for c in category.courses if c.level == level_id %}
+        {% set c_title = c.title.fr if c.title is mapping else c.title %}
+        <a href="{{ url_for('academy.course', category_id=category.id, course_id=c.id) }}"
+           class="acad-course-card" data-course-id="{{ c.id }}">
+          <div class="acad-cc-id">
+            {{ c.id | upper }}
+            <span class="acad-cc-stars">
+              {% for s in range(c.difficulty_stars) %}&#9733;{% endfor %}{% for s in range(3 - c.difficulty_stars) %}&#9734;{% endfor %}
+            </span>
+          </div>
+          <div class="acad-cc-title">{{ c_title }}</div>
+          <div class="acad-cc-meta">{{ c.duration_min }} min</div>
+          <div class="acad-cc-briefing">BRIEFING &gt;</div>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/academy.js') }}?v=1"></script>
+{% endblock %}

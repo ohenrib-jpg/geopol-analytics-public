@@ -1,0 +1,80 @@
+/* Tailwind CSS source file for GEOPOL Analytics */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Import custom stylesheets */
+@import './geopol-unified.css';
+@import './base-styles.css';
+
+/* Custom base styles */
+@layer base {
+  html {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body {
+    background-color: #0f172a; /* slate-900 */
+    color: #f1f5f9; /* slate-100 */
+  }
+}
+
+/* Custom utilities */
+@layer utilities {
+  .mission-header {
+    height: 8rem;
+    border-bottom-width: 4px;
+    border-color: #f59e0b; /* geopol-primary */
+    position: relative;
+    overflow: hidden;
+    background-image: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.8) 100%);
+  }
+
+  /* Effets radar supprimés - header simplifié */
+
+  .data-card {
+    background-color: #fff; /* white */
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    padding: 1.5rem;
+    border: 1px solid #e2e8f0; /* slate-200 */
+  }
+
+  .dark .data-card {
+    background-color: #1e293b; /* slate-800 */
+    border-color: #374151; /* slate-700 */
+  }
+
+  /* Example of using @apply for button styles - REFACTORED to plain CSS */
+  .geopol-btn-primary {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    background-color: #f59e0b; /* bg-geopol-primary */
+    color: #fff; /* text-white */
+    border-radius: 0.5rem; /* rounded-lg */
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+  }
+  .geopol-btn-primary:hover {
+    background-color: #d97706; /* hover:bg-geopol-primary-dark */
+  }
+
+  .geopol-btn-secondary {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    background-color: #1e293b; /* bg-geopol-slate */
+    color: #fff; /* text-white */
+    border-radius: 0.5rem; /* rounded-lg */
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+  }
+  .geopol-btn-secondary:hover {
+    background-color: #0f172a; /* hover:bg-geopol-dark */
+  }
+}

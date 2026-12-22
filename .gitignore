@@ -1,0 +1,309 @@
+# ==========================================================
+# GEOPOL ANALYTICS - .gitignore
+# Strategie : ignorer le bruit racine + donnees + secrets
+# Tracker : Flask/, static/, templates/, DS_Agent/
+# ==========================================================
+
+# ==================== RACINE : IGNORER LE BAZAR ====================
+# Deploy scripts
+/deploy_*.ps1
+
+# Diagnostic / check / debug scripts
+/diag_*.py
+/check_*.py
+/debug_*.py
+
+# Migration / fix / apply scripts ponctuels
+/add_*.py
+/apply_*.py
+/audit_*.py
+/backfill_*.py
+/backup_*.py
+/calibrate_*.py
+/clean_*.py
+/cleanup_*.py
+/convert_*.py
+/create_*.py
+/detect_*.py
+/fix_*.py
+/init_*.py
+/migrate_*.py
+/reset_*.py
+/update_*.py
+/verify_*.py
+/test_*.py
+/set_*.py
+/seed_*.py
+/run_*.py
+/patch_*.py
+/purge_*.py
+/toggle_*.py
+/reindex_*.py
+/profile_*.py
+
+# Scripts utilitaires / ponctuels (tous prefixes courants)
+/trigger_*.py
+/trig_*.py
+/validate_*.py
+/flush_*.py
+/force_*.py
+/start_*.py
+/standalone_*.py
+/insert_*.py
+/inspect_*.py
+/import_*.py
+/generate_*.py
+/explore_*.py
+/extract_*.py
+/dump_*.py
+/download_*.py
+/document_*.py
+/disable_*.py
+/diagnose_*.py
+/diagnostic_*.py
+/find_*.py
+/get_*.py
+/list_*.py
+/print_*.py
+/scan_*.py
+/scrape_*.py
+/replace_*.py
+/rebuild_*.py
+/remove_*.py
+/restore_*.py
+/resize_*.py
+/optimize_*.py
+/integrate_*.py
+/analyze_*.py
+/prime_*.py
+/prewarm_*.py
+/quick_*.py
+/hhi_*.py
+
+# Fichiers utilitaires racine non-applicatifs
+/app.py
+/app_factory_test.py
+/bge_embed_service.py
+/celery_queue_exporter.py
+/parse_13f_to_json.py
+/TheMacFlySolution.py
+/IA.py
+/__init__.py
+/run.py
+/wal_checkpoint.py
+/wind_test.py
+/social_tasks.py
+/scheduled_tasks.py
+/rag_indexer.py
+/rag_catchup.py
+/pss_check.py
+/primer_bonds.py
+/geopolitique_global.py
+/eurostat_connector.py
+/investo_z.py
+/migration_sentiment_scores.py
+/final_test_gdelt.py
+
+# Config racine (non-applicatif)
+/*.json
+/*.conf
+/*.yml
+/*.sh
+/*.bat
+/*.service
+/*.timer
+/*.sql
+/*.diff
+/*.html
+/*.cjs
+/package.json
+/vite.config.js
+/tailwind*.config.*
+/postcss.config.*
+/nul
+
+# PS1 restants (diag/fix/trigger/launch non couverts par deploy_*)
+/fix_*.ps1
+/launch_*.ps1
+/trigger_*.ps1
+/diag_*.ps1
+/force_*.ps1
+
+# Fichiers restants racine
+/restore.py
+/llama-assistant.service.new
+/.coverage
+/instance/
+/exports/
+/build/
+/cache/
+
+# Notes, docs, journaux a la racine
+/*.txt
+/*.md
+!README.md
+!REGLES_DU_PROJET.md
+!ETAT_AVANCEMENT.md
+!NOTICE.md
+!TODOLIST_GDELT_MIGRATIONS.md
+!requirements.txt
+!requirements-ci.txt
+
+# PDFs, images a la racine
+/*.pdf
+/*.png
+/*.jpg
+/*.xml
+
+# Dossiers non-applicatifs a la racine
+/13F/
+/Academic/
+/BOT/
+/FINANCES/
+/Flags/
+/MASLOW/
+/Mermaid/
+/Oulala/
+/REFONTE/
+/SOURCES/
+/WEb/
+/backups/
+/design_handoff_politico_meter/
+/frontend/
+/index/
+/integration_test_cache/
+/investo-meter/
+/investoV2/
+/llama.cpp/
+/load_test_cache/
+/memory/
+/models/
+/monitoring/
+/newarchi/
+/pdf_harvest/
+/safe/
+/scripts/
+/sqlite/
+/test_cache/
+/tests/
+/visualizations/
+
+# Fichiers orphelins numeriques
+/0*
+/1*
+/2*
+
+# ==================== FICHIERS SENSIBLES ====================
+.env
+.env.*
+!.env.example
+!.env.security.example
+credentials.json
+secrets.json
+*.key
+*.pem
+*.p12
+api_keys.txt
+CLES.txt
+
+# ==================== PYTHON ====================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+*.egg
+.venv/
+venv/
+.eggs/
+
+# ==================== DONNEES / CACHE ====================
+*.db
+*.sqlite
+*.sqlite3
+*.db.backup
+*.csv
+*.tsv
+*.xlsx
+# Exception : fichiers publics servant de doublures aux tests (positions d'un fonds, addendum 95)
+!Flask/modules/*/tests/fixtures/*.xlsx
+!Flask/modules/*/tests/fixtures/*_holdings_*.csv
+!Flask/modules/*/tests/fixtures/owid_*.csv
+# Exception : registre des chocs du test prospectif des grandes guerres (son historique git date les inscriptions)
+!Flask/modules/archive/registers/*.csv
+# Exception : relevés de référence versionnés avec la table qu'ils produisent (gentilés de Wikidata, addendum 113)
+!tools/wikidata_*.csv
+!tools/cldr_*.csv
+*.zip
+*.tar.gz
+*.gguf
+*.bin
+*.pt
+*.pkl
+*.pickle
+*.model
+
+# ==================== FLASK : EXCLURE LE BRUIT ====================
+# Backups et archives
+*.old
+*.backup
+*.bak
+Flask/instance/
+Flask/web_cache/
+Flask/demographic_cache/
+Flask/_archive_*/
+Flask/fluxStrategiques/_archive_*/
+
+# Journaux de seance / rapports dans Flask
+Flask/**/JOURNAL_*.md
+Flask/**/PHASE*_COMPLETED.md
+Flask/**/*RAPPORT*.md
+Flask/**/*SUIVI*.md
+Flask/**/*ROADMAP*.md
+Flask/**/*_STATUS.md
+
+# Flask static (double avec /static racine)
+Flask/static/
+
+# Migrations SQLite locales
+Flask/migrations/
+migrations/
+
+# ==================== STATIC : EXCLURE ====================
+static/dist/
+static/data/
+
+# ==================== DS_AGENT : EXCLURE ====================
+DS_Agent/snapshots/
+DS_Agent/DS_Agent/
+DS_Agent/test_agent_output.txt
+DS_Agent/feeder_status.json
+
+# ==================== IDE / OS ====================
+.vscode/
+.idea/
+.vs/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
+*.lnk
+
+# ==================== LOGS ====================
+*.log
+*.log.*
+logs/
+log/
+
+# ==================== NODE ====================
+node_modules/
+package-lock.json
+yarn.lock
+postcss.config.js
+
+# ==================== EXCEPTIONS ====================
+!.gitkeep
+!.github/

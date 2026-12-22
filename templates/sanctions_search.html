@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recherche Sanctions - GEOPOL Analytics</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #0f172a; color: #e2e8f0; font-family: 'Inter', system-ui, sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(12px); border: 1px solid rgba(71, 85, 105, 0.4); }
+        .source-chip { cursor: pointer; transition: all 0.15s; user-select: none; }
+        .source-chip.active { ring: 2px; transform: scale(1.05); }
+        .source-chip:hover { filter: brightness(1.15); }
+        .result-row { transition: background 0.1s; }
+        .result-row:hover { background: rgba(71, 85, 105, 0.3); }
+        input, select { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(71, 85, 105, 0.6); color: #e2e8f0; }
+        input:focus, select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3); }
+        .spinner { border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid #3b82f6; border-radius: 50%; width: 24px; height: 24px; animation: spin 0.8s linear infinite; display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header -->
+    <header class="glass sticky top-0 z-50 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <a href="/security-governance/" class="text-gray-400 hover:text-white transition">
+                    <i class="fas fa-arrow-left text-lg"></i>
+                </a>
+                <div>
+                    <h1 class="text-xl font-bold text-white">Recherche Sanctions Internationales</h1>
+                    <p class="text-xs text-gray-400">OFAC (USA) / Union Europeenne / France (DG Tresor) / ONU</p>
+                </div>
+            </div>
+            <div id="stats-bar" class="text-xs text-gray-500 hidden md:block"></div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-6">
+        <!-- Search bar -->
+        <div class="glass rounded-xl p-5 mb-5">
+            <div class="flex flex-col md:flex-row gap-3">
+                <div class="flex-1 relative">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                    <input id="search-input" type="text" placeholder="Nom, pays, programme..."
+                        class="w-full pl-11 pr-4 py-3 rounded-lg text-base" autocomplete="off">
+                </div>
+                <button id="btn-search" onclick="doSearch()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fas fa-search"></i> Rechercher
+                </button>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center gap-3 mt-4">
+                <span class="text-xs text-gray-500 font-semibold uppercase tracking-wider">Sources:</span>
+                <button data-source="OFAC" onclick="toggleSource(this)" class="source-chip active text-xs font-bold px-3 py-1.5 rounded-full bg-red-900 text-red-300 border border-red-700">
+                    <i class="fas fa-flag-usa mr-1"></i>OFAC
+                </button>
+                <button data-source="UE" onclick="toggleSource(this)" class="source-chip active text-xs font-bold px-3 py-1.5 rounded-full bg-blue-900 text-blue-300 border border-blue-700">
+                    <i class="fas fa-euro-sign mr-1"></i>UE
+                </button>
+                <button data-source="France" onclick="toggleSource(this)" class="source-chip active text-xs font-bold px-3 py-1.5 rounded-full bg-indigo-900 text-indigo-300 border border-indigo-700">
+                    <i class="fas fa-landmark mr-1"></i>France
+                </button>
+                <button data-source="ONU" onclick="toggleSource(this)" class="source-chip active text-xs font-bold px-3 py-1.5 rounded-full bg-orange-900 text-orange-300 border border-orange-700">
+                    <i class="fas fa-globe mr-1"></i>ONU
+                </button>
+
+                <span class="text-gray-700 mx-1">|</span>
+
+                <select id="filter-type" onchange="applyClientFilters()" class="text-xs rounded-lg px-3 py-1.5">
+                    <option value="">Tous types</option>
+                    <option value="individu">Individus</option>
+                    <option value="entite">Entites</option>
+                    <option value="navire">Navires</option>
+                </select>
+
+                <select id="filter-severity" onchange="applyClientFilters()" class="text-xs rounded-lg px-3 py-1.5">
+                    <option value="">Toutes severites</option>
+                    <option value="high">Elevee / Critical / High</option>
+                    <option value="medium">Moyenne / Medium</option>
+                    <option value="low">Faible / Low</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="results-container" class="glass rounded-xl overflow-hidden">
+            <!-- Initial state -->
+            <div id="initial-state" class="p-12 text-center text-gray-500">
+                <i class="fas fa-search text-4xl mb-4 text-gray-700"></i>
+                <p class="text-lg">Saisissez un nom, pays ou programme pour lancer la recherche</p>
+                <p class="text-sm mt-2">ou cliquez sur Rechercher avec un champ vide pour voir toutes les sanctions</p>
+            </div>
+
+            <!-- Loading -->
+            <div id="loading-state" class="p-12 text-center hidden">
+                <div class="spinner mx-auto mb-4"></div>
+                <p class="text-gray-400">Recherche en cours dans <span id="loading-sources">4</span> sources...</p>
+            </div>
+
+            <!-- Results header -->
+            <div id="results-header" class="hidden px-5 py-3 border-b border-gray-700 flex items-center justify-between">
+                <div class="text-sm text-gray-400">
+                    <span id="result-count" class="font-bold text-white">0</span> resultats
+                    <span id="result-sources" class="ml-2 text-xs"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="exportResults()" class="text-xs text-gray-400 hover:text-white transition px-2 py-1 rounded hover:bg-gray-700">
+                        <i class="fas fa-download mr-1"></i>CSV
+                    </button>
+                </div>
+            </div>
+
+            <!-- Results table -->
+            <div id="results-body" class="hidden">
+                <table class="w-full text-sm">
+                    <thead class="text-xs text-gray-500 uppercase border-b border-gray-700">
+                        <tr>
+                            <th class="px-5 py-3 text-left">Nom</th>
+                            <th class="px-3 py-3 text-left">Type</th>
+                            <th class="px-3 py-3 text-left">Pays</th>
+                            <th class="px-3 py-3 text-left hidden lg:table-cell">Programme</th>
+                            <th class="px-3 py-3 text-center">Severite</th>
+                            <th class="px-3 py-3 text-center">Source</th>
+                            <th class="px-3 py-3 text-center">Lien</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-tbody"></tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div id="pagination" class="hidden px-5 py-3 border-t border-gray-700 flex items-center justify-between">
+                <button id="btn-prev" onclick="changePage(-1)" class="text-xs text-gray-400 hover:text-white px-3 py-1 rounded hover:bg-gray-700 disabled:opacity-30" disabled>
+                    <i class="fas fa-chevron-left mr-1"></i>Precedent
+                </button>
+                <span id="page-info" class="text-xs text-gray-500"></span>
+                <button id="btn-next" onclick="changePage(1)" class="text-xs text-gray-400 hover:text-white px-3 py-1 rounded hover:bg-gray-700 disabled:opacity-30" disabled>
+                    Suivant<i class="fas fa-chevron-right ml-1"></i>
+                </button>
+            </div>
+
+            <!-- No results -->
+            <div id="no-results" class="hidden p-12 text-center text-gray-500">
+                <i class="fas fa-exclamation-circle text-3xl mb-3 text-gray-600"></i>
+                <p>Aucun resultat pour cette recherche</p>
+            </div>
+        </div>
+
+        <!-- Official sources footer -->
+        <div class="glass rounded-xl p-5 mt-5">
+            <h3 class="text-sm font-semibold text-gray-400 mb-3 uppercase tracking-wider">Sources officielles</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <a href="https://sanctionssearch.ofac.treas.gov/" target="_blank" rel="noopener"
+                   class="flex items-center gap-3 p-3 rounded-lg bg-red-900/20 border border-red-900/40 hover:border-red-600 transition group">
+                    <i class="fas fa-flag-usa text-red-400 text-lg"></i>
+                    <div>
+                        <div class="text-sm font-semibold text-red-300 group-hover:text-red-200">OFAC SDN Search</div>
+                        <div class="text-xs text-gray-500">US Treasury Department</div>
+                    </div>
+                    <i class="fas fa-external-link-alt text-gray-600 ml-auto"></i>
+                </a>
+                <a href="https://www.sanctionsmap.eu/#/main" target="_blank" rel="noopener"
+                   class="flex items-center gap-3 p-3 rounded-lg bg-blue-900/20 border border-blue-900/40 hover:border-blue-600 transition group">
+                    <i class="fas fa-euro-sign text-blue-400 text-lg"></i>
+                    <div>
+                        <div class="text-sm font-semibold text-blue-300 group-hover:text-blue-200">EU Sanctions Map</div>
+                        <div class="text-xs text-gray-500">Commission Europeenne</div>
+                    </div>
+                    <i class="fas fa-external-link-alt text-gray-600 ml-auto"></i>
+                </a>
+                <a href="https://gels-avoirs.dgtresor.gouv.fr/" target="_blank" rel="noopener"
+                   class="flex items-center gap-3 p-3 rounded-lg bg-indigo-900/20 border border-indigo-900/40 hover:border-indigo-600 transition group">
+                    <i class="fas fa-landmark text-indigo-400 text-lg"></i>
+                    <div>
+                        <div class="text-sm font-semibold text-indigo-300 group-hover:text-indigo-200">Gels d'avoirs</div>
+                        <div class="text-xs text-gray-500">DG Tresor (France)</div>
+                    </div>
+                    <i class="fas fa-external-link-alt text-gray-600 ml-auto"></i>
+                </a>
+                <a href="https://www.un.org/securitycouncil/sanctions/information" target="_blank" rel="noopener"
+                   class="flex items-center gap-3 p-3 rounded-lg bg-orange-900/20 border border-orange-900/40 hover:border-orange-600 transition group">
+                    <i class="fas fa-globe text-orange-400 text-lg"></i>
+                    <div>
+                        <div class="text-sm font-semibold text-orange-300 group-hover:text-orange-200">Conseil de Securite</div>
+                        <div class="text-xs text-gray-500">Nations Unies</div>
+                    </div>
+                    <i class="fas fa-external-link-alt text-gray-600 ml-auto"></i>
+                </a>
+            </div>
+        </div>
+    </main>
+
+<script>
+    // --- State ---
+    let allResults = [];
+    let filteredResults = [];
+    let currentPage = 0;
+    const PAGE_SIZE = 25;
+    const activeSources = new Set(['OFAC', 'UE', 'France', 'ONU']);
+
+    const OFFICIAL_URLS = {
+        'OFAC': name => `https://sanctionssearch.ofac.treas.gov/Details.aspx?id=0`,
+        'UE': name => `https://www.sanctionsmap.eu/#/main`,
+        'France': name => `https://gels-avoirs.dgtresor.gouv.fr/`,
+        'ONU': name => `https://www.un.org/securitycouncil/sanctions/information`
+    };
+    const SEARCH_URLS = {
+        'OFAC': name => `https://sanctionssearch.ofac.treas.gov/?name=${encodeURIComponent(name)}`,
+        'UE': name => `https://www.sanctionsmap.eu/#/main?search=${encodeURIComponent(name)}`,
+        'France': name => `https://gels-avoirs.dgtresor.gouv.fr/`,
+        'ONU': name => `https://scsanctions.un.org/search/?searchText=${encodeURIComponent(name)}`
+    };
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        const d = document.createElement('div');
+        d.textContent = String(str);
+        return d.innerHTML;
+    }
+
+    // --- Source filter ---
+    function toggleSource(btn) {
+        const src = btn.dataset.source;
+        if (activeSources.has(src)) {
+            activeSources.delete(src);
+            btn.classList.remove('active');
+            btn.style.opacity = '0.4';
+        } else {
+            activeSources.add(src);
+            btn.classList.add('active');
+            btn.style.opacity = '1';
+        }
+        applyClientFilters();
+    }
+
+    // --- Search ---
+    async function doSearch() {
+        const query = document.getElementById('search-input').value.trim();
+        showState('loading');
+        document.getElementById('loading-sources').textContent = activeSources.size;
+
+        try {
+            let url;
+            if (query.length >= 2) {
+                url = `/security-governance/api/sanctions/search?q=${encodeURIComponent(query)}&limit=200`;
+            } else {
+                url = `/security-governance/api/sanctions?limit=200`;
+            }
+            const resp = await fetch(url);
+            const data = await resp.json();
+
+            if (data.success) {
+                allResults = data.results || data.data || [];
+                applyClientFilters();
+                const srcList = data.sources_queried || data.sources_status?.map(s => s.source) || [];
+                document.getElementById('stats-bar').textContent = `${allResults.length} resultats depuis ${srcList.join(', ')}`;
+            } else {
+                allResults = [];
+                showState('no-results');
+            }
+        } catch (err) {
+            console.error('Search error:', err);
+            allResults = [];
+            showState('no-results');
+        }
+    }
+
+    function applyClientFilters() {
+        const typeFilter = document.getElementById('filter-type').value;
+        const sevFilter = document.getElementById('filter-severity').value;
+
+        filteredResults = allResults.filter(r => {
+            if (!activeSources.has(r.source)) return false;
+            if (typeFilter && r.type !== typeFilter) return false;
+            if (sevFilter) {
+                const sev = (r.severite || '').toLowerCase();
+                if (sevFilter === 'high' && !['elevee', 'élevée', 'critical', 'high'].some(s => sev.includes(s))) return false;
+                if (sevFilter === 'medium' && !['moyenne', 'medium'].some(s => sev.includes(s))) return false;
+                if (sevFilter === 'low' && !['faible', 'low'].some(s => sev.includes(s))) return false;
+            }
+            return true;
+        });
+
+        currentPage = 0;
+        renderResults();
+    }
+
+    function renderResults() {
+        if (filteredResults.length === 0) {
+            showState('no-results');
+            return;
+        }
+        showState('results');
+
+        document.getElementById('result-count').textContent = filteredResults.length;
+        const totalPages = Math.ceil(filteredResults.length / PAGE_SIZE);
+        const start = currentPage * PAGE_SIZE;
+        const pageData = filteredResults.slice(start, start + PAGE_SIZE);
+
+        const tbody = document.getElementById('results-tbody');
+        tbody.innerHTML = pageData.map(r => {
+            const typeLabel = r.type === 'individu' ? 'Individu' : r.type === 'entite' ? 'Entit\u00e9' : r.type === 'navire' ? 'Navire' : r.type || '?';
+            const typeClass = r.type === 'individu' ? 'text-blue-400' : r.type === 'entite' ? 'text-purple-400' : 'text-cyan-400';
+            const srcClass = r.source === 'OFAC' ? 'bg-red-900/50 text-red-300' :
+                r.source === 'UE' ? 'bg-blue-900/50 text-blue-300' :
+                r.source === 'France' ? 'bg-indigo-900/50 text-indigo-300' :
+                'bg-orange-900/50 text-orange-300';
+            const sevClass = ['elevee','élevée','critical','high'].some(s => (r.severite||'').toLowerCase().includes(s)) ? 'text-red-400' :
+                ['moyenne','medium'].some(s => (r.severite||'').toLowerCase().includes(s)) ? 'text-yellow-400' : 'text-green-400';
+            const searchUrl = SEARCH_URLS[r.source] ? SEARCH_URLS[r.source](r.nom || '') : '#';
+
+            return `<tr class="result-row border-b border-gray-800 fade-in">
+                <td class="px-5 py-3 font-medium text-white max-w-xs truncate" title="${escapeHtml(r.nom)}">${escapeHtml(r.nom || 'N/A')}</td>
+                <td class="px-3 py-3 ${typeClass} text-xs font-semibold">${escapeHtml(typeLabel)}</td>
+                <td class="px-3 py-3 text-gray-300">${escapeHtml(r.pays_cible || '-')}</td>
+                <td class="px-3 py-3 text-gray-500 text-xs hidden lg:table-cell max-w-xs truncate" title="${escapeHtml(r.sanction_type)}">${escapeHtml(r.sanction_type || '-')}</td>
+                <td class="px-3 py-3 text-center"><span class="${sevClass} text-xs font-semibold">${escapeHtml(r.severite || '-')}</span></td>
+                <td class="px-3 py-3 text-center"><span class="text-xs font-bold px-2 py-1 rounded ${srcClass}">${escapeHtml(r.source)}</span></td>
+                <td class="px-3 py-3 text-center">
+                    <a href="${searchUrl}" target="_blank" rel="noopener" class="text-gray-500 hover:text-blue-400 transition" title="Verifier sur la source officielle">
+                        <i class="fas fa-external-link-alt"></i>
+                    </a>
+                </td>
+            </tr>`;
+        }).join('');
+
+        // Pagination
+        document.getElementById('page-info').textContent = `Page ${currentPage + 1} / ${totalPages}`;
+        document.getElementById('btn-prev').disabled = currentPage === 0;
+        document.getElementById('btn-next').disabled = currentPage >= totalPages - 1;
+    }
+
+    function changePage(delta) {
+        currentPage += delta;
+        renderResults();
+        document.getElementById('results-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function showState(state) {
+        ['initial-state', 'loading-state', 'results-header', 'results-body', 'pagination', 'no-results'].forEach(id => {
+            document.getElementById(id).classList.add('hidden');
+        });
+        if (state === 'loading') document.getElementById('loading-state').classList.remove('hidden');
+        if (state === 'no-results') document.getElementById('no-results').classList.remove('hidden');
+        if (state === 'results') {
+            document.getElementById('results-header').classList.remove('hidden');
+            document.getElementById('results-body').classList.remove('hidden');
+            document.getElementById('pagination').classList.remove('hidden');
+        }
+    }
+
+    function exportResults() {
+        if (!filteredResults.length) return;
+        const headers = ['Nom', 'Type', 'Pays', 'Programme', 'Severite', 'Source', 'Date'];
+        const rows = filteredResults.map(r => [
+            r.nom, r.type, r.pays_cible, r.sanction_type, r.severite, r.source, r.date_entree_vigueur
+        ].map(v => `"${(v||'').replace(/"/g, '""')}"`).join(','));
+        const csv = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `sanctions_${new Date().toISOString().slice(0,10)}.csv`;
+        a.click();
+    }
+
+    // --- Init ---
+    document.getElementById('search-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') doSearch();
+    });
+</script>
+</body>
+</html>

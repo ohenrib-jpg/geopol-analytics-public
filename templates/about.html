@@ -1,0 +1,349 @@
+{% extends 'base_emma.html' %}
+{% block title %}About — GEOPOL Analytics{% endblock %}
+
+{% block head %}
+<style>
+/* ── About page ──────────────────────────────────────────────── */
+body:has(#about-page) #emma-header nav { display: none !important; }
+
+#about-page {
+  position: relative;
+}
+#about-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('/static/fractal2.jpg') center/cover no-repeat;
+  opacity: 0.12;
+  z-index: 0;
+  pointer-events: none;
+}
+#about-page > * { position: relative; z-index: 1; }
+
+.about-container {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+/* ── Header ──────────────────────────────────────────────────── */
+.about-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.about-header h1 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+  color: #e8f4f0;
+  margin: 0 0 8px;
+}
+.about-header .about-subtitle {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: rgba(100,240,200,0.50);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+/* ── Section card ────────────────────────────────────────────── */
+.about-section {
+  margin-bottom: 40px;
+}
+.about-section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(100,240,200,0.45);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+.about-card {
+  background: rgba(10,20,32,0.55);
+  border: 1px solid rgba(100,240,200,0.08);
+  border-radius: 8px;
+  padding: 24px 28px;
+}
+.about-card p {
+  font-size: 13px;
+  color: rgba(208,224,220,0.75);
+  line-height: 1.75;
+  margin: 0 0 14px;
+}
+.about-card p:last-child { margin-bottom: 0; }
+.about-card strong { color: #e8f4f0; }
+.about-card em { color: rgba(100,240,200,0.65); font-style: italic; }
+
+/* ── Profile row ─────────────────────────────────────────────── */
+.about-profile {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 28px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(100,240,200,0.06);
+}
+.about-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(100,240,200,0.06);
+  border: 2px solid rgba(100,240,200,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.about-avatar i {
+  font-size: 32px;
+  color: rgba(100,240,200,0.40);
+}
+.about-profile-info h2 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: #e8f4f0;
+  margin: 0 0 4px;
+}
+.about-profile-info .about-role {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #64f0c8;
+  letter-spacing: 0.04em;
+}
+
+/* ── Links ───────────────────────────────────────────────────── */
+.about-links {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.about-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(100,240,200,0.04);
+  border: 1px solid rgba(100,240,200,0.12);
+  border-radius: 6px;
+  color: rgba(208,224,220,0.70);
+  font-size: 12px;
+  text-decoration: none;
+  transition: border-color 0.2s, color 0.2s;
+}
+.about-link:hover {
+  border-color: rgba(100,240,200,0.30);
+  color: #64f0c8;
+}
+.about-link i { font-size: 14px; }
+
+/* ── Tech stack ──────────────────────────────────────────────── */
+.about-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+.about-tag {
+  padding: 4px 10px;
+  background: rgba(100,240,200,0.04);
+  border: 1px solid rgba(100,240,200,0.08);
+  border-radius: 4px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: rgba(208,224,220,0.55);
+}
+
+/* ── Quote ───────────────────────────────────────────────────── */
+.about-quote {
+  margin: 32px 0;
+  padding: 20px 24px;
+  border-left: 3px solid rgba(100,240,200,0.20);
+  background: rgba(100,240,200,0.02);
+  border-radius: 0 8px 8px 0;
+}
+.about-quote p {
+  font-style: italic;
+  color: rgba(208,224,220,0.55);
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+}
+
+/* ── Footer nav ──────────────────────────────────────────────── */
+.about-footer-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(100,240,200,0.06);
+}
+.about-footer-nav a {
+  color: rgba(208,224,220,0.40);
+  font-size: 12px;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.about-footer-nav a:hover { color: #64f0c8; }
+
+@media (max-width: 600px) {
+  .about-profile { flex-direction: column; text-align: center; }
+  .about-links { justify-content: center; }
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div id="about-page">
+  <div class="about-container">
+
+    <div class="about-header">
+      <h1>About</h1>
+      <div class="about-subtitle">The person behind the machine</div>
+    </div>
+
+
+    <!-- ═══ PROFILE ═══ -->
+    <div class="about-section">
+      <div class="about-section-label">Author &amp; Developer</div>
+      <div class="about-card">
+
+        <div class="about-profile">
+          <div class="about-avatar">
+            <i class="fas fa-user-astronaut"></i>
+          </div>
+          <div class="about-profile-info">
+            <h2>Olivier Henri Bellanza</h2>
+            <div class="about-role">Teacher &amp; Independent Researcher &mdash; Lourdes, France</div>
+          </div>
+        </div>
+
+        <p>
+          Teacher, historian, technician, developer &mdash; analyst by obsession.
+          I built GEOPOL Analytics because I needed a tool that didn&rsquo;t exist &mdash;
+          one that could ingest thousands of sources, detect patterns across domains,
+          and present a <em>coherent picture</em> of what&rsquo;s happening in the world.
+        </p>
+
+        <p>
+          My path has been deliberately cross-disciplinary: a degree in History
+          (palaeography &amp; archival science), a Master&rsquo;s in Educational Sciences
+          (scientific &amp; technical specialisation), and a certification in industrial
+          maintenance. I spent years in energy systems inspection &mdash; domestic gas
+          compliance, industrial electrical controls &mdash; before returning to what
+          I love most: teaching and learning. Above all, I am driven by curiosity
+          and the desire to transmit knowledge.
+        </p>
+
+        <p>
+          History and archival science gave me the analytical frameworks: how power
+          structures evolve, how narratives shape perception, how primary sources
+          must be read with method and suspicion.
+          Education taught me to structure complexity and make it accessible.
+          Industrial experience gave me systems thinking, operational rigour,
+          and a healthy respect for what happens when theory meets reality.
+          What was missing was a way to apply all of this at scale, in real time,
+          across languages and platforms. So I started building.
+        </p>
+
+        <p>
+          This project is a one-person operation &mdash; from the NLP pipelines to the
+          game-theoretic models, from the server administration to the frontend design.
+          Every line of code, every analytical choice, every design decision reflects
+          a single perspective trying to make sense of complexity.
+        </p>
+
+        <div class="about-links">
+          <a href="https://fr.linkedin.com/in/olivier-bellanza-a46815182" target="_blank" rel="noopener" class="about-link">
+            <i class="fab fa-linkedin"></i> LinkedIn
+          </a>
+          <a href="/methodology" class="about-link">
+            <i class="fas fa-flask"></i> Methodology
+          </a>
+          <a href="/" class="about-link">
+            <i class="fas fa-home"></i> Homepage
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ═══ VISION ═══ -->
+    <div class="about-section">
+      <div class="about-section-label">Vision</div>
+      <div class="about-card">
+
+        <p>
+          Traditional intelligence analysis requires teams of specialists, expensive
+          data subscriptions, and institutional backing. GEOPOL Analytics is an experiment:
+          can a single developer, using open-source tools and free-tier APIs,
+          build something that <em>approaches</em> the depth of institutional analysis?
+        </p>
+
+        <p>
+          The answer, after months of development, is nuanced. The system can ingest
+          and correlate data at a scale no human could match manually. But it is also
+          limited by one person&rsquo;s time, one server&rsquo;s resources, and the inherent
+          biases of the sources it consumes. <strong>Transparency about these limitations
+          is not a weakness &mdash; it&rsquo;s the methodology itself.</strong>
+        </p>
+
+        <p>
+          Every analytical choice is documented in the
+          <a href="/methodology" style="color:#64f0c8;">Methodology</a> section.
+          Every data source is identified. Every algorithm is explained.
+          If you disagree with a conclusion, you can trace it back to the evidence
+          and the reasoning that produced it. That is the standard this project holds itself to.
+        </p>
+
+      </div>
+    </div>
+
+
+    <!-- ═══ TECH STACK ═══ -->
+    <div class="about-section">
+      <div class="about-section-label">Technical Foundation</div>
+      <div class="about-card">
+        <p>
+          Built with open-source technologies and a commitment to sovereignty over data
+          and infrastructure. No cloud lock-in. No third-party analytics. No tracking.
+        </p>
+        <div class="about-stack">
+          <span class="about-tag">Python / Flask</span>
+          <span class="about-tag">PostgreSQL</span>
+          <span class="about-tag">Redis</span>
+          <span class="about-tag">Celery</span>
+          <span class="about-tag">XLM-RoBERTa</span>
+          <span class="about-tag">SpaCy</span>
+          <span class="about-tag">BGE-M3 / FAISS</span>
+          <span class="about-tag">PyTorch</span>
+          <span class="about-tag">Leaflet / Globe.gl</span>
+          <span class="about-tag">D3.js / Chart.js</span>
+          <span class="about-tag">Gunicorn / Nginx</span>
+          <span class="about-tag">Debian VPS</span>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- ═══ QUOTE ═══ -->
+    <div class="about-quote">
+      <p>
+        &ldquo;The purpose of this system is not to predict the future.
+        It is to understand the present well enough that the future becomes less surprising.&rdquo;
+      </p>
+    </div>
+
+
+    <!-- ═══ FOOTER NAV ═══ -->
+    <div class="about-footer-nav">
+      <a href="/"><i class="fas fa-arrow-left"></i> &nbsp;Homepage</a>
+      <a href="/methodology">Methodology &nbsp;<i class="fas fa-arrow-right"></i></a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

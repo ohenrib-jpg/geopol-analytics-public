@@ -1,0 +1,555 @@
+/**
+ * Feuille de styles spécifiques aux graphiques du module SDR
+ * Thème Chart.js personnalisé pour la charte "Mission Control"
+ *
+ * @version 1.0.0
+ */
+
+/* ==========================================================================
+   CONFIGURATION GLOBALE CHART.JS
+   ========================================================================== */
+
+/* Configuration des polices et couleurs de base */
+:root {
+  /* Palette de couleurs pour les graphiques */
+  --chart-color-primary: #3d5afe;
+  --chart-color-primary-light: #6a7dff;
+  --chart-color-primary-dark: #2a46e0;
+
+  --chart-color-secondary: #1e2749;
+  --chart-color-secondary-light: #2a3464;
+  --chart-color-secondary-dark: #0a0e27;
+
+  --chart-color-success: #00ff00;
+  --chart-color-warning: #ffd700;
+  --chart-color-danger: #ff0000;
+  --chart-color-info: #06b6d4;
+
+  /* Couleurs de catégories pour graphiques */
+  --chart-category-1: #3d5afe;  /* Bleu SDR */
+  --chart-category-2: #ff6b00;  /* Orange militaire */
+  --chart-category-3: #4caf50;  /* Vert diffusion */
+  --chart-category-4: #f44336;  /* Rouge urgence */
+  --chart-category-5: #9c27b0;  /* Violet utilitaire */
+  --chart-category-6: #2196f3;  /* Bleu amateur */
+  --chart-category-7: #ffc107;  /* Jaune */
+  --chart-category-8: #795548;  /* Marron */
+
+  /* Arrière-plans des graphiques */
+  --chart-bg-primary: rgba(30, 41, 59, 0.7);
+  --chart-bg-secondary: rgba(15, 23, 42, 0.9);
+  --chart-bg-grid: rgba(255, 255, 255, 0.1);
+
+  /* Bordures et lignes */
+  --chart-border: #3d5afe;
+  --chart-grid: rgba(255, 255, 255, 0.1);
+  --chart-tick: rgba(255, 255, 255, 0.3);
+
+  /* Textes */
+  --chart-text-primary: #e0e0e0;
+  --chart-text-secondary: #b0b0b0;
+  --chart-text-tertiary: #888;
+}
+
+/* ==========================================================================
+   SURCHARGE DES DÉFAULTS CHART.JS
+   ========================================================================== */
+
+/* Appliquer ces styles après le chargement de Chart.js */
+.chartjs-render-monitor {
+  /* Assurer que les graphiques utilisent les variables CSS */
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   CLASSES UTILITAIRES POUR GRAPHIQUES
+   ========================================================================== */
+
+/* Conteneurs de graphiques */
+.sdr-chart-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 300px;
+}
+
+.sdr-chart-container {
+  background: var(--chart-bg-secondary);
+  border: 1px solid var(--chart-border);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.sdr-chart-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--chart-color-primary) 0%, var(--chart-color-info) 100%);
+}
+
+/* En-têtes de graphiques */
+.sdr-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--chart-grid);
+}
+
+.sdr-chart-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--chart-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sdr-chart-title i {
+  color: var(--chart-color-primary);
+}
+
+.sdr-chart-subtitle {
+  font-size: 0.875rem;
+  color: var(--chart-text-secondary);
+  margin-top: 0.25rem;
+}
+
+.sdr-chart-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.sdr-chart-action-btn {
+  background: transparent;
+  border: 1px solid var(--chart-grid);
+  border-radius: 0.375rem;
+  color: var(--chart-text-secondary);
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.sdr-chart-action-btn:hover {
+  background: var(--chart-color-primary);
+  color: white;
+  border-color: var(--chart-color-primary);
+}
+
+/* Légendes */
+.sdr-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--chart-grid);
+}
+
+.sdr-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.sdr-legend-color {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 0.25rem;
+}
+
+.sdr-legend-label {
+  color: var(--chart-text-secondary);
+}
+
+/* Statistiques de graphiques */
+.sdr-chart-stats {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--chart-bg-primary);
+  border-radius: 0.5rem;
+  border: 1px solid var(--chart-grid);
+}
+
+.sdr-stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+.sdr-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--chart-color-primary);
+  line-height: 1;
+}
+
+.sdr-stat-label {
+  font-size: 0.75rem;
+  color: var(--chart-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 0.25rem;
+}
+
+/* ==========================================================================
+   STYLES SPÉCIFIQUES PAR TYPE DE GRAPHIQUE
+   ========================================================================== */
+
+/* Graphiques de ligne (timeline) */
+.sdr-timeline-chart .chartjs-grid-line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  stroke-dasharray: 5, 5;
+}
+
+.sdr-timeline-chart .chartjs-point {
+  stroke: white;
+  stroke-width: 2;
+}
+
+.sdr-timeline-chart .chartjs-line {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* Graphiques en camembert (distribution) */
+.sdr-pie-chart .chartjs-arc {
+  stroke: var(--chart-bg-secondary);
+  stroke-width: 2;
+}
+
+.sdr-pie-chart .chartjs-datalabel {
+  fill: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+/* Graphiques en barres */
+.sdr-bar-chart .chartjs-bar {
+  border-radius: 0.25rem 0.25rem 0 0;
+  transition: all 300ms ease;
+}
+
+.sdr-bar-chart .chartjs-bar:hover {
+  opacity: 0.8;
+  transform: scale(1.02);
+}
+
+/* Heatmaps (cartes de chaleur) */
+.sdr-heatmap-chart .chartjs-cell {
+  stroke: var(--chart-bg-secondary);
+  stroke-width: 1;
+}
+
+.sdr-heatmap-chart .chartjs-cell:hover {
+  stroke: white;
+  stroke-width: 2;
+}
+
+/* Radar charts */
+.sdr-radar-chart .chartjs-grid-line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.sdr-radar-chart .chartjs-point {
+  fill: var(--chart-color-primary);
+  stroke: white;
+  stroke-width: 2;
+}
+
+.sdr-radar-chart .chartjs-line {
+  stroke: var(--chart-color-primary);
+  stroke-width: 3;
+  fill: rgba(61, 90, 254, 0.1);
+}
+
+/* ==========================================================================
+   ANIMATIONS ET TRANSITIONS
+   ========================================================================== */
+
+/* Animation d'entrée pour les graphiques */
+@keyframes sdr-chart-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sdr-chart-container {
+  animation: sdr-chart-fade-in 500ms ease-out;
+}
+
+/* Animation des barres */
+@keyframes sdr-bar-grow {
+  from {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.sdr-bar-chart .chartjs-bar {
+  animation: sdr-bar-grow 800ms ease-out;
+}
+
+/* Animation des camemberts */
+@keyframes sdr-pie-rotate {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.sdr-pie-chart canvas {
+  animation: sdr-pie-rotate 1000ms ease-out;
+}
+
+/* ==========================================================================
+   ÉTATS SPÉCIAUX
+   ========================================================================== */
+
+/* Graphique en cours de chargement */
+.sdr-chart-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  background: var(--chart-bg-primary);
+  border-radius: 0.75rem;
+  border: 1px dashed var(--chart-grid);
+}
+
+.sdr-chart-loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--chart-grid);
+  border-top-color: var(--chart-color-primary);
+  border-radius: 50%;
+  animation: sdr-chart-spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes sdr-chart-spin {
+  to { transform: rotate(360deg); }
+}
+
+.sdr-chart-loading-text {
+  color: var(--chart-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* Graphique vide (pas de données) */
+.sdr-chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  background: var(--chart-bg-primary);
+  border-radius: 0.75rem;
+  border: 1px dashed var(--chart-grid);
+}
+
+.sdr-chart-empty-icon {
+  font-size: 3rem;
+  color: var(--chart-grid);
+  margin-bottom: 1rem;
+}
+
+.sdr-chart-empty-text {
+  color: var(--chart-text-secondary);
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.sdr-chart-empty-subtext {
+  color: var(--chart-text-tertiary);
+  font-size: 0.875rem;
+}
+
+/* Graphique avec erreur */
+.sdr-chart-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  background: rgba(255, 0, 0, 0.05);
+  border-radius: 0.75rem;
+  border: 1px solid var(--chart-color-danger);
+}
+
+.sdr-chart-error-icon {
+  font-size: 3rem;
+  color: var(--chart-color-danger);
+  margin-bottom: 1rem;
+}
+
+.sdr-chart-error-text {
+  color: var(--chart-text-primary);
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.sdr-chart-error-subtext {
+  color: var(--chart-text-secondary);
+  font-size: 0.875rem;
+}
+
+/* ==========================================================================
+   RESPONSIVE DESIGN POUR GRAPHIQUES
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .sdr-chart-stats {
+    flex-wrap: wrap;
+  }
+
+  .sdr-stat-item {
+    min-width: calc(50% - 0.75rem);
+  }
+}
+
+@media (max-width: 768px) {
+  .sdr-chart-container {
+    padding: 1rem;
+  }
+
+  .sdr-chart-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .sdr-chart-actions {
+    align-self: flex-end;
+  }
+
+  .sdr-chart-stats {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .sdr-stat-item {
+    width: 100%;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .sdr-chart-wrapper {
+    min-height: 250px;
+  }
+
+  .sdr-chart-legend {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .sdr-chart-action-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
+
+/* ==========================================================================
+   THÈMES ALTERNATIFS
+   ========================================================================== */
+
+/* Thème clair (pour l'impression ou mode jour) */
+@media (prefers-color-scheme: light) {
+  .sdr-chart-container {
+    background: white;
+    border-color: #e0e0e0;
+  }
+
+  :root {
+    --chart-text-primary: #333;
+    --chart-text-secondary: #666;
+    --chart-text-tertiary: #999;
+    --chart-grid: rgba(0, 0, 0, 0.1);
+  }
+}
+
+/* Thème d'impression */
+@media print {
+  .sdr-chart-container {
+    background: white !important;
+    border: 1px solid #000 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .sdr-chart-actions,
+  .sdr-chart-action-btn {
+    display: none !important;
+  }
+
+  .sdr-chart-title {
+    color: #000 !important;
+  }
+
+  .sdr-stat-value {
+    color: #000 !important;
+  }
+}
+
+/* ==========================================================================
+   UTILITAIRES SPÉCIFIQUES AUX GRAPHIQUES
+   ========================================================================== */
+
+.sdr-chart-tooltip {
+  background: rgba(15, 23, 42, 0.95) !important;
+  border: 1px solid var(--chart-color-primary) !important;
+  border-radius: 0.375rem !important;
+  padding: 0.75rem !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+.sdr-chart-tooltip-title {
+  color: #f59e0b !important;
+  font-weight: 600 !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.sdr-chart-tooltip-body {
+  color: #cbd5e1 !important;
+}
+
+.sdr-chart-tooltip-value {
+  font-weight: 700 !important;
+  color: var(--chart-color-primary) !important;
+}
+
+.sdr-chart-zoom-overlay {
+  background: rgba(61, 90, 254, 0.1) !important;
+  border: 2px solid var(--chart-color-primary) !important;
+}
+
+/* Fin du fichier sdr-charts.css */

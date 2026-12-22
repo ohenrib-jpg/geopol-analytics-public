@@ -1,0 +1,265 @@
+{% extends 'base_emma.html' %}
+{% block title %}Analyse IA — GEOPOL{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+{% endblock %}
+
+{% block body %}
+<div style="display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 44px - 24px)">
+
+  <!-- Panneau gauche : configuration -->
+  <aside style="display:flex;flex-direction:column;gap:8px;padding:10px;overflow-y:auto;border-right:1px solid var(--border);background:rgba(0,0,0,.2)">
+
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <span class="dot-ok animate-glow"></span>
+      <span class="mono accent" style="font-size:11px;letter-spacing:.15em">ANALYSE IA</span>
+    </div>
+
+    <!-- Sélection modèle -->
+    <section class="glass-panel">
+      <h3>MODÈLE LLM</h3>
+      <select id="model-sel" class="emma-select w-full" style="margin-bottom:6px">
+        <option value="local">Local (llama.cpp)</option>
+        <option value="remote">Remote (OpenRouter)</option>
+      </select>
+      <div id="remote-models" style="display:none">
+        <select id="remote-model-sel" class="emma-select w-full"><option>Chargement…</option></select>
+      </div>
+    </section>
+
+    <!-- Query -->
+    <section class="glass-panel">
+      <h3>REQUÊTE</h3>
+      <textarea id="query-input" class="emma-input" rows="4" placeholder="Ex: Analysez l'impact des sanctions sur le marché du pétrole russe…" style="resize:vertical;height:90px"></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <select id="domain-sel" class="emma-select" style="flex:1">
+          <option value="auto">Auto-détection</option>
+          <option value="geopolitical">Géopolitique</option>
+          <option value="economic">Économique</option>
+          <option value="security">Sécurité</option>
+          <option value="social">Social</option>
+          <option value="satellite">Satellite</option>
+          <option value="demographic">Démographique</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Graphiques -->
+    <section class="glass-panel">
+      <h3>GRAPHIQUES</h3>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="display:flex;align-items:center;gap:7px;font-size:11px;cursor:pointer">
+          <input type="checkbox" id="chart-sentiment" checked style="accent-color:var(--accent)"> Sentiment timeline
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:11px;cursor:pointer">
+          <input type="checkbox" id="chart-themes" style="accent-color:var(--accent)"> Distribution thèmes
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:11px;cursor:pointer">
+          <input type="checkbox" id="chart-markets" style="accent-color:var(--accent)"> Marchés
+        </label>
+        <label style="display:flex;align-items:center;gap:7px;font-size:11px;cursor:pointer">
+          <input type="checkbox" id="chart-commodities" style="accent-color:var(--accent)"> Commodités
+        </label>
+      </div>
+    </section>
+
+    <!-- Options -->
+    <section class="glass-panel">
+      <h3>OPTIONS RAG</h3>
+      <label style="display:flex;align-items:center;gap:7px;font-size:11px;cursor:pointer;margin-bottom:5px">
+        <input type="checkbox" id="rag-enabled" checked style="accent-color:var(--accent)"> Activer RAG (FAISS)
+      </label>
+      <label style="display:flex;align-items:center;gap:7px;font-size:11px;cursor:pointer">
+        <input type="checkbox" id="deep-analysis" style="accent-color:var(--accent)"> Analyse approfondie
+      </label>
+    </section>
+
+    <!-- Bouton -->
+    <button class="btn-emma" id="btn-analyze" onclick="runAnalysis()" style="padding:10px;font-size:12px;margin-top:auto">
+      ◈ LANCER L'ANALYSE
+    </button>
+
+  </aside>
+
+  <!-- Zone résultats -->
+  <main style="display:flex;flex-direction:column;gap:0;overflow:hidden">
+
+    <!-- Graphiques (cachés si pas de sélection) -->
+    <div id="charts-zone" style="display:none;padding:10px 12px;border-bottom:1px solid var(--border);background:rgba(0,0,0,.15)">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">
+        <div id="chart-box-sentiment" style="display:none;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius2);padding:10px">
+          <div class="mono dim" style="font-size:9px;letter-spacing:.12em;margin-bottom:6px">SENTIMENT TIMELINE</div>
+          <canvas id="chart-sentiment-canvas" height="100"></canvas>
+        </div>
+        <div id="chart-box-themes" style="display:none;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius2);padding:10px">
+          <div class="mono dim" style="font-size:9px;letter-spacing:.12em;margin-bottom:6px">DISTRIBUTION THÈMES</div>
+          <canvas id="chart-themes-canvas" height="100"></canvas>
+        </div>
+        <div id="chart-box-markets" style="display:none;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius2);padding:10px">
+          <div class="mono dim" style="font-size:9px;letter-spacing:.12em;margin-bottom:6px">MARCHÉS</div>
+          <canvas id="chart-markets-canvas" height="100"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Résultat analyse -->
+    <div style="flex:1;overflow-y:auto;padding:16px" id="result-zone">
+      <div style="display:flex;align-items:center;justify-content:center;height:100%;flex-direction:column;gap:12px;color:var(--dim)">
+        <div style="font-size:40px;opacity:.15">◈</div>
+        <div class="mono" style="font-size:11px;letter-spacing:.15em">EN ATTENTE D'UNE REQUÊTE</div>
+        <div style="font-size:12px;max-width:400px;text-align:center">
+          Saisissez votre requête dans le panneau gauche. L'analyse sera enrichie par le RAG FAISS (46k documents, 7 domaines).
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Chargement modèles remote
+document.getElementById('model-sel').addEventListener('change', function() {
+  const rem = document.getElementById('remote-models');
+  rem.style.display = this.value === 'remote' ? 'block' : 'none';
+  if (this.value === 'remote') loadRemoteModels();
+});
+
+function loadRemoteModels() {
+  fetch('/api/free-models')
+    .then(r => r.json())
+    .then(data => {
+      const sel = document.getElementById('remote-model-sel');
+      const models = data.models || data || [];
+      sel.innerHTML = models.map(m =>
+        `<option value="${m.id||m.model_id}">${m.name||m.id} ${m.context_length?'('+Math.round(m.context_length/1000)+'k ctx)':''}</option>`
+      ).join('') || '<option>Aucun modèle disponible</option>';
+    })
+    .catch(() => {});
+}
+
+async function runAnalysis() {
+  const query = document.getElementById('query-input').value.trim();
+  if (!query) return;
+
+  const btn = document.getElementById('btn-analyze');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> ANALYSE EN COURS…';
+
+  const resultZone = document.getElementById('result-zone');
+  resultZone.innerHTML = `<div style="display:flex;align-items:center;gap:12px;padding:20px;color:var(--dim)">
+    <span class="spinner" style="width:20px;height:20px;border-width:2px"></span>
+    <span class="mono" style="font-size:11px;letter-spacing:.1em">REQUÊTE RAG + GÉNÉRATION LLM…</span>
+  </div>`;
+
+  // Collecte des paramètres
+  const useRag  = document.getElementById('rag-enabled').checked;
+  const deep    = document.getElementById('deep-analysis').checked;
+  const domain  = document.getElementById('domain-sel').value;
+  const aiPref  = document.getElementById('model-sel').value;
+  const remModel = document.getElementById('remote-model-sel')?.value;
+
+  const body = { query, use_rag: useRag, deep_analysis: deep, domain, ai_preference: aiPref };
+  if (aiPref === 'remote' && remModel) body.model = remModel;
+
+  // Demander les graphiques si cochés
+  const chartReqs = [];
+  if (document.getElementById('chart-sentiment').checked) chartReqs.push('sentiment_timeline');
+  if (document.getElementById('chart-themes').checked)    chartReqs.push('theme_distribution');
+  if (document.getElementById('chart-markets').checked)   chartReqs.push('market_indices');
+  if (document.getElementById('chart-commodities').checked) chartReqs.push('commodities_evolution');
+  if (chartReqs.length) body.charts = chartReqs;
+
+  try {
+    const r = await fetch('/api/ia/analyze', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body)
+    });
+    const data = await r.json();
+
+    if (!data.success && !data.html_content) {
+      throw new Error(data.error || 'Erreur inconnue');
+    }
+
+    // Afficher le rapport
+    const html = data.html_content || data.content || data.analysis || '';
+    resultZone.innerHTML = `
+      <div style="max-width:900px;line-height:1.7;font-size:13px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+          <span class="badge badge-accent">${data.domain||domain||'ANALYSE'}</span>
+          <span class="mono dim" style="font-size:10px">${data.model||''} · ${data.articles_used||0} articles · ${data.rag_docs||0} docs RAG</span>
+        </div>
+        ${html}
+      </div>`;
+
+    // Graphiques
+    if (data.charts) {
+      renderCharts(data.charts);
+    }
+
+  } catch(err) {
+    resultZone.innerHTML = `<div style="padding:20px">
+      <div class="badge badge-danger" style="margin-bottom:10px">ERREUR</div>
+      <div class="mono dim" style="font-size:11px">${String(err)}</div>
+      <div style="margin-top:12px;font-size:12px;color:var(--dim)">
+        Vérifiez que le module IA est actif (modules/ia/) et qu'un LLM est configuré.
+      </div>
+    </div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '◈ LANCER L\'ANALYSE';
+  }
+}
+
+function renderCharts(chartsData) {
+  const zone = document.getElementById('charts-zone');
+  zone.style.display = 'block';
+
+  Object.entries(chartsData).forEach(([type, data]) => {
+    if (type === 'sentiment_timeline' && data) {
+      document.getElementById('chart-box-sentiment').style.display = 'block';
+      new Chart(document.getElementById('chart-sentiment-canvas'), {
+        type: 'line',
+        data: {
+          labels: data.labels || [],
+          datasets: [{
+            data: data.values || [],
+            borderColor: '#64f0c8', backgroundColor: 'rgba(100,240,200,0.08)',
+            borderWidth: 1.5, pointRadius: 2, tension: 0.4, fill: true
+          }]
+        },
+        options: {
+          responsive: true, plugins: {legend:{display:false}},
+          scales: { x:{ticks:{color:'#6a8a82',font:{size:9}},grid:{color:'rgba(255,255,255,0.03)'}},
+                    y:{ticks:{color:'#6a8a82',font:{size:9}},grid:{color:'rgba(255,255,255,0.03)'}} }
+        }
+      });
+    }
+    if (type === 'theme_distribution' && data) {
+      document.getElementById('chart-box-themes').style.display = 'block';
+      new Chart(document.getElementById('chart-themes-canvas'), {
+        type: 'doughnut',
+        data: {
+          labels: data.labels || [],
+          datasets: [{ data: data.values || [],
+            backgroundColor: ['#64f0c8','#44ccff','#ffb84c','#ff5f63','#b388ff','#69f0ae'],
+            borderWidth: 0 }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position:'right', labels:{color:'#6a8a82',font:{size:9},boxWidth:10} } }
+        }
+      });
+    }
+  });
+}
+
+// Raccourci Ctrl+Enter
+document.getElementById('query-input').addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') runAnalysis();
+});
+</script>
+{% endblock %}

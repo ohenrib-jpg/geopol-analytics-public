@@ -1,0 +1,595 @@
+{
+ "source": "https://policy.trade.ec.europa.eu/eu-trade-relationships-country-and-region/negotiations-and-agreements_en",
+ "section": "Agreements in place",
+ "retrieved": "2026-10-25",
+ "partners": [
+  {
+   "iso2": "AL",
+   "name": "Albania",
+   "region": "Western Balkans",
+   "agreement": "Stabilisation and Association Agreement",
+   "status": "In force since 2009"
+  },
+  {
+   "iso2": "DZ",
+   "name": "Algeria",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 2005"
+  },
+  {
+   "iso2": "AD",
+   "name": "Andorra",
+   "region": "",
+   "agreement": "Customs Union",
+   "status": "In force since 1991"
+  },
+  {
+   "iso2": "AG",
+   "name": "Antigua and Barbuda",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "AR",
+   "name": "Argentina",
+   "region": "Mercosur",
+   "agreement": "EU-Mercosur interim trade agreement",
+   "status": "Provisionally applied since 1 May 2026"
+  },
+  {
+   "iso2": "AM",
+   "name": "Armenia",
+   "region": "",
+   "agreement": "Comprehensive and Enhanced Partnership Agreement",
+   "status": "In force since 2021"
+  },
+  {
+   "iso2": "AZ",
+   "name": "Azerbaijan",
+   "region": "",
+   "agreement": "Partnership and Cooperation Agreement",
+   "status": "In force since 1999, negotiations on modernisation began in 2017, on hold since 2019"
+  },
+  {
+   "iso2": "BS",
+   "name": "Bahamas",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "BB",
+   "name": "Barbados",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "BZ",
+   "name": "Belize",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "BA",
+   "name": "Bosnia and Herzegovina",
+   "region": "Western Balkans",
+   "agreement": "Stabilisation and Association Agreement",
+   "status": "In force since 2015"
+  },
+  {
+   "iso2": "BW",
+   "name": "Botswana",
+   "region": "SADC",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2016"
+  },
+  {
+   "iso2": "BR",
+   "name": "Brazil",
+   "region": "Mercosur",
+   "agreement": "EU-Mercosur interim trade agreement",
+   "status": "Provisionally applied since 1 May 2026"
+  },
+  {
+   "iso2": "CM",
+   "name": "Cameroon",
+   "region": "Central Africa",
+   "agreement": "Interim Economic Partnership Agreement",
+   "status": "Provisionally applied since 2014"
+  },
+  {
+   "iso2": "CA",
+   "name": "Canada",
+   "region": "",
+   "agreement": "Comprehensive Economic and Trade Agreement (CETA)",
+   "status": "Provisionally applied since 2017"
+  },
+  {
+   "iso2": "CL",
+   "name": "Chile",
+   "region": "",
+   "agreement": "Interim Trade Agreement",
+   "status": "In force since 2025."
+  },
+  {
+   "iso2": "CO",
+   "name": "Colombia",
+   "region": "with Ecuador and Peru",
+   "agreement": "Trade Agreement",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "KM",
+   "name": "Comoros",
+   "region": "ESA",
+   "agreement": "Interim Economic Partnership Agreement",
+   "status": "Provisionally applied since 2019, negotiations on modernisation began in 2019"
+  },
+  {
+   "iso2": "CR",
+   "name": "Costa Rica",
+   "region": "Central America",
+   "agreement": "Association Agreement with a strong trade component",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "CI",
+   "name": "Côte d'Ivoire",
+   "region": "West Africa",
+   "agreement": "Stepping stone Economic Partnership Agreement",
+   "status": "Provisionally applied since 2016"
+  },
+  {
+   "iso2": "DM",
+   "name": "Dominica",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "DO",
+   "name": "Dominican Republic",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "EC",
+   "name": "Ecuador",
+   "region": "with Colombia and Peru",
+   "agreement": "Trade Agreement",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "EG",
+   "name": "Egypt",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 2004"
+  },
+  {
+   "iso2": "SV",
+   "name": "El Salvador",
+   "region": "Central America",
+   "agreement": "Association Agreement with a strong trade component",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "SZ",
+   "name": "Eswatini",
+   "region": "SADC",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2016"
+  },
+  {
+   "iso2": "FO",
+   "name": "Faroe Islands",
+   "region": "",
+   "agreement": "Agreement",
+   "status": "In force since 1997"
+  },
+  {
+   "iso2": "FJ",
+   "name": "Fiji",
+   "region": "Pacific",
+   "agreement": "Interim Partnership Agreement",
+   "status": "Provisionally applied since 2014"
+  },
+  {
+   "iso2": "GE",
+   "name": "Georgia",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 2016"
+  },
+  {
+   "iso2": "GH",
+   "name": "Ghana",
+   "region": "West Africa",
+   "agreement": "Stepping stone Economic Partnership Agreement",
+   "status": "Provisionally applied since 2016"
+  },
+  {
+   "iso2": "GD",
+   "name": "Grenada",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "GT",
+   "name": "Guatemala",
+   "region": "Central America",
+   "agreement": "Association Agreement with a strong trade component",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "GY",
+   "name": "Guyana",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "HN",
+   "name": "Honduras",
+   "region": "Central America",
+   "agreement": "Association Agreement with a strong trade component",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "IS",
+   "name": "Iceland",
+   "region": "",
+   "agreement": "Economic Area Agreement",
+   "status": "In force since 1994"
+  },
+  {
+   "iso2": "IL",
+   "name": "Israel",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 2000"
+  },
+  {
+   "iso2": "IQ",
+   "name": "Iraq",
+   "region": "",
+   "agreement": "Partnership and Cooperation Agreement",
+   "status": "Provisionally applied since 2012"
+  },
+  {
+   "iso2": "JM",
+   "name": "Jamaica",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "JP",
+   "name": "Japan",
+   "region": "",
+   "agreement": "EU-Japan Economic Partnership Agreement",
+   "status": "In force since 2019"
+  },
+  {
+   "iso2": "JO",
+   "name": "Jordan",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 2002"
+  },
+  {
+   "iso2": "KZ",
+   "name": "Kazakhstan",
+   "region": "",
+   "agreement": "Enhanced Partnership and Cooperation Agreement (EPCA)",
+   "status": "Provisionally applied since 2016; in force since 2020. Negotiations on adding a protocol to the EPCA regarding Geographical Indications (GIs) for agricultural products and foodstuffs, wines and spirits are ongoing."
+  },
+  {
+   "iso2": "KE",
+   "name": "Kenya",
+   "region": "EAC",
+   "agreement": "Economic Partnership Agreement",
+   "status": "In force (with Kenya only)"
+  },
+  {
+   "iso2": "XK",
+   "name": "Kosovo",
+   "region": "",
+   "agreement": "Stabilisation and Association Agreement",
+   "status": "In force since 2016"
+  },
+  {
+   "iso2": "LB",
+   "name": "Lebanon",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 2006"
+  },
+  {
+   "iso2": "LS",
+   "name": "Lesotho",
+   "region": "SADC",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2016"
+  },
+  {
+   "iso2": "LI",
+   "name": "Liechtenstein",
+   "region": "",
+   "agreement": "Economic Area Agreement",
+   "status": "In force since 1995"
+  },
+  {
+   "iso2": "MG",
+   "name": "Madagascar",
+   "region": "ESA",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2012, negotiations on modernisation began in 2019"
+  },
+  {
+   "iso2": "MU",
+   "name": "Mauritius",
+   "region": "ESA",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2012, negotiations on modernisation began in 2019"
+  },
+  {
+   "iso2": "MX",
+   "name": "Mexico",
+   "region": "",
+   "agreement": "Global Agreement",
+   "status": "In force since 2000, negotiations on modernisation began in 2016, ‘Agreement in principle’ on the trade part reached in 2018"
+  },
+  {
+   "iso2": "MD",
+   "name": "Moldova",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 2016; Amended in 2023"
+  },
+  {
+   "iso2": "ME",
+   "name": "Montenegro",
+   "region": "Western Balkans",
+   "agreement": "Stabilisation and Association Agreement",
+   "status": "In force since 2010"
+  },
+  {
+   "iso2": "MA",
+   "name": "Morocco",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 2000, negotiations on modernisation began in 2013, on hold since 2014"
+  },
+  {
+   "iso2": "MZ",
+   "name": "Mozambique",
+   "region": "SADC",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2018"
+  },
+  {
+   "iso2": "NA",
+   "name": "Namibia",
+   "region": "SADC",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2019"
+  },
+  {
+   "iso2": "NZ",
+   "name": "New Zealand",
+   "region": "",
+   "agreement": "Free Trade Agreement",
+   "status": "In force since 2024"
+  },
+  {
+   "iso2": "NI",
+   "name": "Nicaragua",
+   "region": "Central America",
+   "agreement": "Association Agreement with a strong trade component",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "MK",
+   "name": "North Macedonia",
+   "region": "Western Balkans",
+   "agreement": "Stabilisation and Association Agreement",
+   "status": "In force since 2004"
+  },
+  {
+   "iso2": "NO",
+   "name": "Norway",
+   "region": "",
+   "agreement": "Economic Area Agreement",
+   "status": "In force since 1994"
+  },
+  {
+   "iso2": "PS",
+   "name": "Palestinian Authority",
+   "region": "",
+   "agreement": "Interim Association Agreement",
+   "status": "In force since 1997"
+  },
+  {
+   "iso2": "PA",
+   "name": "Panama",
+   "region": "Central America",
+   "agreement": "Association Agreement with a strong trade component",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "PG",
+   "name": "Papua New Guinea",
+   "region": "with Pacific",
+   "agreement": "Interim Partnership Agreement",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "PY",
+   "name": "Paraguay",
+   "region": "Mercosur",
+   "agreement": "EU-Mercosur interim trade agreement",
+   "status": "Provisionally applied since 1 May 2026"
+  },
+  {
+   "iso2": "PE",
+   "name": "Peru",
+   "region": "with Colombia and Ecuador",
+   "agreement": "Trade Agreement",
+   "status": "Provisionally applied since 2013"
+  },
+  {
+   "iso2": "WS",
+   "name": "Samoa",
+   "region": "Pacific",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2018"
+  },
+  {
+   "iso2": "SM",
+   "name": "San Marino",
+   "region": "",
+   "agreement": "Customs union",
+   "status": "In force since 1991"
+  },
+  {
+   "iso2": "RS",
+   "name": "Serbia",
+   "region": "Western Balkans",
+   "agreement": "Stabilisation and Association Agreement",
+   "status": "In force since 2013"
+  },
+  {
+   "iso2": "SC",
+   "name": "Seychelles",
+   "region": "ESA",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2012; negotiations on modernisation began in 2019"
+  },
+  {
+   "iso2": "SG",
+   "name": "Singapore",
+   "region": "",
+   "agreement": "Free Trade Agreement | Digital Trade Agreement",
+   "status": "FTA: In force since 2019 | DTA: In force since 2026"
+  },
+  {
+   "iso2": "SB",
+   "name": "Solomon Islands",
+   "region": "Pacific",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2020"
+  },
+  {
+   "iso2": "ZA",
+   "name": "South Africa",
+   "region": "",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2016"
+  },
+  {
+   "iso2": "KR",
+   "name": "South Korea",
+   "region": "",
+   "agreement": "Free Trade Agreement",
+   "status": "In force since 2015"
+  },
+  {
+   "iso2": "KN",
+   "name": "St Kitts and Nevis",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "LC",
+   "name": "St Lucia",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "VC",
+   "name": "St Vincent and the Grenadines",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "SR",
+   "name": "Suriname",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "CH",
+   "name": "Switzerland",
+   "region": "",
+   "agreement": "Agreement",
+   "status": "In force since 1973"
+  },
+  {
+   "iso2": "TT",
+   "name": "Trinidad and Tobago",
+   "region": "CARIFORUM",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2008"
+  },
+  {
+   "iso2": "TN",
+   "name": "Tunisia",
+   "region": "",
+   "agreement": "Association Agreement",
+   "status": "In force since 1998, negotiations on modernisation began in 2015, on hold since 2019"
+  },
+  {
+   "iso2": "TR",
+   "name": "Türkiye",
+   "region": "",
+   "agreement": "Customs union",
+   "status": "In force since 1995"
+  },
+  {
+   "iso2": "UA",
+   "name": "Ukraine",
+   "region": "",
+   "agreement": "Deep and Comprehensive Free Trade Agreement Association Agreement",
+   "status": "Provisionally applied since 2016"
+  },
+  {
+   "iso2": "GB",
+   "name": "United Kingdom",
+   "region": "",
+   "agreement": "Trade and Cooperation Agreement",
+   "status": "In force since 2021"
+  },
+  {
+   "iso2": "UY",
+   "name": "Uruguay",
+   "region": "Mercosur",
+   "agreement": "EU-Mercosur interim trade agreement",
+   "status": "Provisionally applied since 1 May 2026"
+  },
+  {
+   "iso2": "VN",
+   "name": "Vietnam",
+   "region": "",
+   "agreement": "Free Trade Agreement",
+   "status": "In force since 2020"
+  },
+  {
+   "iso2": "ZW",
+   "name": "Zimbabwe",
+   "region": "ESA",
+   "agreement": "Economic Partnership Agreement",
+   "status": "Provisionally applied since 2012, negotiations on modernisation began in 2019"
+  }
+ ]
+}

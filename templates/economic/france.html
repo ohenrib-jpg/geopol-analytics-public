@@ -1,0 +1,305 @@
+{% extends "base_emma.html" %}
+{% block title %}Indicateurs France — GEOPOL{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+.eco-tab{padding:3px 9px;font-size:9px;font-family:var(--mono);letter-spacing:.06em;border-radius:3px;border:1px solid transparent;color:var(--dim);text-decoration:none;}
+.eco-tab:hover{color:var(--text);border-color:var(--border);}
+.eco-tab.active{color:var(--accent);border-color:rgba(100,240,200,.3);background:rgba(100,240,200,.08);}
+/* Widgets */
+.eco-widget{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:8px;padding:12px;position:relative;transition:border-color .2s;}
+.eco-widget:hover{border-color:rgba(100,240,200,.3);}
+.eco-widget-name{font-size:10px;font-family:var(--mono);color:var(--dim);margin-bottom:6px;}
+.eco-widget-val{font-size:22px;font-family:var(--mono);font-weight:700;color:var(--text);line-height:1.1;}
+.eco-widget-unit{font-size:10px;color:var(--dim);}
+.eco-widget-badge{font-size:9px;font-family:var(--mono);font-weight:700;padding:2px 6px;border-radius:3px;display:inline-flex;align-items:center;gap:3px;}
+.eco-badge-up{background:rgba(34,197,94,.15);color:#4ade80;}
+.eco-badge-down{background:rgba(239,68,68,.15);color:#f87171;}
+.eco-badge-flat{background:rgba(148,163,184,.1);color:var(--dim);}
+.eco-widget-src{font-size:8px;font-family:var(--mono);color:var(--dim);margin-top:6px;}
+.eco-widget-remove{position:absolute;top:6px;right:6px;background:none;border:none;color:var(--dim);font-size:14px;cursor:pointer;opacity:0;transition:opacity .2s;}
+.eco-widget:hover .eco-widget-remove{opacity:1;}
+.eco-widget.empty{border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--dim);font-size:10px;font-family:var(--mono);}
+.eco-widget.empty:hover{border-color:var(--accent);color:var(--accent);}
+/* Period buttons */
+.period-btn{padding:3px 8px;font-size:9px;font-family:var(--mono);border:1px solid var(--border);background:transparent;color:var(--dim);border-radius:3px;cursor:pointer;}
+.period-btn:hover{border-color:var(--accent);color:var(--accent);}
+.period-btn.active{background:rgba(100,240,200,.1);border-color:rgba(100,240,200,.4);color:var(--accent);}
+/* Modal */
+.eco-modal-back{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;align-items:center;justify-content:center;}
+.eco-modal-back.show{display:flex;}
+.eco-modal{background:var(--panel);border:1px solid var(--border2);border-radius:var(--radius2);max-width:480px;width:90%;max-height:80vh;overflow-y:auto;padding:16px;}
+.ind-option{padding:8px 10px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;cursor:pointer;display:flex;align-items:center;gap:8px;}
+.ind-option:hover{border-color:var(--accent);}
+.ind-option.selected{border-color:rgba(100,240,200,.5);background:rgba(100,240,200,.06);}
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <!-- Header -->
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>FRANCE 🇫🇷</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/" class="eco-tab" data-i18n="eco.tab.dash">DASH</a>
+      <a href="/economic/france" class="eco-tab active" data-i18n="eco.tab.france">FRANCE</a>
+      <a href="/economic/international" class="eco-tab" data-i18n="eco.tab.intl">INTL</a>
+      <a href="/economic/markets" class="eco-tab" data-i18n="eco.tab.markets">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab" data-i18n="eco.tab.commo">COMMO</a>
+      <a href="/economic/crypto" class="eco-tab" data-i18n="eco.tab.crypto">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab" data-i18n="eco.tab.metals">METAUX</a>
+      <a href="/economic/structural" class="eco-tab" data-i18n="eco.tab.struct">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts" class="eco-tab" data-i18n="eco.tab.alerts">ALERTES</a>
+      <a href="/economic/watchlist" class="eco-tab" data-i18n="eco.tab.watchlist">WATCHLIST</a>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <button onclick="refreshAllIndicators()" class="btn-emma" style="padding:3px 8px;font-size:9px">↺ REFRESH</button>
+      <button onclick="openConfigModal()" class="btn-emma" style="padding:3px 8px;font-size:9px">⚙ CONFIG</button>
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div style="flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px">
+
+    <!-- Widgets grid -->
+    <div class="glass-panel" style="padding:10px">
+      <h3 style="font-size:10px;font-family:var(--mono);color:var(--dim);letter-spacing:.1em;margin-bottom:8px">INDICATEURS SÉLECTIONNÉS</h3>
+      <div id="widgets-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+        <div style="height:80px;border-radius:8px;background:rgba(255,255,255,.04);animation:shimmer 1.4s infinite" class="eco-skel"></div>
+        <div style="height:80px;border-radius:8px;background:rgba(255,255,255,.04);animation:shimmer 1.4s infinite" class="eco-skel"></div>
+        <div style="height:80px;border-radius:8px;background:rgba(255,255,255,.04);animation:shimmer 1.4s infinite" class="eco-skel"></div>
+        <div style="height:80px;border-radius:8px;background:rgba(255,255,255,.04);animation:shimmer 1.4s infinite" class="eco-skel"></div>
+      </div>
+    </div>
+
+    <!-- CAC40 chart -->
+    <div class="glass-panel" style="padding:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
+        <div>
+          <span style="font-size:10px;font-family:var(--mono);color:var(--dim)">CAC 40</span>
+          <span id="cac40-value" style="font-size:20px;font-family:var(--mono);font-weight:700;color:var(--text);margin-left:8px">—</span>
+          <span id="cac40-change" style="margin-left:8px;font-size:11px;font-family:var(--mono)">—</span>
+        </div>
+        <div style="display:flex;gap:4px">
+          <button class="period-btn" data-period="realtime">LIVE</button>
+          <button class="period-btn active" data-period="1d">1J</button>
+          <button class="period-btn" data-period="2d">2J</button>
+          <button class="period-btn" data-period="7d">7J</button>
+          <button class="period-btn" data-period="1m">1M</button>
+        </div>
+      </div>
+      <div style="position:relative;height:260px">
+        <canvas id="cac40-chart"></canvas>
+      </div>
+      <div id="chart-update-time" style="font-size:8px;font-family:var(--mono);color:var(--dim);text-align:right;margin-top:4px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Configuration -->
+<div id="config-modal" class="eco-modal-back">
+  <div class="eco-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span style="font-size:11px;font-family:var(--mono);color:var(--accent);letter-spacing:.1em">CONFIGURER WIDGETS (MAX 8)</span>
+      <button onclick="closeConfigModal()" style="background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer">×</button>
+    </div>
+    <div id="indicators-list" style="max-height:55vh;overflow-y:auto"></div>
+    <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:12px">
+      <button onclick="closeConfigModal()" class="btn-emma" style="padding:4px 12px;font-size:10px">ANNULER</button>
+      <button onclick="saveConfiguration()" class="btn-emma" style="padding:4px 12px;font-size:10px;background:rgba(100,240,200,.15);border-color:rgba(100,240,200,.4);color:var(--accent)">ENREGISTRER</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const API_BASE = '/economic/api';
+const STORAGE_KEY = 'geopol_france_widgets';
+const DEFAULT_INDICATORS = ['cac40', 'pib', 'inflation', 'chomage'];
+
+let selectedIndicators = [];
+let availableIndicators = [];
+let cac40Chart = null;
+let currentPeriod = '1d';
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadSavedConfiguration();
+  loadAvailableIndicators();
+  loadWidgets();
+  initCAC40Chart();
+  setupPeriodButtons();
+});
+
+// ── Config ───────────────────────────────────────────────
+function loadSavedConfiguration(){
+  const s=localStorage.getItem(STORAGE_KEY);
+  selectedIndicators=s?JSON.parse(s):[...DEFAULT_INDICATORS];
+}
+function saveConfiguration(){
+  const cb=document.querySelectorAll('#indicators-list input:checked');
+  selectedIndicators=Array.from(cb).map(c=>c.value).slice(0,8);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(selectedIndicators));
+  loadWidgets(); closeConfigModal();
+}
+
+// ── Widgets ──────────────────────────────────────────────
+async function loadAvailableIndicators(){
+  try{const d=await fetch(`${API_BASE}/france/available-indicators`).then(r=>r.json());if(d.success)availableIndicators=d.data;}
+  catch(e){}
+}
+
+async function loadWidgets(){
+  const g=document.getElementById('widgets-grid');
+  g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:16px;font-size:10px;font-family:var(--mono);color:var(--dim)">Chargement…</div>';
+  try{
+    const d=await fetch(`${API_BASE}/france/selected-indicators?ids=${selectedIndicators.join(',')}`).then(r=>r.json());
+    if(d.success) renderWidgets(d.data);
+    else g.innerHTML=`<div style="grid-column:1/-1;padding:10px;color:#f87171;font-size:10px;font-family:var(--mono)">Erreur: ${d.error||'?'}</div>`;
+  }catch(e){g.innerHTML='<div style="grid-column:1/-1;padding:10px;color:#f87171;font-size:10px;font-family:var(--mono)">Erreur de connexion</div>';}
+}
+
+function renderWidgets(data){
+  const g=document.getElementById('widgets-grid');
+  let html=data.map(i=>renderWidgetCard(i)).join('');
+  const empty=8-data.length;
+  for(let i=0;i<empty;i++) html+=`<div class="eco-widget empty" onclick="openConfigModal()"><span>+ Ajouter</span></div>`;
+  g.innerHTML=html;
+}
+
+function renderWidgetCard(ind){
+  const c=ind.change_percent??null;
+  const cls=c==null?'eco-badge-flat':(c>=0?'eco-badge-up':'eco-badge-down');
+  const arrow=c==null?'—':(c>=0?'▲':'▼');
+  const val=c!=null?`${c>=0?'+':''}${c.toFixed(2)}%`:'—';
+  const unit=ind.currency||ind.unit||'';
+  return `<div class="eco-widget" data-id="${ind.id||ind.name}">
+    <button class="eco-widget-remove" onclick="removeWidget('${ind.id||ind.name}')">×</button>
+    <div class="eco-widget-name">${escH(ind.name)}</div>
+    <div class="eco-widget-val">${formatValue(ind.value,unit)}</div>
+    <div style="margin-top:5px;display:flex;justify-content:space-between;align-items:center">
+      <span class="eco-widget-badge ${cls}">${arrow} ${val}</span>
+      ${ind.period?`<span style="font-size:8px;font-family:var(--mono);color:var(--dim)">${escH(ind.period)}</span>`:''}
+    </div>
+    <div class="eco-widget-src">${escH(ind.source||'N/A')}</div>
+  </div>`;
+}
+
+function removeWidget(id){
+  selectedIndicators=selectedIndicators.filter(i=>i!==id);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(selectedIndicators));
+  loadWidgets();
+}
+
+function formatValue(value,unit){
+  if(typeof value!=='number') return value||'—';
+  const s=value>=1000?value.toLocaleString('fr-FR',{maximumFractionDigits:0}):value.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:2});
+  return unit?`${s} <span class="eco-widget-unit">${escH(unit)}</span>`:s;
+}
+
+function escH(s){const d=document.createElement('div');d.textContent=String(s??'');return d.innerHTML;}
+
+// ── Modal ────────────────────────────────────────────────
+function openConfigModal(){
+  const list=document.getElementById('indicators-list');
+  list.innerHTML=availableIndicators.map(ind=>{
+    const sel=selectedIndicators.includes(ind.id);
+    return `<label class="ind-option ${sel?'selected':''}">
+      <input type="checkbox" value="${ind.id}" ${sel?'checked':''} style="accent-color:var(--accent)" onchange="updateOptStyle(this)">
+      <div><div style="font-size:10px;color:var(--text)">${escH(ind.name)}</div>
+      <div style="font-size:8px;color:var(--dim)">${escH(ind.category)} — ${escH(ind.source)}</div></div>
+    </label>`;
+  }).join('');
+  document.getElementById('config-modal').classList.add('show');
+}
+function closeConfigModal(){document.getElementById('config-modal').classList.remove('show');}
+function updateOptStyle(cb){
+  cb.closest('.ind-option').classList.toggle('selected',cb.checked);
+  const checked=document.querySelectorAll('#indicators-list input:checked');
+  document.querySelectorAll('#indicators-list input').forEach(c=>{c.disabled=checked.length>=8&&!c.checked;});
+}
+
+// ── Graphique CAC40 ──────────────────────────────────────
+function initCAC40Chart(){
+  const ctx=document.getElementById('cac40-chart').getContext('2d');
+  cac40Chart=new Chart(ctx,{
+    type:'line',
+    data:{labels:[],datasets:[{label:'CAC 40',data:[],borderColor:'#64f0c8',backgroundColor:'rgba(100,240,200,0.07)',borderWidth:1.5,fill:true,tension:0.3,pointRadius:1,pointHoverRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,
+        callbacks:{label:c=>`CAC 40: ${c.parsed.y.toLocaleString('fr-FR')} pts`},
+        backgroundColor:'#0f1923',titleColor:'#8899aa',bodyColor:'#e2e8f0',borderColor:'#1e293b',borderWidth:1}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8899aa',font:{size:9,family:'monospace'},maxTicksLimit:10}},
+        y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8899aa',font:{size:9,family:'monospace'},callback:v=>v.toLocaleString('fr-FR')}}
+      }}
+  });
+  loadCAC40Data(currentPeriod);
+}
+
+function setupPeriodButtons(){
+  document.querySelectorAll('.period-btn').forEach(btn=>btn.addEventListener('click',function(){
+    document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+    this.classList.add('active');
+    currentPeriod=this.dataset.period;
+    loadCAC40Data(currentPeriod);
+  }));
+}
+
+async function loadCAC40Data(period){
+  document.getElementById('cac40-value').textContent='…';
+  document.getElementById('cac40-change').textContent='…';
+  try{
+    const d=await fetch(`${API_BASE}/france/cac40/historical?period=${period}`).then(r=>r.json());
+    if(d.success&&d.data&&d.data.length>0){
+      document.getElementById('cac40-value').textContent=d.last_value?d.last_value.toLocaleString('fr-FR')+' pts':'—';
+      const c=d.change_percent||0;
+      const clr=c>=0?'#4ade80':'#f87171';
+      document.getElementById('cac40-change').innerHTML=`<span style="color:${clr};font-family:var(--mono)">${c>=0?'+':''}${c}%</span>`;
+      cac40Chart.data.labels=d.data.map(x=>formatDateLabel(x.date,period));
+      cac40Chart.data.datasets[0].data=d.data.map(x=>x.close);
+      cac40Chart.data.datasets[0].borderColor=clr;
+      cac40Chart.data.datasets[0].backgroundColor=c>=0?'rgba(74,222,128,0.07)':'rgba(248,113,113,0.07)';
+      cac40Chart.update();
+      document.getElementById('chart-update-time').textContent=`MàJ: ${new Date(d.timestamp).toLocaleString('fr-FR')}`;
+    }else{
+      document.getElementById('cac40-value').textContent='—';
+    }
+  }catch(e){document.getElementById('cac40-value').textContent='Erreur';}
+}
+
+function formatDateLabel(dateStr,period){
+  const d=new Date(dateStr);
+  if(period==='realtime'||period==='1d') return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  if(period==='1m') return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  return d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'});
+}
+
+async function refreshAllIndicators(){
+  const btn=event.target.closest('button');
+  const orig=btn.textContent; btn.textContent='↺ …'; btn.disabled=true;
+  try{
+    await fetch(`${API_BASE}/france/clear-cache`,{method:'POST'});
+    const d=await fetch(`${API_BASE}/france/selected-indicators?ids=${selectedIndicators.join(',')}&force_refresh=true`).then(r=>r.json());
+    if(d.success){renderWidgets(d.data);loadCAC40Data(currentPeriod);}
+  }catch(e){}
+  finally{btn.textContent=orig;btn.disabled=false;}
+}
+
+function showNotification(msg,type){
+  const n=document.createElement('div');
+  n.style.cssText='position:fixed;top:60px;right:16px;background:var(--panel);border:1px solid var(--border2);border-radius:4px;padding:8px 14px;font-size:11px;font-family:var(--mono);z-index:300;';
+  n.style.color=type==='error'?'#f87171':type==='success'?'#4ade80':'var(--text)';
+  n.textContent=msg; document.body.appendChild(n);
+  setTimeout(()=>{n.style.opacity='0';setTimeout(()=>n.remove(),300);},3000);
+}
+
+setInterval(()=>{loadWidgets();loadCAC40Data(currentPeriod);},300000);
+</script>
+{% endblock %}

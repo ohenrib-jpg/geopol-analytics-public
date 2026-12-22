@@ -1,0 +1,1367 @@
+{% extends "base_emma.html" %}
+{% block title %}Dependances Strategiques — GEOPOL{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+/* ── Layout ───────────────────────────────────────── */
+.sm-header {
+  text-align:center; padding:12px 16px; margin-bottom:8px;
+  background:linear-gradient(135deg,rgba(100,240,200,.06) 0%,rgba(59,130,246,.06) 100%);
+  border:1px solid var(--border); border-radius:8px;
+}
+.sm-header h1 { font-size:16px; font-family:var(--mono); letter-spacing:.08em; color:var(--text); margin:0 0 4px; }
+.sm-header p { font-size:10px; color:var(--dim); margin:0; }
+
+.sm-stats {
+  display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:8px;
+}
+.sm-stat {
+  padding:10px 12px; border-radius:6px;
+  background:rgba(255,255,255,.04); border:1px solid var(--border);
+}
+.sm-stat-label { font-size:9px; font-family:var(--mono); color:var(--dim); letter-spacing:.06em; }
+.sm-stat-value { font-size:22px; font-weight:700; font-family:var(--mono); color:var(--text); }
+.sm-stat-sub { font-size:8px; color:var(--dim); font-family:var(--mono); }
+.sm-stat.critical { border-left:3px solid #ef4444; }
+.sm-stat.warning  { border-left:3px solid #f59e0b; }
+.sm-stat.info     { border-left:3px solid var(--accent); }
+.sm-stat.byproduct { border-left:3px solid #8b5cf6; }
+
+.sm-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;
+}
+.sm-full { grid-column:1/-1; }
+.sm-card {
+  background:rgba(255,255,255,.03); border:1px solid var(--border);
+  border-radius:8px; padding:12px; overflow:hidden;
+}
+.sm-card h2 {
+  font-size:11px; font-family:var(--mono); letter-spacing:.08em;
+  color:var(--dim); margin:0 0 8px; display:flex; align-items:center; gap:6px;
+}
+.sm-card h2::before {
+  content:''; display:inline-block; width:3px; height:14px;
+  background:var(--accent); border-radius:2px;
+}
+
+.sm-chart { position:relative; height:300px; }
+.sm-chart.tall { height:380px; }
+#worldMap { height:350px; border-radius:6px; }
+#sankeyDiagram { width:100%; min-height:500px; overflow-x:auto; }
+
+/* ── Sankey filter buttons ───────────────────────── */
+.sankey-filters { display:flex; gap:4px; margin-bottom:8px; flex-wrap:wrap; }
+.sf-btn {
+  padding:3px 8px; font-size:9px; font-family:var(--mono);
+  border:1px solid var(--border); border-radius:3px;
+  background:transparent; color:var(--dim); cursor:pointer;
+}
+.sf-btn:hover { color:var(--text); border-color:rgba(100,240,200,.3); }
+.sf-btn.active { color:var(--accent); border-color:rgba(100,240,200,.4); background:rgba(100,240,200,.08); }
+
+/* ── Tabs eco nav ─────────────────────────────────── */
+.sm-tabs { display:flex; gap:4px; margin-bottom:8px; flex-wrap:wrap; }
+
+/* ── Bottleneck badges ───────────────────────────── */
+.bn-badge {
+  display:inline-block; padding:1px 5px; border-radius:3px;
+  font-size:8px; font-weight:700; font-family:var(--mono); letter-spacing:.04em;
+}
+.bn-A { background:rgba(239,68,68,.15); color:#f87171; }
+.bn-B { background:rgba(245,158,11,.15); color:#fbbf24; }
+.bn-C { background:rgba(139,92,246,.15); color:#a78bfa; }
+.bn-D { background:rgba(100,240,200,.15); color:var(--accent); }
+
+/* ── Vulnerability bar ───────────────────────────── */
+.vuln-bar { height:4px; border-radius:2px; background:rgba(255,255,255,.08); margin-top:4px; }
+.vuln-fill { height:100%; border-radius:2px; transition:width .3s; }
+
+/* ── Metal cards grid ────────────────────────────── */
+.sm-metals-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:6px;
+}
+.sm-metal-card {
+  padding:8px 10px; border-radius:6px;
+  background:rgba(255,255,255,.04); border:1px solid var(--border);
+  font-family:var(--mono); cursor:pointer; transition:background .15s;
+}
+.sm-metal-card:hover { background:rgba(100,240,200,.06); border-color:rgba(100,240,200,.2); }
+.sm-metal-card.selected { border-color:rgba(100,240,200,.5); background:rgba(100,240,200,.08); }
+.sm-metal-name { font-size:11px; font-weight:600; color:var(--text); }
+.sm-metal-symbol { font-size:9px; color:var(--dim); }
+.sm-metal-prod { font-size:9px; color:var(--dim); margin-top:3px; }
+.sm-metal-score { font-size:18px; font-weight:700; font-family:var(--mono); }
+
+/* ── Ranking table ───────────────────────────────── */
+.rank-tbl { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:10px; }
+.rank-tbl th { text-align:left; font-size:8px; color:var(--dim); padding:4px 6px; border-bottom:1px solid var(--border); letter-spacing:.06em; }
+.rank-tbl td { padding:4px 6px; border-bottom:1px solid rgba(255,255,255,.04); color:var(--text); }
+.rank-tbl tr:hover td { background:rgba(100,240,200,.04); }
+
+/* ── Responsive ───────────────────────────────────── */
+@media(max-width:900px){
+  .sm-grid { grid-template-columns:1fr; }
+  .sm-stats { grid-template-columns:repeat(3,1fr); }
+}
+@media(max-width:600px){
+  .sm-stats { grid-template-columns:1fr 1fr; }
+}
+
+/* ── Leaflet dark ─────────────────────────────────── */
+.leaflet-container { background:#0a0f1a; }
+
+/* ── Sankey tooltip ──────────────────────────────── */
+.sankey-tip {
+  position:absolute; pointer-events:none; z-index:10;
+  background:rgba(10,15,26,.95); border:1px solid var(--border);
+  border-radius:4px; padding:6px 10px; font-size:9px;
+  font-family:var(--mono); color:var(--text); display:none;
+}
+
+/* ── Sankey highlight (Phase 2) ─────────────────── */
+#sankeyDiagram svg.has-highlight path.sankey-link { opacity:0.06; }
+#sankeyDiagram svg.has-highlight path.sankey-link.hl { opacity:0.85; stroke-width:3px; }
+#sankeyDiagram svg.has-highlight rect.sankey-node { opacity:0.15; }
+#sankeyDiagram svg.has-highlight rect.sankey-node.hl { opacity:1; filter:brightness(1.3); }
+#sankeyDiagram svg.has-highlight text.sankey-label { opacity:0.15; }
+#sankeyDiagram svg.has-highlight text.sankey-label.hl { opacity:1; font-weight:700; }
+
+/* ── Drill-down panel ──────────────────────────── */
+.drill-panel {
+  max-height:0; overflow:hidden; transition:max-height .35s ease, padding .35s ease;
+  background:rgba(10,15,30,.85); border:1px solid var(--border);
+  border-radius:0 0 8px 8px; margin-top:-1px; padding:0 14px;
+}
+.drill-panel.open {
+  max-height:900px; padding:14px; overflow-y:auto;
+}
+.drill-header {
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,.06); padding-bottom:8px;
+}
+.drill-header h3 {
+  font-size:12px; font-family:var(--mono); color:var(--accent);
+  margin:0; letter-spacing:.06em;
+}
+.drill-close {
+  background:none; border:1px solid var(--border); border-radius:3px;
+  color:var(--dim); font-size:10px; cursor:pointer; padding:2px 8px;
+  font-family:var(--mono);
+}
+.drill-close:hover { color:var(--text); border-color:rgba(100,240,200,.3); }
+.drill-actors {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:6px;
+}
+.drill-actor {
+  padding:8px 10px; border-radius:6px;
+  background:rgba(255,255,255,.04); border:1px solid var(--border);
+  font-family:var(--mono); font-size:10px;
+}
+.drill-actor:hover { border-color:rgba(100,240,200,.25); }
+.drill-actor-name { font-weight:600; color:var(--text); font-size:11px; }
+.drill-actor-country { display:inline-block; margin-left:4px; font-size:9px; color:var(--dim); }
+.drill-actor-role {
+  display:inline-block; padding:1px 5px; border-radius:3px;
+  font-size:7px; font-weight:700; letter-spacing:.04em; margin-top:3px;
+}
+.role-producer { background:rgba(245,158,11,.15); color:#fbbf24; }
+.role-refiner { background:rgba(239,68,68,.15); color:#f87171; }
+.role-transformer { background:rgba(59,130,246,.15); color:#60a5fa; }
+.role-end_user { background:rgba(100,240,200,.15); color:var(--accent); }
+.drill-tickers { margin-top:4px; display:flex; gap:6px; flex-wrap:wrap; }
+.drill-ticker {
+  font-size:9px; padding:1px 4px; border-radius:2px;
+  background:rgba(255,255,255,.06); color:var(--text);
+}
+.drill-ticker.ak { background:rgba(239,68,68,.1); color:#fca5a5; }
+.drill-mcap { font-size:8px; color:var(--dim); margin-top:2px; }
+.drill-section-label {
+  font-size:9px; font-family:var(--mono); color:var(--dim);
+  letter-spacing:.08em; margin:10px 0 6px; padding-bottom:3px;
+  border-bottom:1px solid rgba(255,255,255,.04);
+}
+.drill-section-label:first-child { margin-top:0; }
+.drill-no-data { font-size:10px; color:var(--dim); font-style:italic; padding:8px 0; }
+
+/* ── RAG context panel (Phase 4) ────────────────── */
+.drill-rag-btn {
+  padding:3px 8px; font-size:9px; font-family:var(--mono);
+  border:1px solid rgba(100,240,200,.3); border-radius:3px;
+  background:rgba(100,240,200,.06); color:var(--accent);
+  cursor:pointer; margin-left:8px;
+}
+.drill-rag-btn:hover { background:rgba(100,240,200,.15); }
+.drill-rag-btn:disabled { opacity:.4; cursor:default; }
+.drill-rag-results {
+  margin-top:10px; padding:10px; border-radius:6px;
+  background:rgba(100,240,200,.03); border:1px solid rgba(100,240,200,.1);
+}
+.drill-rag-doc {
+  padding:6px 0; border-bottom:1px solid rgba(255,255,255,.04);
+  font-size:9px; font-family:var(--mono);
+}
+.drill-rag-doc:last-child { border-bottom:none; }
+.drill-rag-doc-title { color:var(--text); font-weight:600; }
+.drill-rag-doc-domain {
+  display:inline-block; padding:0 4px; border-radius:2px;
+  font-size:7px; background:rgba(59,130,246,.15); color:#60a5fa;
+  margin-left:4px;
+}
+.drill-rag-doc-score {
+  font-size:7px; color:var(--dim); float:right;
+}
+.drill-rag-doc-snippet {
+  color:var(--dim); margin-top:2px; line-height:1.4;
+  max-height:40px; overflow:hidden;
+}
+
+/* ── Actor articles (Phase 5C) ─────────────────── */
+.drill-actor { cursor:pointer; position:relative; }
+.drill-actor.expanded { border-color:rgba(100,240,200,.4); }
+.drill-articles {
+  margin-top:6px; padding-top:6px;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.drill-article {
+  display:flex; gap:6px; padding:3px 0;
+  border-bottom:1px solid rgba(255,255,255,.03);
+}
+.drill-article:last-child { border-bottom:none; }
+.drill-article-date {
+  font-size:8px; color:var(--dim); white-space:nowrap; min-width:52px;
+}
+.drill-article-title {
+  font-size:9px; color:var(--text); line-height:1.3;
+}
+.drill-article-title a {
+  color:var(--text); text-decoration:none;
+}
+.drill-article-title a:hover { color:var(--accent); }
+.drill-article-sentiment {
+  font-size:7px; padding:0 3px; border-radius:2px; white-space:nowrap; height:fit-content;
+}
+.drill-article-sentiment.positive { background:rgba(16,185,129,.15); color:#34d399; }
+.drill-article-sentiment.negative { background:rgba(239,68,68,.15); color:#f87171; }
+.drill-article-sentiment.neutral { background:rgba(255,255,255,.06); color:var(--dim); }
+.drill-articles-loading {
+  font-size:8px; color:var(--dim); font-style:italic; padding:4px 0;
+}
+.drill-articles-none {
+  font-size:8px; color:var(--dim); padding:4px 0;
+}
+.drill-expand-hint {
+  font-size:7px; color:var(--dim); position:absolute; bottom:3px; right:6px;
+  opacity:.5;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<!-- Tab navigation economique -->
+<nav style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;padding:6px 0">
+  <span style="font-size:11px;font-family:var(--mono);color:var(--accent);letter-spacing:.1em;margin-right:auto">DEPENDANCES STRATEGIQUES</span>
+  <a href="/economic/" class="synapse-btn" data-i18n="eco.tab.dash">DASH</a>
+  <a href="/economic/france" class="synapse-btn" data-i18n="eco.tab.france">FRANCE</a>
+  <a href="/economic/international" class="synapse-btn" data-i18n="eco.tab.intl">INTL</a>
+  <a href="/economic/markets" class="synapse-btn" data-i18n="eco.tab.markets">MARCH.</a>
+  <a href="/economic/commodities" class="synapse-btn" data-i18n="eco.tab.commo">COMMO</a>
+  <a href="/economic/crypto" class="synapse-btn" data-i18n="eco.tab.crypto">CRYPTO</a>
+  <a href="/economic/strategic-metals" class="synapse-btn active">DEP. STRAT.</a>
+</nav>
+
+<!-- Header -->
+<div class="sm-header">
+  <h1>DEPENDANCES STRATEGIQUES — 21 MATERIAUX CRITIQUES</h1>
+  <p>Chaines de dependance, goulots d'etranglement, scores de vulnerabilite (formule 35/25/20/20) — Sources: USGS MCS 2025, CNRS, Atlantic Council, IEA</p>
+</div>
+
+<!-- Stats -->
+<div class="sm-stats">
+  <div class="sm-stat critical">
+    <div class="sm-stat-label">VULN. ≥ 85</div>
+    <div class="sm-stat-value" id="criticalCount">-</div>
+    <div class="sm-stat-sub">Risque critique</div>
+  </div>
+  <div class="sm-stat warning">
+    <div class="sm-stat-label">VULN. 70-84</div>
+    <div class="sm-stat-value" id="highCount">-</div>
+    <div class="sm-stat-sub">Risque eleve</div>
+  </div>
+  <div class="sm-stat info">
+    <div class="sm-stat-label">VULN. < 70</div>
+    <div class="sm-stat-value" id="mediumCount">-</div>
+    <div class="sm-stat-sub">Risque modere</div>
+  </div>
+  <div class="sm-stat byproduct">
+    <div class="sm-stat-label">SOUS-PRODUITS</div>
+    <div class="sm-stat-value" id="byproductCount">-</div>
+    <div class="sm-stat-sub">Offre inelastique</div>
+  </div>
+  <div class="sm-stat">
+    <div class="sm-stat-label">MATERIAUX</div>
+    <div class="sm-stat-value" id="totalMetals">-</div>
+    <div class="sm-stat-sub" id="sectorCount">- secteurs</div>
+  </div>
+</div>
+
+<!-- Vulnerability ranking -->
+<div class="sm-card sm-full" style="margin-bottom:8px">
+  <h2>CLASSEMENT VULNERABILITE (35% RAFFINAGE + 25% EXTRACTION + 20% GEOPOL + 20% RECYCLAGE)</h2>
+  <table class="rank-tbl" id="rankTable">
+    <thead>
+      <tr>
+        <th>#</th><th>MATERIAU</th><th>SYM</th><th>VULN.</th>
+        <th>7D</th><th>30D</th><th>TREND</th>
+        <th>PROXY</th><th>Δ30D</th><th>STRESS</th>
+        <th>RAFF. HHI</th><th>MINE HHI</th><th>RECYCL.</th>
+        <th>GOULOT</th><th>SOUS-PROD.</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<!-- Charts grid -->
+<div class="sm-grid">
+  <!-- Sankey 3-level -->
+  <div class="sm-card sm-full">
+    <h2>FLUX : MATERIAU → APPLICATION → SECTEUR</h2>
+    <div class="sankey-filters">
+      <button class="sf-btn active" data-filter="all" onclick="filterSankey('all',this)">TOUS</button>
+      <button class="sf-btn" data-filter="refining_monopoly" onclick="filterSankey('refining_monopoly',this)">TYPE A</button>
+      <button class="sf-btn" data-filter="mining_dependency" onclick="filterSankey('mining_dependency',this)">TYPE B</button>
+      <button class="sf-btn" data-filter="byproduct" onclick="filterSankey('byproduct',this)">TYPE C</button>
+      <button class="sf-btn" data-filter="deep_market" onclick="filterSankey('deep_market',this)">TYPE D</button>
+    </div>
+    <div id="sankeyDiagram"></div>
+    <div class="sankey-tip" id="sankeyTip"></div>
+  </div>
+
+  <!-- Drill-down panel (slides open on Sankey node click) -->
+  <div class="drill-panel" id="drillPanel">
+    <div class="drill-header">
+      <h3 id="drillTitle">—</h3>
+      <div>
+        <button class="drill-rag-btn" id="ragBtn" onclick="loadRAGContext()">CONTEXTE RAG</button>
+        <button class="drill-rag-btn" id="histBtn" onclick="loadHistContext()" style="background:rgba(189,164,255,.08);border-color:rgba(189,164,255,.3);color:#bda4ff">HISTORIQUE</button>
+        <button class="drill-close" onclick="closeDrill()">FERMER ✕</button>
+      </div>
+    </div>
+    <div id="drillContent"></div>
+    <div id="ragResults"></div>
+    <div id="histResults"></div>
+  </div>
+
+  <!-- Carte mondiale -->
+  <div class="sm-card sm-full">
+    <h2>CONCENTRATION MONDIALE RAFFINAGE</h2>
+    <div id="worldMap"></div>
+  </div>
+
+  <!-- Bottleneck radar -->
+  <div class="sm-card">
+    <h2>PROFIL VULNERABILITE TOP 8</h2>
+    <div class="sm-chart"><canvas id="criticalityRadar"></canvas></div>
+  </div>
+
+  <!-- HHI Mining vs Refining scatter -->
+  <div class="sm-card">
+    <h2>HHI EXTRACTION vs RAFFINAGE</h2>
+    <div class="sm-chart"><canvas id="hhiScatter"></canvas></div>
+  </div>
+
+  <!-- Recycling rates -->
+  <div class="sm-card">
+    <h2>TAUX DE RECYCLAGE (EOL-RR)</h2>
+    <div class="sm-chart"><canvas id="recyclingChart"></canvas></div>
+  </div>
+
+  <!-- Bottleneck distribution -->
+  <div class="sm-card">
+    <h2>REPARTITION GOULOTS D'ETRANGLEMENT</h2>
+    <div class="sm-chart"><canvas id="bottleneckChart"></canvas></div>
+  </div>
+
+  <!-- Sectors exposure -->
+  <div class="sm-card sm-full">
+    <h2>EXPOSITION SECTORIELLE — NOMBRE DE MATERIAUX CRITIQUES PAR SECTEUR</h2>
+    <div class="sm-chart tall"><canvas id="sectorsChart"></canvas></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/lib/protomaps-leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
+
+<script>
+var depData = null;      // dependency-chains
+var sankeyData = null;    // sankey nodes+links
+var rankingData = null;   // vulnerability ranking
+var bottleneckData = null;
+var sectorsData = null;
+var geoData = null;       // geo-concentration per country
+var historyData = null;   // vulnerability history (Phase 3)
+var historyReference = null;   // référence statique des scores (audit M3)
+var priceData = null;     // real-time prices (Phase 6)
+var worldMap = null;
+var charts = {};
+var currentFilter = 'all';
+
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = 'rgba(255,255,255,.06)';
+
+var COLORS = ['#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ec4899','#14b8a6','#f97316','#06b6d4','#a3e635',
+              '#e879f9','#84cc16','#22d3ee','#fb7185','#c084fc','#facc15','#2dd4bf','#f472b6','#818cf8','#a8a29e','#fbbf24'];
+var BN_COLORS = {
+  refining_monopoly: '#ef4444',
+  mining_dependency: '#f59e0b',
+  byproduct: '#8b5cf6',
+  deep_market: '#10b981'
+};
+var BN_LABELS = {
+  refining_monopoly: 'A — Monopole raffinage',
+  mining_dependency: 'B — Dependance miniere',
+  byproduct: 'C — Sous-produit',
+  deep_market: 'D — Marche profond'
+};
+
+function escH(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function fmtPct(v){ return (v*100).toFixed(0)+'%'; }
+
+document.addEventListener('DOMContentLoaded', async function(){
+  try {
+    await loadAllData();
+    initStats();
+    initRankingTable();
+    initSankey();
+    initWorldMap();
+    initRadar();
+    initHHIScatter();
+    initRecycling();
+    initBottleneck();
+    initSectors();
+  } catch(e) {
+    console.error('[SM] Erreur:', e);
+    var el = document.querySelector('.sm-header');
+    if(el) el.insertAdjacentHTML('afterend',
+      '<div style="padding:8px 12px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:6px;color:#f87171;font-size:10px;font-family:var(--mono);margin-bottom:8px">'+escH(e.message)+'</div>');
+  }
+});
+
+async function loadAllData(){
+  var [chainsResp, sankeyResp, rankResp, bnResp, secResp, geoResp, histResp, priceResp] = await Promise.all([
+    fetch('/api/economic/strategic-metals/dependency-chains').then(function(r){return r.json();}),
+    fetch('/api/economic/strategic-metals/sankey').then(function(r){return r.json();}),
+    fetch('/api/economic/strategic-metals/vulnerability-ranking').then(function(r){return r.json();}),
+    fetch('/api/economic/strategic-metals/bottlenecks').then(function(r){return r.json();}),
+    fetch('/api/economic/strategic-metals/sectors').then(function(r){return r.json();}),
+    fetch('/api/economic/strategic-metals/geo-concentration').then(function(r){return r.json();}),
+    fetch('/api/economic/strategic-metals/vulnerability-history').then(function(r){return r.json();}).catch(function(){ return {success:false}; }),
+    fetch('/api/economic/strategic-metals/prices').then(function(r){return r.json();}).catch(function(){ return {success:false}; })
+  ]);
+  if(!chainsResp.success) throw new Error(chainsResp.error||'dependency-chains API error');
+  depData = chainsResp.materials;
+  sankeyData = sankeyResp;
+  rankingData = rankResp.ranking;
+  bottleneckData = bnResp.bottlenecks;
+  sectorsData = secResp.sectors;
+  geoData = geoResp.success ? geoResp.countries : [];
+  historyData = histResp.success ? histResp.materials : null;
+  historyReference = histResp.success ? histResp.reference : null;
+  priceData = priceResp.success ? priceResp.prices : null;
+}
+
+function initStats(){
+  var crit=0, high=0, med=0, byp=0;
+  depData.forEach(function(m){
+    if(m.vulnerability_score >= 85) crit++;
+    else if(m.vulnerability_score >= 70) high++;
+    else med++;
+    if(m.is_byproduct) byp++;
+  });
+  document.getElementById('criticalCount').textContent = crit;
+  document.getElementById('highCount').textContent = high;
+  document.getElementById('mediumCount').textContent = med;
+  document.getElementById('byproductCount').textContent = byp;
+  document.getElementById('totalMetals').textContent = depData.length;
+  document.getElementById('sectorCount').textContent = (sectorsData ? Object.keys(sectorsData).length : '?') + ' secteurs';
+}
+
+function initRankingTable(){
+  var tbody = document.querySelector('#rankTable tbody');
+  var html = '';
+  rankingData.forEach(function(m, i){
+    var bnLetter = m.bottleneck_type === 'refining_monopoly' ? 'A' :
+                   m.bottleneck_type === 'mining_dependency' ? 'B' :
+                   m.bottleneck_type === 'byproduct' ? 'C' : 'D';
+    var vulnColor = m.vulnerability_score >= 85 ? '#ef4444' :
+                    m.vulnerability_score >= 70 ? '#f59e0b' : '#10b981';
+
+    // Phase 3: history data
+    // Score tiré d'une référence statique : sans révision observée, pas de moyenne ni de tendance (audit M3)
+    var hist = historyData && historyData[m.code];
+    var isRef = !hist || hist.static;
+    var refTitle = 'Référence statique' + (historyReference ? ' (' + historyReference + ')' : '') +
+                   (hist && hist.since ? ', observée depuis le ' + hist.since : '') + ' : aucune révision, aucune série.';
+    var refCell = '<span title="' + escH(refTitle) + '">réf.</span>';
+    var avg7 = isRef ? refCell : (hist.avg_7d != null ? hist.avg_7d : '—');
+    var avg30 = isRef ? refCell : (hist.avg_30d != null ? hist.avg_30d : '—');
+    var trend = isRef ? null : hist.trend_7d;
+    var trendIcon = trend != null && trend > 0.5 ? '<span style="color:#ef4444">▲+'+trend+'</span>' :
+                    trend != null && trend < -0.5 ? '<span style="color:#10b981">▼'+trend+'</span>' :
+                    '<span style="color:var(--dim)">—</span>';
+    var sparkSvg = isRef ? '' : miniSparkline(hist.sparkline, 50, 16, vulnColor);
+
+    // Phase 6: price data
+    var px = priceData && priceData[m.code];
+    var proxyTicker = px ? px.ticker : '—';
+    var chg30 = px ? px.chg_30d : null;
+    var pxStress = px ? px.price_stress : null;
+    var chg30Html = chg30 !== null ?
+      '<span style="color:' + (chg30 >= 0 ? '#10b981' : '#ef4444') + '">' + (chg30 >= 0 ? '+' : '') + chg30.toFixed(1) + '%</span>' :
+      '<span style="color:var(--dim)">—</span>';
+    var stressHtml = pxStress !== null ?
+      '<span style="color:' + (pxStress >= 60 ? '#ef4444' : pxStress >= 30 ? '#f59e0b' : '#10b981') + '">' + pxStress.toFixed(0) + '</span>' :
+      '<span style="color:var(--dim)">—</span>';
+
+    html += '<tr>' +
+      '<td>'+(i+1)+'</td>' +
+      '<td><b>'+escH(m.code)+'</b></td>' +
+      '<td>'+escH(m.symbol)+'</td>' +
+      '<td><span style="color:'+vulnColor+';font-weight:700">'+m.vulnerability_score+'</span> '+sparkSvg+'</td>' +
+      '<td style="font-size:9px;color:var(--dim)">'+avg7+'</td>' +
+      '<td style="font-size:9px;color:var(--dim)">'+avg30+'</td>' +
+      '<td>'+trendIcon+'</td>' +
+      '<td style="font-size:8px;color:var(--dim)" title="'+(px ? escH(px.proxy_name) : '')+'">'+escH(proxyTicker)+'</td>' +
+      '<td>'+chg30Html+'</td>' +
+      '<td>'+stressHtml+'</td>' +
+      '<td>'+m.refining_hhi.toFixed(2)+'</td>' +
+      '<td>'+m.mining_hhi.toFixed(2)+'</td>' +
+      '<td>'+fmtPct(m.recycling_rate)+'</td>' +
+      '<td><span class="bn-badge bn-'+bnLetter+'">TYPE '+bnLetter+'</span></td>' +
+      '<td>'+(m.is_byproduct ? '⬤' : '')+'</td>' +
+    '</tr>';
+  });
+  tbody.innerHTML = html;
+}
+
+function miniSparkline(data, w, h, color){
+  if(!data || data.length < 2) return '';
+  var min = Math.min.apply(null, data);
+  var max = Math.max.apply(null, data);
+  var range = max - min || 1;
+  var step = w / (data.length - 1);
+  var pts = data.map(function(v, i){
+    return (i * step).toFixed(1) + ',' + (h - 1 - ((v - min) / range * (h - 2))).toFixed(1);
+  }).join(' ');
+  return '<svg width="'+w+'" height="'+h+'" style="vertical-align:middle;margin-left:4px">' +
+    '<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '</svg>';
+}
+
+/* ═════════ SANKEY 3-LEVEL ═════════ */
+var fullSankeyNodes = null;
+var fullSankeyLinks = null;
+
+function initSankey(){
+  if(!sankeyData || !sankeyData.success) return;
+  fullSankeyNodes = sankeyData.nodes;
+  fullSankeyLinks = sankeyData.links;
+  drawSankey(fullSankeyNodes, fullSankeyLinks);
+}
+
+function filterSankey(filter, btn){
+  document.querySelectorAll('.sf-btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active');
+  currentFilter = filter;
+
+  if(filter === 'all'){
+    drawSankey(fullSankeyNodes, fullSankeyLinks);
+    return;
+  }
+  // Filter: only show materials of the selected bottleneck_type
+  var allowedNodes = new Set();
+  fullSankeyNodes.forEach(function(n, i){
+    if(n.type === 'material' && n.bottleneck_type === filter) allowedNodes.add(i);
+  });
+
+  // Collect linked app and sector nodes
+  var filteredLinks = [];
+  fullSankeyLinks.forEach(function(l){
+    if(allowedNodes.has(l.source)){
+      allowedNodes.add(l.target);
+      filteredLinks.push(l);
+    }
+  });
+  // Second pass for app→sector links
+  fullSankeyLinks.forEach(function(l){
+    if(allowedNodes.has(l.source) && allowedNodes.has(l.target) && !filteredLinks.includes(l)){
+      filteredLinks.push(l);
+    }
+  });
+
+  // Remap indices
+  var oldToNew = {};
+  var newNodes = [];
+  fullSankeyNodes.forEach(function(n, i){
+    if(allowedNodes.has(i)){
+      oldToNew[i] = newNodes.length;
+      newNodes.push(n);
+    }
+  });
+  var newLinks = filteredLinks.map(function(l){
+    return {source: oldToNew[l.source], target: oldToNew[l.target], value: l.value, criticality: l.criticality};
+  }).filter(function(l){ return l.source !== undefined && l.target !== undefined; });
+
+  drawSankey(newNodes, newLinks);
+}
+
+function drawSankey(nodes, links){
+  var container = document.getElementById('sankeyDiagram');
+  container.innerHTML = '';
+  if(!nodes.length || !links.length) return;
+
+  var width = Math.max(container.clientWidth || 900, 700);
+  var height = Math.max(300, Math.min(700, nodes.length * 16));
+
+  var svg = d3.select('#sankeyDiagram').append('svg')
+    .attr('width', width).attr('height', height);
+
+  var sankey = d3.sankey()
+    .nodeWidth(14).nodePadding(5)
+    .nodeSort(null)
+    .extent([[8,8],[width-8,height-8]]);
+
+  var graph;
+  try {
+    graph = sankey({
+      nodes: nodes.map(function(d){ return Object.assign({},d); }),
+      links: links.map(function(d){ return Object.assign({},d); })
+    });
+  } catch(e) {
+    console.warn('[SANKEY] layout error:', e);
+    return;
+  }
+
+  var tip = document.getElementById('sankeyTip');
+
+  // Links
+  svg.append('g').selectAll('path').data(graph.links).join('path')
+    .attr('class', 'sankey-link')
+    .attr('data-source', function(d){ return d.source.name; })
+    .attr('data-target', function(d){ return d.target.name; })
+    .attr('d', d3.sankeyLinkHorizontal())
+    .attr('stroke', function(d){
+      var c = d.criticality || 50;
+      return c >= 90 ? '#ef4444' : c >= 70 ? '#f59e0b' : c >= 50 ? '#3b82f6' : 'rgba(100,240,200,.5)';
+    })
+    .attr('stroke-width', function(d){ return Math.max(1, d.width); })
+    .attr('fill','none')
+    .attr('opacity', 0.4)
+    .on('mouseover', function(ev, d){
+      d3.select(this).attr('opacity', 0.8);
+      tip.style.display = 'block';
+      tip.innerHTML = escH(d.source.name)+' → '+escH(d.target.name)+'<br>'+d.value+'%'+(d.criticality ? ' | Crit: '+d.criticality : '');
+    })
+    .on('mousemove', function(ev){
+      tip.style.left = (ev.pageX+12)+'px';
+      tip.style.top = (ev.pageY-20)+'px';
+    })
+    .on('mouseout', function(){
+      d3.select(this).attr('opacity', 0.4);
+      tip.style.display = 'none';
+    });
+
+  // Nodes
+  var nodeG = svg.append('g').selectAll('g').data(graph.nodes).join('g');
+
+  nodeG.append('rect')
+    .attr('class', 'sankey-node')
+    .attr('data-name', function(d){ return d.name; })
+    .attr('data-type', function(d){ return d.type; })
+    .attr('x', function(d){return d.x0;}).attr('y', function(d){return d.y0;})
+    .attr('height', function(d){return Math.max(1, d.y1-d.y0);})
+    .attr('width', function(d){return d.x1-d.x0;})
+    .attr('fill', function(d){
+      if(d.type === 'material') return BN_COLORS[d.bottleneck_type] || '#64f0c8';
+      if(d.type === 'application') return 'rgba(100,240,200,.6)';
+      return 'rgba(59,130,246,.6)';
+    })
+    .attr('rx', 2)
+    .style('cursor', 'pointer')
+    .on('click', function(ev, d){ onSankeyNodeClick(d, graph); });
+
+  nodeG.append('text')
+    .attr('class', 'sankey-label')
+    .attr('data-name', function(d){ return d.name; })
+    .attr('x', function(d){ return d.x0 < width/3 ? d.x1+5 : d.x0-5; })
+    .attr('y', function(d){ return (d.y1+d.y0)/2; })
+    .attr('dy','0.35em')
+    .attr('text-anchor', function(d){ return d.x0 < width/3 ? 'start' : 'end'; })
+    .text(function(d){
+      var label = d.name;
+      if(d.vulnerability_score) label += ' ('+d.vulnerability_score+')';
+      return label.length > 35 ? label.slice(0,33)+'…' : label;
+    })
+    .attr('fill','#94a3b8').attr('font-size','9px').attr('font-family','var(--mono)');
+
+  // Reset highlight on background click
+  svg.on('click', function(ev){
+    if(ev.target === this) clearHighlight();
+  });
+}
+
+/* ═════════ WORLD MAP ═════════ */
+function initWorldMap(){
+  worldMap = L.map('worldMap',{zoomControl:false}).setView([25,0],2);
+  var bp = worldMap.createPane('basemapPane');
+  bp.style.zIndex = 100; bp.style.pointerEvents = 'none';
+  protomapsL.leafletLayer({
+    url: '/static/data/basemap.pmtiles',
+    flavor: 'dark',
+    attribution: 'OpenStreetMap/Protomaps',
+    pane: 'basemapPane',
+  }).addTo(worldMap);
+  L.control.zoom({position:'bottomright'}).addTo(worldMap);
+
+  var coords = {
+    CN:[35,105],AU:[-25,134],CL:[-33,-70],CD:[-3,23],ID:[-2,118],RU:[60,100],
+    ZA:[-30,25],BR:[-10,-55],PH:[12,122],CA:[56,-106],US:[39,-98],PE:[-10,-76],
+    AR:[-34,-64],GA:[-1,11],MZ:[-18,35],MG:[-19,47],MM:[21,96],FI:[62,26],
+    BE:[51,4],JP:[36,138],KR:[37,127],DE:[51,10],NO:[62,10],SE:[63,16],
+    IN:[22,78],NC:[-22,166],TJ:[39,71],PL:[52,20],MA:[32,-6],other:[0,0]
+  };
+
+  if(!geoData || !geoData.length) return;
+
+  geoData.forEach(function(c){
+    var ll = coords[c.iso];
+    if(!ll || c.iso === 'other') return;
+    var total = c.refining_materials + c.mining_materials;
+    var radius = Math.min(22, 4 + c.refining_materials * 1.5);
+    var color = c.refining_materials >= 10 ? '#ef4444' :
+                c.refining_materials >= 5 ? '#f59e0b' :
+                c.refining_materials >= 2 ? '#3b82f6' : '#10b981';
+
+    var popup = '<b style="font-size:12px">' + escH(c.iso) + '</b><br>' +
+      '<span style="color:#f87171">Raffinage: ' + c.refining_materials + ' materiaux</span><br>' +
+      c.refining.slice(0,5).map(function(m){ return '  ' + escH(m.code) + ' ' + m.share + '%'; }).join('<br>') +
+      '<br><span style="color:#60a5fa">Extraction: ' + c.mining_materials + ' materiaux</span><br>' +
+      c.mining.slice(0,5).map(function(m){ return '  ' + escH(m.code) + ' ' + m.share + '%'; }).join('<br>');
+
+    L.circleMarker(ll, {
+      radius: radius, fillColor: color, fillOpacity: 0.55,
+      color: color, weight: 1
+    }).bindPopup(popup).addTo(worldMap);
+  });
+}
+
+/* ═════════ RADAR ═════════ */
+function initRadar(){
+  var ctx = document.getElementById('criticalityRadar').getContext('2d');
+  var top8 = rankingData.slice(0, 8);
+
+  charts.radar = new Chart(ctx, {
+    type:'radar',
+    data:{
+      labels:['Raff. HHI','Mine HHI','1-Recyclage','Score Vuln.','Score Crit.'],
+      datasets: top8.map(function(m, i){
+        return {
+          label: m.code,
+          data:[
+            m.refining_hhi * 5,
+            m.mining_hhi * 5,
+            (1 - m.recycling_rate) * 5,
+            m.vulnerability_score / 20,
+            m.criticality_score / 20
+          ],
+          borderColor: COLORS[i], backgroundColor: COLORS[i]+'20', borderWidth:1.5
+        };
+      })
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{r:{beginAtZero:true, max:5, ticks:{stepSize:1,font:{size:8}}, grid:{color:'rgba(255,255,255,.06)'}}},
+      plugins:{legend:{labels:{font:{size:8,family:'var(--mono)'},boxWidth:8}}}
+    }
+  });
+}
+
+/* ═════════ HHI SCATTER ═════════ */
+function initHHIScatter(){
+  var ctx = document.getElementById('hhiScatter').getContext('2d');
+  charts.hhi = new Chart(ctx, {
+    type:'scatter',
+    data:{
+      datasets:[{
+        label: 'Materiaux',
+        data: rankingData.map(function(m){
+          return {x: m.mining_hhi, y: m.refining_hhi, label: m.code};
+        }),
+        backgroundColor: rankingData.map(function(m){ return BN_COLORS[m.bottleneck_type] || '#64f0c8'; }),
+        pointRadius: rankingData.map(function(m){ return 4 + m.vulnerability_score/20; }),
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{
+        x:{title:{display:true,text:'HHI Extraction',font:{size:9}}, min:0, max:1},
+        y:{title:{display:true,text:'HHI Raffinage',font:{size:9}}, min:0, max:1}
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          callbacks:{
+            label:function(ctx){
+              var d = rankingData[ctx.dataIndex];
+              return d.code+' Mine:'+d.mining_hhi.toFixed(2)+' Raff:'+d.refining_hhi.toFixed(2)+' V:'+d.vulnerability_score;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+/* ═════════ RECYCLING ═════════ */
+function initRecycling(){
+  var ctx = document.getElementById('recyclingChart').getContext('2d');
+  var sorted = rankingData.slice().sort(function(a,b){ return b.recycling_rate - a.recycling_rate; });
+  charts.recycling = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: sorted.map(function(m){ return m.code; }),
+      datasets:[{
+        data: sorted.map(function(m){ return m.recycling_rate * 100; }),
+        backgroundColor: sorted.map(function(m){
+          var r = m.recycling_rate;
+          return r >= 0.25 ? '#10b981' : r >= 0.10 ? '#f59e0b' : '#ef4444';
+        })
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{beginAtZero:true, max:60, title:{display:true,text:'EOL-RR (%)',font:{size:9}}, ticks:{font:{size:8}}},
+        y:{ticks:{font:{size:8,family:'var(--mono)'}}}
+      }
+    }
+  });
+}
+
+/* ═════════ BOTTLENECK ═════════ */
+function initBottleneck(){
+  var ctx = document.getElementById('bottleneckChart').getContext('2d');
+  var types = ['refining_monopoly','mining_dependency','byproduct','deep_market'];
+  var labels = types.map(function(t){ return BN_LABELS[t]; });
+  var counts = types.map(function(t){
+    return bottleneckData && bottleneckData[t] ? bottleneckData[t].count : 0;
+  });
+  var colors = types.map(function(t){ return BN_COLORS[t]; });
+
+  charts.bottleneck = new Chart(ctx, {
+    type:'doughnut',
+    data:{labels:labels, datasets:[{data:counts, backgroundColor:colors}]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{font:{size:9,family:'var(--mono)'},boxWidth:8}}}
+    }
+  });
+}
+
+/* ═════════ SECTORS ═════════ */
+function initSectors(){
+  var ctx = document.getElementById('sectorsChart').getContext('2d');
+  if(!sectorsData) return;
+  var sorted = Object.entries(sectorsData)
+    .sort(function(a,b){ return b[1].max_criticality - a[1].max_criticality; })
+    .slice(0, 20);
+
+  charts.sectors = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: sorted.map(function(e){ return e[0]; }),
+      datasets:[{
+        label:'Nb materiaux',
+        data: sorted.map(function(e){ return e[1].count; }),
+        backgroundColor: sorted.map(function(e){
+          var c = e[1].max_criticality;
+          return c >= 90 ? '#ef4444' : c >= 70 ? '#f59e0b' : c >= 50 ? '#3b82f6' : '#10b981';
+        })
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, indexAxis:'y',
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{beginAtZero:true, ticks:{stepSize:1,font:{size:8}}, title:{display:true,text:'Materiaux critiques',font:{size:9}}},
+        y:{ticks:{font:{size:8,family:'var(--mono)'}}}
+      }
+    }
+  });
+}
+
+/* ═════════ PHASE 2 — SANKEY HIGHLIGHT ═════════ */
+var highlightedNode = null;
+
+function highlightChain(node, graph){
+  var svg = d3.select('#sankeyDiagram svg');
+  // Toggle: if same node clicked again, clear
+  if(highlightedNode === node.name){
+    clearHighlight();
+    return;
+  }
+  highlightedNode = node.name;
+
+  // Build set of connected node names
+  var connectedNodes = new Set([node.name]);
+  // For material: follow downstream (mat→app→sector)
+  if(node.type === 'material'){
+    graph.links.forEach(function(l){
+      if(l.source.name === node.name){
+        connectedNodes.add(l.target.name);
+        // Also follow app→sector
+        graph.links.forEach(function(l2){
+          if(l2.source.name === l.target.name) connectedNodes.add(l2.target.name);
+        });
+      }
+    });
+  }
+  // For application: follow upstream (mat) + downstream (sector)
+  else if(node.type === 'application'){
+    graph.links.forEach(function(l){
+      if(l.target.name === node.name) connectedNodes.add(l.source.name);
+      if(l.source.name === node.name) connectedNodes.add(l.target.name);
+    });
+  }
+  // For sector: follow upstream (app→mat)
+  else if(node.type === 'sector'){
+    graph.links.forEach(function(l){
+      if(l.target.name === node.name){
+        connectedNodes.add(l.source.name);
+        graph.links.forEach(function(l2){
+          if(l2.target.name === l.source.name) connectedNodes.add(l2.source.name);
+        });
+      }
+    });
+  }
+
+  svg.classed('has-highlight', true);
+
+  // Highlight links where both source and target are in the connected set
+  svg.selectAll('path.sankey-link').classed('hl', function(d){
+    return connectedNodes.has(d.source.name) && connectedNodes.has(d.target.name);
+  });
+  svg.selectAll('rect.sankey-node').classed('hl', function(d){
+    return connectedNodes.has(d.name);
+  });
+  svg.selectAll('text.sankey-label').classed('hl', function(d){
+    return connectedNodes.has(d.name);
+  });
+
+  // Also highlight the corresponding row in the ranking table
+  document.querySelectorAll('#rankTable tbody tr').forEach(function(tr){
+    var code = tr.querySelector('td:nth-child(2) b');
+    if(code && connectedNodes.has(code.textContent)){
+      tr.style.background = 'rgba(100,240,200,.08)';
+    } else {
+      tr.style.background = '';
+    }
+  });
+}
+
+function clearHighlight(){
+  highlightedNode = null;
+  var svg = d3.select('#sankeyDiagram svg');
+  svg.classed('has-highlight', false);
+  svg.selectAll('.hl').classed('hl', false);
+  document.querySelectorAll('#rankTable tbody tr').forEach(function(tr){
+    tr.style.background = '';
+  });
+}
+
+/* ═════════ CLICK-TO-DRILL ═════════ */
+var drillCache = {};
+var ROLE_LABELS = {
+  producer: 'PRODUCTEURS / MINEURS',
+  refiner: 'RAFFINEURS',
+  transformer: 'TRANSFORMATEURS',
+  end_user: 'UTILISATEURS FINAUX'
+};
+var ROLE_ORDER = ['producer', 'refiner', 'transformer', 'end_user'];
+
+function onSankeyNodeClick(node, graph){
+  highlightChain(node, graph);
+  if(node.type === 'material'){
+    drillMaterial(node.name);
+  } else if(node.type === 'application'){
+    // Find which materials feed this application
+    var matCodes = [];
+    graph.links.forEach(function(l){
+      if(l.target === node && l.source.type === 'material') matCodes.push(l.source.name);
+    });
+    drillApplication(node.name, matCodes);
+  } else if(node.type === 'sector'){
+    // Find materials feeding this sector via applications
+    var matCodes = [];
+    var appNodes = new Set();
+    graph.links.forEach(function(l){
+      if(l.target === node && l.source.type === 'application') appNodes.add(l.source);
+    });
+    graph.links.forEach(function(l){
+      if(appNodes.has(l.target) && l.source.type === 'material') matCodes.push(l.source.name);
+    });
+    drillSector(node.name, matCodes);
+  }
+}
+
+function closeDrill(){
+  document.getElementById('drillPanel').classList.remove('open');
+  document.getElementById('ragResults').innerHTML = '';
+  clearHighlight();
+}
+
+async function fetchActors(materialCode){
+  if(drillCache[materialCode]) return drillCache[materialCode];
+  try {
+    var resp = await fetch('/api/economic/strategic-metals/actors/'+encodeURIComponent(materialCode));
+    var data = await resp.json();
+    if(data.success) {
+      drillCache[materialCode] = data.actors;
+      return data.actors;
+    }
+  } catch(e) { console.warn('[DRILL] fetch error:', e); }
+  return [];
+}
+
+function renderActorCard(actor, idx){
+  var roleClass = 'role-' + actor.role;
+  var roleName = actor.role === 'producer' ? 'PROD' :
+                 actor.role === 'refiner' ? 'RAFF' :
+                 actor.role === 'transformer' ? 'TRANSF' : 'END USER';
+  var actorId = 'actor-' + idx + '-' + actor.name.replace(/[^a-zA-Z0-9]/g,'');
+  var html = '<div class="drill-actor" id="' + actorId + '" onclick="toggleActorArticles(this,\'' + escAttr(actor.name) + '\')">';
+  html += '<div><span class="drill-actor-name">' + escH(actor.name) + '</span>';
+  html += '<span class="drill-actor-country">' + escH(actor.country) + '</span></div>';
+  html += '<span class="drill-actor-role ' + roleClass + '">' + roleName + '</span>';
+  html += '<div class="drill-tickers">';
+  if(actor.ticker_yf) html += '<span class="drill-ticker" title="Yahoo Finance">' + escH(actor.ticker_yf) + '</span>';
+  if(actor.ticker_ak) html += '<span class="drill-ticker ak" title="AKShare (CN)">' + escH(actor.ticker_ak) + '</span>';
+  if(!actor.ticker_yf && !actor.ticker_ak) html += '<span class="drill-ticker" style="opacity:.4">pas de ticker</span>';
+  html += '</div>';
+  html += '<div class="drill-mcap">' + (actor.market_cap || '') + ' cap</div>';
+  html += '<span class="drill-expand-hint">clic → articles RSS</span>';
+  html += '<div class="drill-articles" style="display:none"></div>';
+  html += '</div>';
+  return html;
+}
+
+function escAttr(s){ return s.replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+
+function renderActorsByRole(actors, title){
+  var panel = document.getElementById('drillPanel');
+  var content = document.getElementById('drillContent');
+  document.getElementById('drillTitle').textContent = title;
+
+  if(!actors.length){
+    content.innerHTML = '<div class="drill-no-data">Aucun acteur industriel reference pour cette selection.</div>';
+    panel.classList.add('open');
+    panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+    return;
+  }
+  // Store current drill material for RAG button
+  panel.dataset.drillTitle = title;
+
+  var grouped = {};
+  ROLE_ORDER.forEach(function(r){ grouped[r] = []; });
+  actors.forEach(function(a){ if(grouped[a.role]) grouped[a.role].push(a); });
+
+  var html = '';
+  ROLE_ORDER.forEach(function(role){
+    if(!grouped[role].length) return;
+    html += '<div class="drill-section-label">' + ROLE_LABELS[role] + ' (' + grouped[role].length + ')</div>';
+    html += '<div class="drill-actors">';
+    grouped[role].forEach(function(a, i){ html += renderActorCard(a, role+i); });
+    html += '</div>';
+  });
+
+  content.innerHTML = html;
+  panel.classList.add('open');
+  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+async function drillMaterial(materialCode){
+  var actors = await fetchActors(materialCode);
+  renderActorsByRole(actors, 'ACTEURS — ' + materialCode);
+}
+
+async function drillApplication(appName, matCodes){
+  var allActors = [];
+  var seen = new Set();
+  for(var i=0; i<matCodes.length; i++){
+    var actors = await fetchActors(matCodes[i]);
+    actors.forEach(function(a){
+      var key = a.name + '|' + a.role;
+      if(!seen.has(key)){
+        seen.add(key);
+        allActors.push(a);
+      }
+    });
+  }
+  // For applications: show transformers + end_users primarily, but include upstream too
+  renderActorsByRole(allActors, 'ACTEURS — ' + appName + ' (' + matCodes.join(', ') + ')');
+}
+
+async function drillSector(sectorName, matCodes){
+  var allActors = [];
+  var seen = new Set();
+  for(var i=0; i<matCodes.length; i++){
+    var actors = await fetchActors(matCodes[i]);
+    actors.forEach(function(a){
+      var key = a.name + '|' + a.role;
+      if(!seen.has(key)){
+        seen.add(key);
+        allActors.push(a);
+      }
+    });
+  }
+  renderActorsByRole(allActors, 'ACTEURS — Secteur: ' + sectorName + ' (' + matCodes.join(', ') + ')');
+}
+
+/* ═════════ PHASE 4 — BRIDGE ARCHIVISTE / RAG ═════════ */
+var ragCache = {};
+
+async function loadRAGContext(){
+  var btn = document.getElementById('ragBtn');
+  var resultsDiv = document.getElementById('ragResults');
+  var title = document.getElementById('drillTitle').textContent;
+  // Extract material code from title "ACTEURS — LITHIUM" or similar
+  var match = title.match(/—\s*(.+?)(?:\s*\(|$)/);
+  var query = match ? match[1].trim() : title;
+
+  if(ragCache[query]){
+    renderRAGResults(resultsDiv, ragCache[query]);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'RECHERCHE...';
+  resultsDiv.innerHTML = '<div style="font-size:9px;color:var(--dim);padding:8px">Interrogation RAG FAISS...</div>';
+
+  try {
+    var resp = await fetch('/api/rag/search', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        query: 'dependances strategiques ' + query + ' chaine approvisionnement vulnerabilite',
+        domains: ['rss', 'economic', 'conflict'],
+        max_results: 8,
+        min_score: 0.05,
+        mode: 'faiss'
+      })
+    });
+    var data = await resp.json();
+    var docs = data.documents || [];
+    ragCache[query] = docs;
+    renderRAGResults(resultsDiv, docs);
+  } catch(e){
+    console.warn('[RAG] search error:', e);
+    resultsDiv.innerHTML = '<div style="font-size:9px;color:#f87171;padding:8px">Erreur RAG: '+escH(e.message)+'</div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'CONTEXTE RAG';
+  }
+}
+
+function renderRAGResults(div, docs){
+  if(!docs.length){
+    div.innerHTML = '<div class="drill-rag-results"><div style="font-size:9px;color:var(--dim)">Aucun document pertinent dans l\'index RAG.</div></div>';
+    return;
+  }
+  var html = '<div class="drill-rag-results"><div class="drill-section-label">CONTEXTE DOCUMENTAIRE RAG (' + docs.length + ' docs)</div>';
+  docs.forEach(function(doc){
+    var title = doc.title || doc.source || '(sans titre)';
+    var domain = doc.domain || 'unknown';
+    var score = doc.score || doc.relevance_score || 0;
+    var snippet = doc.content || doc.text || '';
+    if(snippet.length > 200) snippet = snippet.substring(0, 198) + '...';
+    var link = doc.link || doc.url || '';
+
+    html += '<div class="drill-rag-doc">';
+    html += '<span class="drill-rag-doc-score">' + (score * 100).toFixed(0) + '%</span>';
+    if(link){
+      html += '<a href="'+escH(link)+'" target="_blank" rel="noopener" class="drill-rag-doc-title">' + escH(title.length > 80 ? title.substring(0,78)+'...' : title) + '</a>';
+    } else {
+      html += '<span class="drill-rag-doc-title">' + escH(title.length > 80 ? title.substring(0,78)+'...' : title) + '</span>';
+    }
+    html += '<span class="drill-rag-doc-domain">' + escH(domain) + '</span>';
+    if(snippet) html += '<div class="drill-rag-doc-snippet">' + escH(snippet) + '</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+  div.innerHTML = html;
+}
+
+/* ═════════ BRIDGE ARCHIVISTE V5 — HISTORIQUE ═════════ */
+var histCache = {};
+
+async function loadHistContext(){
+  var btn = document.getElementById('histBtn');
+  var resultsDiv = document.getElementById('histResults');
+  var title = document.getElementById('drillTitle').textContent;
+  var match = title.match(/—\s*(.+?)(?:\s*\(|$)/);
+  var query = match ? match[1].trim() : title;
+
+  if(histCache[query]){
+    renderHistResults(resultsDiv, histCache[query]);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'RECHERCHE...';
+  resultsDiv.innerHTML = '<div style="font-size:9px;color:var(--dim);padding:8px">Interrogation Archiviste V5...</div>';
+
+  try {
+    var resp = await fetch('/archiviste-v4/api/temporal-query', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        query: query + ' supply chain dependance strategique',
+        days: 90,
+        limit: 8,
+        domains: ['rss', 'economic', 'conflict'],
+        with_sentiment: true
+      })
+    });
+    var data = await resp.json();
+    histCache[query] = data;
+    renderHistResults(resultsDiv, data);
+  } catch(e){
+    console.warn('[HIST] search error:', e);
+    resultsDiv.innerHTML = '<div style="font-size:9px;color:#f87171;padding:8px">Erreur: '+escH(e.message)+'</div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'HISTORIQUE';
+  }
+}
+
+function renderHistResults(div, data){
+  if(!data.success || !data.total_results){
+    div.innerHTML = '<div class="drill-rag-results"><div style="font-size:9px;color:var(--dim)">Aucun contexte historique.</div></div>';
+    return;
+  }
+  var html = '<div class="drill-rag-results"><div class="drill-section-label" style="color:#bda4ff">CONTEXTE HISTORIQUE ARCHIVISTE ('+data.total_results+' résultats / '+data.days+' j)</div>';
+
+  // Sentiment stats
+  if(data.sentiment_stats && data.sentiment_stats.total > 0){
+    var s = data.sentiment_stats;
+    html += '<div style="display:flex;gap:8px;margin-bottom:6px;font-family:var(--mono);font-size:8px">';
+    html += '<span style="color:#64f0c8">+ '+s.positive+'</span>';
+    html += '<span style="color:var(--dim)">~ '+(s.neutral||0)+'</span>';
+    html += '<span style="color:#ff5f63">&minus; '+s.negative+'</span>';
+    html += '</div>';
+  }
+
+  // RSS articles
+  (data.results.rss || []).forEach(function(a){
+    var sentDot = a.sentiment_type==='negative'?'<span style="color:#ff5f63">&bull;</span> ':a.sentiment_type==='positive'?'<span style="color:#64f0c8">&bull;</span> ':'';
+    html += '<div class="drill-rag-doc">';
+    html += '<span class="drill-rag-doc-score">'+(a.global_score||0).toFixed(0)+'</span>';
+    html += '<span class="drill-rag-doc-title">'+sentDot+escH((a.title||'').substring(0,80))+'</span>';
+    html += '<span class="drill-rag-doc-domain">'+(a.date||'').split('T')[0]+'</span>';
+    if(a.snippet) html += '<div class="drill-rag-doc-snippet">'+escH(a.snippet.substring(0,180))+'</div>';
+    html += '</div>';
+  });
+
+  // Social posts
+  (data.results.social || []).forEach(function(a){
+    html += '<div class="drill-rag-doc">';
+    html += '<span class="drill-rag-doc-domain" style="background:rgba(68,204,255,.1);color:#44ccff">'+escH(a.platform||'SOCIAL')+'</span>';
+    html += '<span class="drill-rag-doc-title">'+escH((a.content||'').substring(0,100))+'</span>';
+    html += '</div>';
+  });
+
+  html += '</div>';
+  div.innerHTML = html;
+}
+
+/* ═════════ PHASE 5C — ACTOR → RSS ARTICLES ═════════ */
+var articlesCache = {};
+
+async function toggleActorArticles(card, companyName){
+  var articlesDiv = card.querySelector('.drill-articles');
+  if(!articlesDiv) return;
+
+  // Toggle: if already open, close
+  if(card.classList.contains('expanded')){
+    card.classList.remove('expanded');
+    articlesDiv.style.display = 'none';
+    return;
+  }
+
+  card.classList.add('expanded');
+  articlesDiv.style.display = 'block';
+
+  // Check cache
+  if(articlesCache[companyName]){
+    renderArticlesInCard(articlesDiv, articlesCache[companyName]);
+    return;
+  }
+
+  articlesDiv.innerHTML = '<div class="drill-articles-loading">Recherche articles...</div>';
+
+  try {
+    var searchName = simplifyCompanyName(companyName);
+    var resp = await fetch('/api/articles/filter?search=' + encodeURIComponent(searchName) + '&limit=5');
+    var data = await resp.json();
+    var articles = [];
+    if(Array.isArray(data)){ articles = data; }
+    else if(data.articles){ articles = data.articles; }
+
+    articlesCache[companyName] = articles;
+    renderArticlesInCard(articlesDiv, articles);
+  } catch(e){
+    console.warn('[5C] articles fetch error:', e);
+    articlesDiv.innerHTML = '<div class="drill-articles-none">Erreur de recherche</div>';
+  }
+}
+
+function simplifyCompanyName(name){
+  // Remove common suffixes for better LIKE search
+  return name
+    .replace(/\s*\(ex [^)]+\)/i, '')
+    .replace(/\s+(Inc|Corp|Ltd|AG|SA|SE|NV|PLC|ASA|Co|Group|Holdings|Resources|Materials|Solutions|Technologies|Corporation)\b\.?/gi, '')
+    .trim();
+}
+
+function renderArticlesInCard(div, articles){
+  if(!articles.length){
+    div.innerHTML = '<div class="drill-articles-none">Aucun article recent mentionnant cet acteur</div>';
+    return;
+  }
+  var html = '';
+  articles.forEach(function(art){
+    var date = art.pub_date || art.date || '';
+    if(date.length > 10) date = date.substring(0, 10);
+    var sentiment = art.sentiment_type || 'neutral';
+    var sentClass = sentiment === 'positive' ? 'positive' :
+                    sentiment === 'negative' ? 'negative' : 'neutral';
+    var title = art.title || '(sans titre)';
+    var link = art.link || '#';
+
+    html += '<div class="drill-article">';
+    html += '<span class="drill-article-date">' + escH(date) + '</span>';
+    html += '<span class="drill-article-title"><a href="' + escH(link) + '" target="_blank" rel="noopener">' + escH(title.length > 80 ? title.substring(0,78) + '…' : title) + '</a></span>';
+    html += '<span class="drill-article-sentiment ' + sentClass + '">' + escH(sentiment) + '</span>';
+    html += '</div>';
+  });
+  div.innerHTML = html;
+}
+</script>
+{% endblock %}

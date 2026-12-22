@@ -1,0 +1,151 @@
+<!-- templates/indicators_france_dashboard.html -->
+{% extends "base.html" %}
+
+{% block title %}Indicateurs Économiques Français - Eurostat & INSEE{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/indicators-override.css') }}">
+<div id="indicators-page" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-gray-900 min-h-screen">
+
+    <!-- En-tête -->
+    <div class="mb-8 text-center">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 mb-4 shadow-lg">
+            <i class="fas fa-flag-france text-2xl text-white"></i>
+        </div>
+        <h1 class="text-4xl font-bold text-white mb-3">
+            🇫🇷 Indicateurs Économiques Français
+        </h1>
+        <p class="text-xl text-gray-300 max-w-3xl mx-auto">
+            Données officielles Eurostat, INSEE et marchés financiers France
+        </p>
+        <div class="mt-4 flex justify-center space-x-4 text-sm text-gray-400 flex-wrap gap-2">
+            <span>🇪🇺 Eurostat API</span>
+            <span>🇫🇷 INSEE (scraping)</span>
+            <span>📈 CAC 40</span>
+            <span>🎓 Usage: Éducation & Recherche</span>
+        </div>
+        <div class="flex items-center justify-center space-x-4 text-slate-300 text-sm mt-3">
+            <a href="/" class="hover:text-yellow-400 transition-colors">
+                <i class="fas fa-arrow-left mr-2"></i>Retour Accueil
+            </a>
+        </div>
+        </div>
+
+        <!-- Statut système -->
+        <div id="systemStatus" class="bg-gradient-to-r from-green-500 to-emerald-600 border-2 border-green-400 rounded-xl p-4 mb-6 shadow-xl">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div class="flex items-center">
+                    <i class="fas fa-check-circle text-black text-xl mr-3"></i>
+                    <div>
+                        <h4 class="font-bold text-black">Système opérationnel</h4>
+                        <p class="text-sm text-gray-900">Sources: Eurostat, INSEE, Yahoo Finance</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <button id="refreshDataBtn" class="bg-yellow-400 hover:bg-yellow-500 text-black font-bold px-4 py-2 rounded-lg text-sm transition whitespace-nowrap flex items-center shadow-lg">
+                        <i class="fas fa-sync-alt mr-2"></i>Actualiser
+                    </button>
+                    <a href="/indicators" class="bg-purple-500 hover:bg-purple-600 text-white font-bold px-4 py-2 rounded-lg text-sm transition whitespace-nowrap flex items-center shadow-lg">
+                        <i class="fas fa-globe mr-2"></i>Indicateurs Internationaux
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grille des indicateurs Eurostat -->
+        <div class="bg-gray-800 rounded-xl shadow-xl p-6 mb-8 border-2 border-blue-500">
+            <h3 class="text-2xl font-bold text-white mb-4 flex items-center">
+                <i class="fas fa-chart-bar mr-2 text-blue-400"></i>
+                Indicateurs Eurostat Officiels
+            </h3>       
+            <div id="eurostatIndicatorsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Cartes Eurostat générées dynamiquement -->
+            </div>
+        </div>
+
+        <!-- Section indicateurs INSEE -->
+        <div class="mb-8">
+            <h3 class="text-2xl font-bold text-white mb-4 flex items-center">
+                <i class="fas fa-star mr-2 text-yellow-400"></i>
+                Indicateurs INSEE (temps réel)
+            </h3>
+            <div id="inseeIndicatorsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Cartes INSEE générées dynamiquement -->
+            </div>
+        </div>
+
+        <!-- Graphique CAC 40 -->
+        <div class="bg-gradient-to-br from-red-500 to-pink-600 rounded-xl shadow-2xl p-6 mb-8 border-2 border-red-400">
+            <h3 class="text-2xl font-bold text-white mb-4 flex items-center">
+                <i class="fas fa-chart-line mr-2 text-yellow-300"></i>
+                Évolution CAC 40
+            </h3>
+            <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+                <div id="cac40Info" class="text-sm text-white font-semibold">
+                    Chargement...
+                </div>
+                <select id="periodSelect" class="border-2 border-white bg-white text-black font-bold rounded-lg px-3 py-2 text-sm">
+                    <option value="1mo">1 mois</option>
+                    <option value="3mo">3 mois</option>
+                    <option value="6mo" selected>6 mois</option>
+                    <option value="1y">1 an</option>
+                    <option value="2y">2 ans</option>
+                </select>
+            </div>
+            <div class="h-80 bg-white rounded-lg p-4">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Tableau détaillé -->
+        <div class="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl shadow-2xl p-6 mb-8 border-2 border-cyan-400">
+            <h3 class="text-2xl font-bold text-white mb-4 flex items-center">
+                <i class="fas fa-table mr-2 text-yellow-300"></i>
+                Données détaillées France
+            </h3>
+            <div class="overflow-x-auto bg-white rounded-lg">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-black uppercase">Indicateur</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-black uppercase">Valeur</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-black uppercase">Variation</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-black uppercase">Période</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-black uppercase">Source</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-black uppercase">Fiabilité</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailedTableBody" class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="6" class="px-6 py-8 text-center text-black font-semibold">
+                                <i class="fas fa-spinner fa-spin mr-2"></i>Chargement des données
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="mt-8 pt-6 border-t border-gray-700 text-center text-sm text-gray-400">
+            <p>Données fournies par Eurostat (API), INSEE (scraping page d'accueil) et Yahoo Finance</p>
+            <p class="mt-2">Usage éducatif et recherche - Dernière mise à jour : <span id="lastUpdate">--</span></p>
+            <div class="mt-3 flex justify-center space-x-4 flex-wrap gap-2">
+                <a href="https://ec.europa.eu/eurostat" target="_blank" class="text-blue-400 hover:text-blue-300 transition">
+                    <i class="fas fa-external-link-alt mr-1"></i>Eurostat
+                </a>
+                <a href="https://www.insee.fr" target="_blank" class="text-blue-400 hover:text-blue-300 transition">
+                    <i class="fas fa-external-link-alt mr-1"></i>INSEE
+                </a>
+                <a href="https://finance.yahoo.com" target="_blank" class="text-blue-400 hover:text-blue-300 transition">
+                    <i class="fas fa-external-link-alt mr-1"></i>Yahoo Finance
+                </a>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/indicators_france_dashboard.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,405 @@
+
+        /* DESIGN "MISSION CONTROL" - VERSION PROPRE */
+
+        /* Bandeau principal */
+        .mission-header {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.8) 100%), url('../space.jpg') center/cover no-repeat;
+            height: 140px;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 3px solid #f59e0b;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Contenu du header */
+        .mission-header .container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+        }
+
+        /* Titre principal */
+        .mission-title {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-weight: 800;
+            color: #f59e0b;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+            letter-spacing: -0.5px;
+            margin: 0;
+            line-height: 1.1;
+        }
+
+        /* Sous-titre */
+        .mission-subtitle {
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            color: #cbd5e1;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+            margin: 0;
+            line-height: 1.2;
+        }
+
+        /* Badges de statut */
+        .status-badge {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-online {
+            border-left: 3px solid #10b981;
+        }
+
+        .status-dev {
+            border-left: 3px solid #f59e0b;
+        }
+
+        /* Navigation style "tableau de bord" */
+        .nav-panel {
+            background: #000000;
+            border-right: 2px solid #334155;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.3);
+            color: #e5e7eb; /* gray-200 */
+        }
+
+        .nav-item {
+            background: #111111;
+            border: 1px solid #333333;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 3px;
+            background: linear-gradient(180deg, #f59e0b 0%, #84cc16 100%);
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .nav-item:hover {
+            transform: translateX(4px);
+            border-color: #f59e0b;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+        }
+
+        .nav-item:hover::before {
+            transform: scaleY(1);
+        }
+
+        .nav-icon {
+            color: #f59e0b;
+            font-size: 1.1rem;
+            min-width: 24px;
+        }
+
+        /* Contenu principal style "terminal moderne" */
+        .mission-content {
+            background:
+                radial-gradient(circle at 20% 80%, rgba(30, 41, 59, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(15, 23, 42, 0.1) 0%, transparent 50%),
+                linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            border-left: 1px solid #e2e8f0;
+        }
+
+        /* Cartes de données style "interface tactique" */
+        .data-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .data-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #f59e0b, #84cc16, #06b6d4);
+        }
+
+        .data-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Indicateurs animés */
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .pulse-indicator {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        /* Bandeau latéral */
+        .side-banner {
+            background: #000000;
+            border: 1px solid #333333;
+            border-radius: 8px;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .side-banner img {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+        }
+
+        /* Indicateurs de couleur pour les technologies */
+        .tech-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .tech-roberta { background: #ef4444; }
+        .tech-spacy { background: #3b82f6; }
+        .tech-mistral { background: #8b5cf6; }
+
+        /* Badge NOUVEAU */
+        .badge-new {
+            display: inline-block;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 8px;
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        /* Badge ÉCONOMIQUE */
+        .badge-economy {
+            display: inline-block;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            font-size: 0.6rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 8px;
+            animation: pulse-glow 1.5s ease-in-out infinite;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .mission-header {
+                height: 100px;
+            }
+
+            .mission-title {
+                font-size: 1.5rem;
+            }
+
+            .nav-panel {
+                transform: translateX(-100%);
+            }
+
+            .nav-panel.active {
+                transform: translateX(0);
+            }
+        }
+
+        /* Scrollbar personnalisée */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #f59e0b 0%, #84cc16 100%);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #d97706 0%, #65a30d 100%);
+        }
+
+        /* Styles existants conservés */
+        .main-content-overlay {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .sentiment-positive { color: #10B981; }
+        .sentiment-negative { color: #EF4444; }
+        .sentiment-neutral { color: #6B7280; }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .learning-status-indicator {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        /* Styles pour l'apprentissage continu */
+            .learning-status-indicator.active {
+                background-color: #d4edda;
+                color: #155724;
+                border: 1px solid #c3e6cb;
+            }
+
+            .learning-status-indicator.inactive {
+                background-color: #fff3cd;
+                color: #856404;
+                border: 1px solid #ffeeba;
+            }
+
+        /* Styles pour les cartes SDR */
+        .sdr-card {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            border: 1px solid #475569;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+            .sdr-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            }
+
+        .sdr-input {
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: #e2e8f0;
+            transition: border-color 0.3s;
+        }
+
+            .sdr-input:focus {
+                outline: none;
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            }
+
+        .sdr-btn-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+            .sdr-btn-primary:hover {
+                background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+                transform: translateY(-1px);
+            }
+
+        /* Badge style */
+        .badge {
+            background: #FFD617;
+            color: #004494;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.85em;
+            position: relative;
+            z-index: 15;
+        }
+
+        .feedback-correction-btn {
+            margin-left: 8px;
+            padding: 2px 6px;
+            background: #4f46e5; /* indigo-600 */
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+            .feedback-correction-btn:hover {
+                background: #4338ca; /* indigo-700 */
+            }
+
+        /* Badge d'alertes dans le header */
+        .alert-badge {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+            border-radius: 50%;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .alert-badge:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.5);
+        }
+
+        .alert-badge i {
+            font-size: 1.1rem;
+        }
+
+        .alert-count {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            background: #f59e0b;
+            color: #000;
+            font-size: 0.7rem;
+            font-weight: 700;
+            border-radius: 10px;
+            padding: 0 6px;
+            border: 2px solid #0f172a;
+        }
+
+        /* Styles de debug supprimés - header professionnel restauré */

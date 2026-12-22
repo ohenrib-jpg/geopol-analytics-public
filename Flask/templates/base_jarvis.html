@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}GEOPOL Intelligence Platform{% endblock %}</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+
+  <!-- GSAP (animations) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" crossorigin="anonymous"></script>
+
+  <!-- Jarvis Theme -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/jarvis.css') }}">
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+  <!-- HEADER COMMUN -->
+  <header id="jarvis-header">
+    <div class="brand">GEO<span>POL</span></div>
+    <div class="h-sep"></div>
+
+    <div class="header-status">
+      <span id="sse-dot" class="dot-idle animate-pulse"></span>
+      <span id="sweep-label">CONNECTING…</span>
+    </div>
+
+    <nav style="display:flex;gap:2px;align-items:center;">
+      <a href="/dashboard" class="btn-jarvis {% if request.endpoint == 'main.dashboard' %}active{% endif %}" style="padding:3px 10px;font-size:10px;">DASHBOARD</a>
+      <a href="/map"       class="btn-jarvis {% if request.endpoint == 'main.geopolitical_map' %}active{% endif %}" style="padding:3px 10px;font-size:10px;">CARTE</a>
+      <a href="/ia-analysis" class="btn-jarvis" style="padding:3px 10px;font-size:10px;">IA</a>
+      <a href="/flux-strategiques" class="btn-jarvis" style="padding:3px 10px;font-size:10px;">FLUX</a>
+      <a href="/weak-indicators/" class="btn-jarvis" style="padding:3px 10px;font-size:10px;">SIGNAUX</a>
+      <a href="/satellite" class="btn-jarvis" style="padding:3px 10px;font-size:10px;">SAT</a>
+      <a href="/archiviste-v4" class="btn-jarvis" style="padding:3px 10px;font-size:10px;">ARCH</a>
+    </nav>
+
+    <div class="header-actions">
+      {% block header_actions %}{% endblock %}
+    </div>
+
+    <div id="header-clock">—</div>
+  </header>
+
+  <!-- CONTENU PRINCIPAL -->
+  {% block body %}{% endblock %}
+
+  <!-- TICKER -->
+  <div id="ticker-bar">
+    <div id="ticker-track">
+      <span class="ticker-item"><span class="dot-ok"></span> GEOPOL INTELLIGENCE PLATFORM — INITIALISATION</span>
+      <span class="ticker-item"><span class="dot-idle"></span> CHARGEMENT DES SOURCES</span>
+      <span class="ticker-item"><span class="dot-ok"></span> GEOPOL INTELLIGENCE PLATFORM — INITIALISATION</span>
+      <span class="ticker-item"><span class="dot-idle"></span> CHARGEMENT DES SOURCES</span>
+    </div>
+  </div>
+
+  <!-- JS COMMUN -->
+  <script>
+    // Horloge UTC
+    (function () {
+      const el = document.getElementById('header-clock');
+      function tick() {
+        const n = new Date();
+        const d = n.toISOString().slice(0, 10);
+        const t = n.toUTCString().slice(17, 22);
+        el.textContent = d + ' · ' + t + ' UTC';
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+
+    // SSE / heartbeat
+    (function () {
+      const dot   = document.getElementById('sse-dot');
+      const label = document.getElementById('sweep-label');
+      if (!dot || !label) return;
+
+      function setLive() {
+        dot.className   = 'dot-ok animate-glow';
+        label.textContent = 'LIVE';
+      }
+      function setWait() {
+        dot.className   = 'dot-warn animate-pulse';
+        label.textContent = 'WAITING…';
+      }
+      function setDead() {
+        dot.className   = 'dot-err';
+        label.textContent = 'OFFLINE';
+      }
+
+      let src;
+      function connectSSE() {
+        try {
+          src = new EventSource('/api/omega/stream');
+          src.onopen    = () => setLive();
+          src.onerror   = () => { setWait(); setTimeout(connectSSE, 8000); src.close(); };
+          src.addEventListener('sweep', () => {
+            setLive();
+            if (typeof onSweepUpdate === 'function') onSweepUpdate();
+          });
+        } catch(e) {
+          // SSE non dispo (P1 pas encore déployé) — silencieux
+          setDead();
+        }
+      }
+
+      // Ping simple pour vérifier que le serveur tourne
+      fetch('/api/diagnostics/health', { signal: AbortSignal.timeout(3000) })
+        .then(r => r.ok ? setLive() : setWait())
+        .catch(() => setWait());
+
+      connectSSE();
+    })();
+
+    // GSAP intro stagger sur .glass-panel
+    if (typeof gsap !== 'undefined') {
+      gsap.from('.glass-panel', {
+        duration: 0.4, opacity: 0, y: 8,
+        stagger: 0.04, ease: 'power2.out', delay: 0.1
+      });
+    }
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

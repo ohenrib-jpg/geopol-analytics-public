@@ -1,0 +1,31 @@
+# Dépendances des tests en intégration continue (.github/workflows/tests.yml).
+# Sous-ensemble de requirements.txt, aux mêmes versions quand elles s'installent :
+# - akshare n'est pas installé (la version épinglée n'est plus publiée) ; le connecteur est facultatif à l'import ;
+# - redis n'est pas épinglé : redis==4.5.0 est incompatible avec celery[redis]>=5.3, celery choisit sa version.
+flask==3.0.0
+flask-login==0.6.3
+# Validation des requêtes du panneau satellite (Flask/modules/satellite/schemas.py), comme en production
+jsonschema>=4.0.0
+werkzeug==3.0.1
+pandas==2.1.4
+numpy==1.26.2
+scipy>=1.13.0
+# Lecture partielle des produits radar NISAR (HDF5), mesure des ports (protocols/nisar_ports.md, S30)
+h5py==3.11.0
+requests==2.31.0
+openpyxl==3.1.2
+python-dotenv==1.0.0
+feedparser==6.0.10
+beautifulsoup4==4.12.2
+lxml==4.9.3
+yfinance==0.2.40
+celery[redis]>=5.3.0
+psutil==5.9.5
+pypdf>=5.0,<7
+Pillow
+cryptography
+# Morphologie du russe (décision de l'auteur du 23/11/2026, addendum 115) : formes de base des mots russes
+pymorphy3==2.0.6
+pymorphy3-dicts-ru==2.4.417150.4580142
+pytest==7.4.3
+flake8==6.1.0

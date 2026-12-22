@@ -1,0 +1,53 @@
+{% extends "base_emma.html" %}
+{% block title %}Flux Strategiques — GEOPOL Analytics{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="{{ url_for('flux_strategiques.static', filename='fluxStrategiques/css/flux-strategiques.css') }}">
+<link rel="stylesheet" href="{{ url_for('flux_strategiques.static', filename='fluxStrategiques/flux.css') }}">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<style>
+  /* Override pour compatibilite EMMA — le module flux gere son propre layout */
+  #flux-app { min-height: calc(100vh - 48px); background: var(--bg, #020408); }
+  .flux-header { position: sticky; top: 0; z-index: 50; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div id="flux-app">
+    <div style="display:flex;align-items:center;justify-content:center;min-height:60vh">
+        <div style="text-align:center">
+            <div style="width:40px;height:40px;border:3px solid #ffb84c;border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto"></div>
+            <p style="color:var(--text,#e4ece8);margin-top:12px;font-family:var(--mono,'IBM Plex Mono',monospace);font-size:10px;letter-spacing:.06em">Initialisation FluxStrategiques...</p>
+        </div>
+    </div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+{% endblock %}
+
+{% block scripts %}
+<script type="module">
+    import * as flux from '{{ url_for('flux_strategiques.static', filename='fluxStrategiques/flux.js') }}';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        const container = document.getElementById('flux-app');
+        if (!container) {
+            console.error('[FluxStrategiques] Container element not found');
+            return;
+        }
+        try {
+            console.log('[FluxStrategiques] Initializing application...');
+            await flux.init(container);
+            console.log('\u2705 Module Flux Strategiques initialise');
+        } catch (error) {
+            console.error('[FluxStrategiques] Initialization failed:', error);
+            container.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;min-height:60vh">'
+                + '<div style="background:rgba(255,95,99,.08);border:1px solid rgba(255,95,99,.3);border-radius:6px;padding:24px;max-width:480px;text-align:center">'
+                + '<div style="color:#ff5f63;font-size:13px;font-weight:600;margin-bottom:8px">Erreur d\'initialisation</div>'
+                + '<div style="color:var(--text,#e4ece8);font-size:11px;margin-bottom:16px">' + error.message + '</div>'
+                + '<button onclick="location.reload()" style="background:#ff5f63;color:#fff;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:10px">Reessayer</button>'
+                + '</div></div>';
+        }
+    });
+</script>
+{% endblock %}

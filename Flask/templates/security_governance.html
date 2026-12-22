@@ -1,0 +1,379 @@
+{% extends 'base_emma.html' %}
+{% block title %}Sécurité & Gouvernance — GEOPOL{% endblock %}
+
+{% block body %}
+<div class="module-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1>SÉCURITÉ & GOUVERNANCE</h1>
+    <div class="mod-desc">Sanctions · Menaces · Corruption · Incidents</div>
+  </div>
+
+  <!-- Onglets -->
+  <div style="display:flex;gap:4px;margin-bottom:14px">
+    <button class="btn-emma active" onclick="showTab('sanctions',this)">SANCTIONS</button>
+    <button class="btn-emma" onclick="showTab('incidents',this)">INCIDENTS</button>
+    <button class="btn-emma" onclick="showTab('corruption',this)">CORRUPTION</button>
+    <button class="btn-emma" onclick="showTab('ocha',this)">CRISES (OCHA)</button>
+    <button class="btn-emma" onclick="showTab('cyber',this)">MENACES CYBER</button>
+    <button class="btn-emma" onclick="showTab('asn',this)">ASN LOOKUP</button>
+  </div>
+
+  <!-- TAB SANCTIONS -->
+  <div id="tab-sanctions" class="sg-tab">
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+      <input type="text" id="sanctions-search" class="emma-input" placeholder="Nom, pays, entité…" style="max-width:300px" oninput="searchSanctions()">
+      <select id="sanctions-source" class="emma-select" onchange="searchSanctions()">
+        <option value="">Toutes sources</option>
+        <option value="OFAC">OFAC (US)</option>
+        <option value="UE">Union Européenne</option>
+        <option value="France">France (DG Trésor)</option>
+        <option value="ONU">ONU</option>
+      </select>
+      <span id="sanctions-count" class="badge badge-danger" style="flex-shrink:0">—</span>
+    </div>
+    <section class="glass-panel">
+      <h3>LISTE DES SANCTIONS <span class="panel-action" onclick="loadSanctions()">↺</span></h3>
+      <div id="sanctions-list"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+  </div>
+
+  <!-- TAB INCIDENTS -->
+  <div id="tab-incidents" class="sg-tab" style="display:none">
+    <section class="glass-panel">
+      <h3>INCIDENTS SÉCURITÉ <span class="panel-action" onclick="loadIncidents()">↺</span></h3>
+      <div id="incidents-list"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+  </div>
+
+  <!-- TAB CORRUPTION -->
+  <div id="tab-corruption" class="sg-tab" style="display:none">
+    <section class="glass-panel">
+      <h3>INDICES DE CORRUPTION <span class="panel-action" onclick="loadCorruption()">↺</span></h3>
+      <div id="corruption-list"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+  </div>
+
+  <!-- TAB OCHA -->
+  <div id="tab-ocha" class="sg-tab" style="display:none">
+    <section class="glass-panel">
+      <h3>CRISES HUMANITAIRES — OCHA <span class="panel-action" onclick="loadOCHA()">↺</span></h3>
+      <div id="ocha-list"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+  </div>
+
+  <!-- TAB MENACES CYBER -->
+  <div id="tab-cyber" class="sg-tab" style="display:none">
+    <div style="display:flex;gap:4px;margin-bottom:10px">
+      <button class="btn-emma active" onclick="showCyberSub('apt',this)" id="cyber-sub-apt">APT</button>
+      <button class="btn-emma" onclick="showCyberSub('cve',this)" id="cyber-sub-cve">CVE</button>
+      <button class="btn-emma" onclick="showCyberSub('iocs',this)" id="cyber-sub-iocs">IOCs</button>
+      <button class="btn-emma" onclick="showCyberSub('rss',this)" id="cyber-sub-rss">RSS CYBER</button>
+    </div>
+    <section class="glass-panel">
+      <div id="cyber-content"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+  </div>
+
+  <!-- TAB ASN LOOKUP -->
+  <div id="tab-asn" class="sg-tab" style="display:none">
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+      <input type="text" id="asn-query" class="emma-input" placeholder="IP, domaine ou ASN (ex: 8.8.8.8, google.com, AS15169)" style="max-width:340px"
+             onkeydown="if(event.key==='Enter')doAsnLookup()">
+      <button class="btn-emma" onclick="doAsnLookup()" style="padding:5px 12px">RECHERCHER</button>
+    </div>
+    <section class="glass-panel">
+      <h3>RÉSULTAT ASN <span id="asn-status" class="mono dim" style="font-size:10px;margin-left:8px"></span></h3>
+      <div id="asn-result"><div class="empty-state">Entrez une IP, un domaine ou un numéro ASN pour lancer la recherche</div></div>
+    </section>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+
+function showTab(tab, btn) {
+  document.querySelectorAll('.sg-tab').forEach(el => el.style.display='none');
+  // Only deactivate top-level tab buttons (not cyber sub-buttons)
+  btn.closest('div').querySelectorAll('.btn-emma').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+tab).style.display = 'block';
+  btn.classList.add('active');
+  if (tab==='sanctions')  loadSanctions();
+  if (tab==='incidents')  loadIncidents();
+  if (tab==='corruption') loadCorruption();
+  if (tab==='ocha')       loadOCHA();
+  if (tab==='cyber')      loadCyberSub('apt');
+}
+
+// ── Sanctions ────────────────────────────────────────────────
+let allSanctions = [];
+
+function loadSanctions() {
+  fetch('/api/sanctions/list?limit=200')
+    .then(r => r.json())
+    .then(data => {
+      allSanctions = data.sanctions || data.entries || data || [];
+      document.getElementById('sanctions-count').textContent = allSanctions.length.toLocaleString('fr-FR');
+      renderSanctions(allSanctions.slice(0,50));
+    })
+    .catch(() => {
+      fetch('/api/security/sanctions?limit=100').then(r=>r.json())
+        .then(d => { allSanctions = d.sanctions||d||[]; renderSanctions(allSanctions.slice(0,50)); })
+        .catch(() => { document.getElementById('sanctions-list').innerHTML='<div class="empty-state">MODULE SANCTIONS NON DISPONIBLE</div>'; });
+    });
+}
+
+function searchSanctions() {
+  const q = document.getElementById('sanctions-search').value.toLowerCase();
+  const src = document.getElementById('sanctions-source').value;
+  let filtered = allSanctions;
+  if (q)   filtered = filtered.filter(s => JSON.stringify(s).toLowerCase().includes(q));
+  if (src) filtered = filtered.filter(s => (s.source||'').includes(src));
+  renderSanctions(filtered.slice(0,80));
+}
+
+function renderSanctions(sanctions) {
+  const el = document.getElementById('sanctions-list');
+  if (!sanctions.length) {
+    el.innerHTML = '<div class="empty-state">AUCUN RÉSULTAT</div>';
+    return;
+  }
+  el.innerHTML = `<table class="emma-table">
+    <thead><tr><th>NOM</th><th>TYPE</th><th>NATIONALITÉ</th><th>SOURCE</th><th>PROGRAMME</th></tr></thead>
+    <tbody>
+    ${sanctions.slice(0,60).map(s => `<tr>
+      <td style="max-width:180px"><div class="truncate">${escHtml(s.name||s.entity_name||'—')}</div></td>
+      <td><span class="badge badge-info" style="font-size:9px">${escHtml(s.type||s.entity_type||'—')}</span></td>
+      <td class="mono dim" style="font-size:10px">${escHtml(s.nationality||s.country||'—')}</td>
+      <td><span class="badge ${(s.source||'').includes('OFAC')?'badge-danger':(s.source||'').includes('UE')?'badge-warn':'badge-info'}" style="font-size:9px">${escHtml(s.source||'—')}</span></td>
+      <td class="mono dim" style="font-size:10px;max-width:140px"><div class="truncate">${escHtml(s.program||s.reason||'—')}</div></td>
+    </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── Incidents ────────────────────────────────────────────────
+function loadIncidents() {
+  fetch('/api/incidents/security-summary')
+    .then(r => r.json())
+    .then(data => {
+      const events = data.events || data.incidents || data || [];
+      document.getElementById('incidents-list').innerHTML = Array.isArray(events) && events.length ?
+        `<table class="emma-table">
+          <thead><tr><th>ÉVÉNEMENT</th><th>PAYS</th><th>TYPE</th><th>DATE</th></tr></thead>
+          <tbody>${events.slice(0,40).map(e => `<tr>
+            <td style="max-width:220px"><div class="truncate">${escHtml(e.title||e.event||'—')}</div></td>
+            <td class="mono dim" style="font-size:10px">${escHtml(e.country||e.region||'—')}</td>
+            <td><span class="badge badge-danger" style="font-size:9px">${escHtml(e.type||e.event_type||'—')}</span></td>
+            <td class="mono dim" style="font-size:10px">${escHtml(e.date||e.timestamp||'—')}</td>
+          </tr>`).join('')}</tbody>
+        </table>` :
+        '<div class="empty-state">AUCUN INCIDENT RÉCENT</div>';
+    })
+    .catch(() => {
+      document.getElementById('incidents-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+// ── Corruption ───────────────────────────────────────────────
+function loadCorruption() {
+  fetch('/api/security/corruption')
+    .then(r => r.json())
+    .then(data => {
+      const countries = data.countries || data || [];
+      document.getElementById('corruption-list').innerHTML = Array.isArray(countries) && countries.length ?
+        `<table class="emma-table">
+          <thead><tr><th>PAYS</th><th>SCORE CPI</th><th>RANG</th><th>ÉVOLUTION</th></tr></thead>
+          <tbody>${countries.slice(0,40).map(c => {
+            const score = parseFloat(c.cpi_score||c.score||0);
+            const color = score > 60 ? 'var(--safe)' : score > 40 ? 'var(--warn)' : 'var(--danger)';
+            return `<tr>
+              <td>${escHtml(c.country||c.name||'—')}</td>
+              <td><span class="mono" style="color:${color}">${score||'—'}</span></td>
+              <td class="mono dim" style="font-size:10px">${escHtml(c.rank||'—')}</td>
+              <td class="mono" style="font-size:10px;color:${(c.trend||0)>0?'var(--safe)':'var(--danger)'}">${c.trend||'—'}</td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table>` :
+        '<div class="empty-state">DONNÉES CORRUPTION NON DISPONIBLES</div>';
+    })
+    .catch(() => {
+      document.getElementById('corruption-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+// ── OCHA ─────────────────────────────────────────────────────
+function loadOCHA() {
+  fetch('/api/ocha/summary')
+    .then(r => r.json())
+    .then(data => {
+      const crises = data.crises || data.emergencies || data || [];
+      document.getElementById('ocha-list').innerHTML = Array.isArray(crises) && crises.length ?
+        crises.slice(0,20).map(c => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:3px">
+            <span class="badge badge-danger" style="font-size:9px">${escHtml(c.type||'CRISE')}</span>
+            <strong style="font-size:12px">${escHtml(c.name||c.title||'—')}</strong>
+          </div>
+          <div style="font-size:11px;color:var(--dim)">
+            ${escHtml(c.country||c.region||'—')} — ${escHtml((c.description||c.summary||'').slice(0,120))}
+          </div>
+        </div>`).join('') :
+        '<div class="empty-state">AUCUNE CRISE HUMANITAIRE ACTIVE</div>';
+    })
+    .catch(() => {
+      document.getElementById('ocha-list').innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+    });
+}
+
+// ── Menaces Cyber (sous-onglets) ────────────────────────────
+let _cyberSubLoaded = {};
+
+function showCyberSub(sub, btn) {
+  if (btn) {
+    document.querySelectorAll('#tab-cyber .btn-emma').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  loadCyberSub(sub);
+}
+
+function loadCyberSub(sub) {
+  const el = document.getElementById('cyber-content');
+  // Activate correct button
+  document.querySelectorAll('#tab-cyber .btn-emma').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('cyber-sub-'+sub);
+  if (btn) btn.classList.add('active');
+
+  el.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+  const endpoints = {
+    apt: '/security-governance/api/threats/apt',
+    cve: '/security-governance/api/threats/cve',
+    iocs: '/security-governance/api/threats/iocs',
+    rss: '/security-governance/api/threats/cyber-rss'
+  };
+  fetch(endpoints[sub])
+    .then(r => r.json())
+    .then(data => {
+      if (sub === 'apt') renderAPT(el, data);
+      else if (sub === 'cve') renderCVE(el, data);
+      else if (sub === 'iocs') renderIOCs(el, data);
+      else if (sub === 'rss') renderCyberRSS(el, data);
+    })
+    .catch(() => { el.innerHTML = '<div class="empty-state">NON DISPONIBLE</div>'; });
+}
+
+function renderAPT(el, data) {
+  const threats = data.threats || data.data || data || [];
+  if (!Array.isArray(threats) || !threats.length) { el.innerHTML='<div class="empty-state">AUCUNE MENACE APT</div>'; return; }
+  el.innerHTML = `<table class="emma-table">
+    <thead><tr><th>MENACE</th><th>TYPE</th><th>SÉVÉRITÉ</th><th>ACTEURS</th><th>CIBLES</th><th>IOCs</th></tr></thead>
+    <tbody>${threats.slice(0,30).map(t => {
+      const sev = (t.severite||t.severity||'').toLowerCase();
+      const cls = sev.includes('critical')?'badge-danger':sev.includes('high')?'badge-warn':'badge-info';
+      return `<tr>
+        <td style="max-width:160px"><div class="truncate">${escHtml(t.menace||t.name||'—')}</div></td>
+        <td><span class="badge badge-info" style="font-size:9px">${escHtml(t.type||'—')}</span></td>
+        <td><span class="badge ${cls}" style="font-size:9px">${escHtml(t.severite||t.severity||'—')}</span></td>
+        <td class="mono dim" style="font-size:10px;max-width:120px"><div class="truncate">${escHtml(t.acteurs||t.actors||'—')}</div></td>
+        <td class="mono dim" style="font-size:10px;max-width:140px"><div class="truncate">${escHtml(t.cibles||t.targets||'—')}</div></td>
+        <td class="mono" style="font-size:10px">${t.iocs||0}</td>
+      </tr>`;}).join('')}</tbody></table>`;
+}
+
+function renderCVE(el, data) {
+  const cves = data.cves || data.threats || data.data || data || [];
+  if (!Array.isArray(cves) || !cves.length) { el.innerHTML='<div class="empty-state">AUCUNE CVE</div>'; return; }
+  el.innerHTML = `<table class="emma-table">
+    <thead><tr><th>CVE</th><th>SÉVÉRITÉ</th><th>TYPE</th><th>IOCs</th></tr></thead>
+    <tbody>${cves.slice(0,40).map(c => {
+      const sev = (c.severite||c.severity||'').toLowerCase();
+      const cls = sev.includes('critical')?'badge-danger':sev.includes('high')?'badge-warn':'badge-info';
+      return `<tr>
+        <td class="mono" style="font-size:10px">${escHtml(c.menace||c.cve_id||c.name||'—')}</td>
+        <td><span class="badge ${cls}" style="font-size:9px">${escHtml(c.severite||c.severity||'—')}</span></td>
+        <td class="mono dim" style="font-size:10px">${escHtml(c.type||'—')}</td>
+        <td class="mono" style="font-size:10px">${c.iocs_count||c.iocs||0}</td>
+      </tr>`;}).join('')}</tbody></table>`;
+}
+
+function renderIOCs(el, data) {
+  const iocs = data.iocs || data.data || data || [];
+  if (!Array.isArray(iocs) || !iocs.length) { el.innerHTML='<div class="empty-state">AUCUN IOC</div>'; return; }
+  el.innerHTML = `<table class="emma-table">
+    <thead><tr><th>INDICATEUR</th><th>TYPE</th><th>SOURCE</th><th>SÉVÉRITÉ</th></tr></thead>
+    <tbody>${iocs.slice(0,50).map(i => `<tr>
+      <td class="mono" style="font-size:10px;max-width:220px"><div class="truncate">${escHtml(i.indicator||i.value||i.menace||'—')}</div></td>
+      <td><span class="badge badge-info" style="font-size:9px">${escHtml(i.type||'—')}</span></td>
+      <td class="mono dim" style="font-size:10px">${escHtml(i.source||'—')}</td>
+      <td><span class="badge ${(i.severite||'').toLowerCase().includes('critical')?'badge-danger':'badge-warn'}" style="font-size:9px">${escHtml(i.severite||i.severity||'—')}</span></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function renderCyberRSS(el, data) {
+  const articles = data.articles || [];
+  if (!articles.length) { el.innerHTML='<div class="empty-state">AUCUN ARTICLE RSS CYBER (scan quotidien 3h30 UTC)</div>'; return; }
+  el.innerHTML = articles.slice(0,30).map(a => `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+    <div style="display:flex;gap:6px;align-items:center">
+      <span class="badge badge-danger" style="font-size:8px">CYBER</span>
+      <a href="${escHtml(a.url||a.link||'#')}" target="_blank" rel="noopener" style="font-size:11px;color:var(--accent);text-decoration:none">${escHtml(a.title||'—')}</a>
+    </div>
+    <div class="mono dim" style="font-size:9px;margin-top:2px">${escHtml(a.source||'')} · ${escHtml((a.published||'').slice(0,10))}</div>
+  </div>`).join('');
+}
+
+// ── ASN Lookup ──────────────────────────────────────────────
+function doAsnLookup() {
+  const q = document.getElementById('asn-query').value.trim();
+  if (!q) return;
+  const el = document.getElementById('asn-result');
+  const st = document.getElementById('asn-status');
+  el.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+  st.textContent = '';
+  fetch('/security-governance/api/asn/lookup?q=' + encodeURIComponent(q))
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) {
+        el.innerHTML = `<div class="empty-state">${escHtml(data.error||'Erreur')}</div>`;
+        return;
+      }
+      st.textContent = data.ip || '';
+      const flagUrl = data.country_code ? `https://flagcdn.com/20x15/${data.country_code.toLowerCase()}.png` : '';
+      const flagImg = flagUrl ? `<img src="${flagUrl}" alt="" style="height:12px;vertical-align:middle;margin-right:4px">` : '';
+      const proxyBadge = data.is_proxy ? '<span class="badge badge-danger" style="font-size:8px;margin-left:6px">PROXY</span>' : '';
+      const hostingBadge = data.is_hosting ? '<span class="badge badge-warn" style="font-size:8px;margin-left:4px">HOSTING</span>' : '';
+      const mobileBadge = data.is_mobile ? '<span class="badge badge-info" style="font-size:8px;margin-left:4px">MOBILE</span>' : '';
+
+      el.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div>
+            <div style="font-size:9px;color:var(--dim);letter-spacing:.08em;margin-bottom:6px">RÉSEAU</div>
+            <div class="eco-mini-card"><span class="eco-mini-name">ASN</span><span class="eco-mini-val">${escHtml(data.as_number||'—')}</span></div>
+            <div class="eco-mini-card"><span class="eco-mini-name">NOM ASN</span><span class="eco-mini-val" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${escHtml(data.as_name)}">${escHtml(data.as_name||'—')}</span></div>
+            <div class="eco-mini-card"><span class="eco-mini-name">ISP</span><span class="eco-mini-val" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${escHtml(data.isp)}">${escHtml(data.isp||'—')}</span></div>
+            <div class="eco-mini-card"><span class="eco-mini-name">ORGANISATION</span><span class="eco-mini-val" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${escHtml(data.org)}">${escHtml(data.org||'—')}</span></div>
+            <div class="eco-mini-card"><span class="eco-mini-name">REVERSE DNS</span><span class="eco-mini-val" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="${escHtml(data.reverse)}">${escHtml(data.reverse||'—')}</span></div>
+          </div>
+          <div>
+            <div style="font-size:9px;color:var(--dim);letter-spacing:.08em;margin-bottom:6px">GÉOLOCALISATION</div>
+            <div class="eco-mini-card"><span class="eco-mini-name">PAYS</span><span class="eco-mini-val">${flagImg}${escHtml(data.country||'—')} (${escHtml(data.country_code||'')})</span></div>
+            <div class="eco-mini-card"><span class="eco-mini-name">RÉGION</span><span class="eco-mini-val">${escHtml(data.region||'—')}</span></div>
+            <div class="eco-mini-card"><span class="eco-mini-name">VILLE</span><span class="eco-mini-val">${escHtml(data.city||'—')}</span></div>
+            <div class="eco-mini-card"><span class="eco-mini-name">COORDONNÉES</span><span class="eco-mini-val">${data.lat!=null ? data.lat.toFixed(4)+', '+data.lon.toFixed(4) : '—'}</span></div>
+            <div class="eco-mini-card"><span class="eco-mini-name">TIMEZONE</span><span class="eco-mini-val">${escHtml(data.timezone||'—')}</span></div>
+            <div style="margin-top:4px">${proxyBadge}${hostingBadge}${mobileBadge}</div>
+          </div>
+        </div>`;
+    })
+    .catch(() => { el.innerHTML = '<div class="empty-state">ERREUR DE CONNEXION</div>'; });
+}
+
+// Init
+loadSanctions();
+</script>
+{% endblock %}

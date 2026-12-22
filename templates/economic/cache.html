@@ -1,0 +1,259 @@
+{% extends "base_emma.html" %}
+
+{% block title %}Monitoring Cache - GEOPOL{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"
+        integrity="sha384-3ItDC+hH1+O/HLnmHrZfVGP7WdCaVzMVj1qoNZaIr0qXAFnJvMaBJlEsCBLZmWj5"
+        crossorigin="anonymous"></script>
+<style>
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+.bg-gray-800 { background:rgba(255,255,255,.04) !important; border:1px solid var(--border); }
+.bg-gray-700 { background:rgba(255,255,255,.06) !important; border:1px solid var(--border); }
+.bg-gray-600 { background:rgba(255,255,255,.08) !important; }
+input.bg-gray-600, select.bg-gray-600 { background:rgba(255,255,255,.05) !important; border:1px solid var(--border) !important; color:var(--text) !important; font-size:10px; padding:3px 7px; border-radius:3px; }
+.text-gray-400,.text-gray-300 { color:var(--dim) !important; }
+.text-white { color:var(--text) !important; }
+.rounded-lg { border-radius:6px !important; }
+.shadow-lg { box-shadow:none !important; }
+.bg-blue-600,.hover\:bg-blue-700:hover { background:rgba(59,130,246,.8) !important; }
+.bg-orange-600 { background:rgba(234,88,12,.8) !important; }
+.bg-red-600 { background:rgba(220,38,38,.8) !important; }
+.bg-yellow-600 { background:rgba(202,138,4,.8) !important; }
+.animate-pulse { animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+.pattern-preset { background:rgba(255,255,255,.08) !important; border:1px solid var(--border); color:var(--dim); font-size:9px; font-family:var(--mono); padding:2px 7px; border-radius:3px; cursor:pointer; }
+.pattern-preset:hover { color:var(--text); border-color:rgba(100,240,200,.3); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>MONITORING CACHE</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/"            class="eco-tab">DASH</a>
+      <a href="/economic/markets"     class="eco-tab">MARCHÉS</a>
+      <a href="/economic/commodities" class="eco-tab">COMMO</a>
+      <a href="/economic/cache"       class="eco-tab active">CACHE</a>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+  <div style="flex:1;overflow:auto">
+<div class="min-h-screen text-white" style="padding:8px">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-4xl font-bold mb-2">
+                <i class="fas fa-database mr-3"></i>Monitoring du Cache
+            </h1>
+            <p class="text-gray-300">Surveillance en temps réel des performances du système de cache</p>
+        </div>
+
+        <!-- Status Card -->
+        <div id="status-card" class="bg-gray-800 rounded-lg shadow-lg p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <div id="status-indicator" class="w-4 h-4 rounded-full bg-gray-500 mr-3 animate-pulse"></div>
+                    <div>
+                        <h2 class="text-xl font-semibold">État du Cache</h2>
+                        <p id="status-text" class="text-gray-400 text-sm">Vérification en cours...</p>
+                    </div>
+                </div>
+                <button id="refresh-btn" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg transition-colors">
+                    <i class="fas fa-sync-alt mr-2"></i>Actualiser
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Hit Rate -->
+            <div class="bg-gray-800 rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-semibold text-gray-400">Taux de Hit</h3>
+                    <i class="fas fa-bullseye text-green-500 text-2xl"></i>
+                </div>
+                <div class="text-3xl font-bold" id="hit-rate">--</div>
+                <div class="text-sm text-gray-400 mt-2">
+                    <span id="total-hits">0</span> hits / <span id="total-misses">0</span> misses
+                </div>
+            </div>
+
+            <!-- Response Time -->
+            <div class="bg-gray-800 rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-semibold text-gray-400">Temps de Réponse</h3>
+                    <i class="fas fa-tachometer-alt text-blue-500 text-2xl"></i>
+                </div>
+                <div class="text-3xl font-bold" id="avg-response-time">--</div>
+                <div class="text-sm text-gray-400 mt-2">millisecondes (moy.)</div>
+            </div>
+
+            <!-- Total Entries -->
+            <div class="bg-gray-800 rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-semibold text-gray-400">Entrées Total</h3>
+                    <i class="fas fa-database text-purple-500 text-2xl"></i>
+                </div>
+                <div class="text-3xl font-bold" id="total-entries">--</div>
+                <div class="text-sm text-gray-400 mt-2">
+                    <span id="fresh-entries">0</span> fraîches / <span id="stale-entries">0</span> expirées
+                </div>
+            </div>
+
+            <!-- Cache Size -->
+            <div class="bg-gray-800 rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-semibold text-gray-400">Taille du Cache</h3>
+                    <i class="fas fa-hdd text-yellow-500 text-2xl"></i>
+                </div>
+                <div class="text-3xl font-bold" id="cache-size">--</div>
+                <div class="text-sm text-gray-400 mt-2">mégaoctets (MB)</div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- Hit Rate History Chart -->
+            <div class="bg-gray-800 rounded-lg shadow-lg p-6">
+                <h3 class="text-xl font-semibold mb-4">
+                    <i class="fas fa-chart-line mr-2"></i>Historique du Taux de Hit
+                </h3>
+                <canvas id="hit-rate-chart"></canvas>
+            </div>
+
+            <!-- Response Time History Chart -->
+            <div class="bg-gray-800 rounded-lg shadow-lg p-6">
+                <h3 class="text-xl font-semibold mb-4">
+                    <i class="fas fa-chart-area mr-2"></i>Temps de Réponse
+                </h3>
+                <canvas id="response-time-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- Performance by Source -->
+        <div class="bg-gray-800 rounded-lg shadow-lg p-6 mb-8">
+            <h3 class="text-xl font-semibold mb-4">
+                <i class="fas fa-server mr-2"></i>Performance par Source
+            </h3>
+            <div id="source-stats" class="space-y-4">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Cache Management Actions -->
+        <div class="bg-gray-800 rounded-lg shadow-lg p-6">
+            <h3 class="text-xl font-semibold mb-4">
+                <i class="fas fa-tools mr-2"></i>Gestion du Cache
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Invalidation par Pattern -->
+                <div class="bg-gray-700 rounded-lg p-4">
+                    <h4 class="font-semibold mb-3">Invalidation par Pattern</h4>
+                    <div class="space-y-3">
+                        <div class="flex gap-2">
+                            <input type="text"
+                                   id="pattern-input"
+                                   class="flex-1 bg-gray-600 text-white rounded px-3 py-2 text-sm"
+                                   placeholder="commodity_%, index_%, etc.">
+                            <button id="invalidate-pattern-btn"
+                                    class="bg-orange-600 hover:bg-orange-700 px-4 py-2 rounded transition-colors">
+                                <i class="fas fa-trash mr-2"></i>Invalider
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button class="pattern-preset bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm" data-pattern="commodity_%">
+                                commodity_%
+                            </button>
+                            <button class="pattern-preset bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm" data-pattern="index_%">
+                                index_%
+                            </button>
+                            <button class="pattern-preset bg-gray-600 hover:bg-gray-500 px-3 py-1 rounded text-sm" data-pattern="crypto_%">
+                                crypto_%
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Invalidation par Source -->
+                <div class="bg-gray-700 rounded-lg p-4">
+                    <h4 class="font-semibold mb-3">Invalidation par Source</h4>
+                    <div class="space-y-3">
+                        <select id="source-select" class="w-full bg-gray-600 text-white rounded px-3 py-2 text-sm">
+                            <option value="">-- Sélectionner une source --</option>
+                            <option value="yfinance">yFinance</option>
+                            <option value="eurostat">Eurostat</option>
+                            <option value="coingecko">CoinGecko</option>
+                            <option value="fred">FRED</option>
+                            <option value="comtrade">COMTRADE</option>
+                            <option value="akshare">AkShare</option>
+                            <option value="alphavantage">Alpha Vantage</option>
+                        </select>
+                        <button id="invalidate-source-btn"
+                                class="w-full bg-red-600 hover:bg-red-700 px-4 py-2 rounded transition-colors">
+                            <i class="fas fa-trash mr-2"></i>Invalider Source
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Invalidation par Type -->
+                <div class="bg-gray-700 rounded-lg p-4">
+                    <h4 class="font-semibold mb-3">Invalidation par Type</h4>
+                    <div class="space-y-3">
+                        <select id="type-select" class="w-full bg-gray-600 text-white rounded px-3 py-2 text-sm">
+                            <option value="">-- Sélectionner un type --</option>
+                            <option value="index">Index</option>
+                            <option value="commodity">Commodity</option>
+                            <option value="crypto">Crypto</option>
+                            <option value="trade">Trade</option>
+                            <option value="economic">Economic</option>
+                        </select>
+                        <button id="invalidate-type-btn"
+                                class="w-full bg-red-600 hover:bg-red-700 px-4 py-2 rounded transition-colors">
+                            <i class="fas fa-trash mr-2"></i>Invalider Type
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Nettoyage Automatique -->
+                <div class="bg-gray-700 rounded-lg p-4">
+                    <h4 class="font-semibold mb-3">Nettoyage Automatique</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2">
+                            <input type="number"
+                                   id="cleanup-days"
+                                   class="flex-1 bg-gray-600 text-white rounded px-3 py-2 text-sm"
+                                   placeholder="30"
+                                   value="30"
+                                   min="1">
+                            <span class="text-sm text-gray-400">jours</span>
+                        </div>
+                        <button id="cleanup-btn"
+                                class="w-full bg-yellow-600 hover:bg-yellow-700 px-4 py-2 rounded transition-colors">
+                            <i class="fas fa-broom mr-2"></i>Nettoyer Cache Ancien
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result Message -->
+            <div id="action-result" class="mt-4 hidden p-4 rounded-lg"></div>
+        </div>
+    </div>
+</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/cache-monitor.js') }}"></script>
+{% endblock %}

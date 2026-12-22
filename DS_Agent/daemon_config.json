@@ -1,0 +1,66 @@
+{
+  "description": "Configuration du Daemon Analyzer DS_Agent — Phase 4",
+  "version": "1.0",
+  "interval_seconds": 600,
+  "test_mode": false,
+  "omega": {
+    "enabled": true,
+    "timeout": 10
+  },
+  "indicators": {
+    "enabled": true,
+    "timeout": 20
+  },
+  "rag": {
+    "enabled": true,
+    "domains": ["rss", "economic", "conflict", "social"],
+    "top_k_each": 3
+  },
+  "cross_analysis": {
+    "enabled": true,
+    "min_confidence": 0.6,
+    "max_insights": 10
+  },
+  "emergent": {
+    "enabled": true,
+    "thresholds": {
+      "combination": 0.7,
+      "acceleration": 50.0,
+      "inverse_corr": 0.6
+    }
+  },
+  "alerts": {
+    "enabled": true,
+    "channels": ["flux"],
+    "min_level": "WARNING",
+    "db_path": "../instance/geopol.db",
+    "telegram": {
+      "enabled": true,
+      "bot_token": "${DS_AGENT_TELEGRAM_TOKEN}",
+      "chat_id": "${DS_AGENT_TELEGRAM_CHAT_ID}"
+    },
+    "discord": {
+      "enabled": false,
+      "webhook_url": ""
+    }
+  },
+  "topics_priority": [
+    "Ukraine",
+    "Lithium",
+    "Taiwan",
+    "Middle East",
+    "China",
+    "Iran",
+    "République Centrafricaine"
+  ],
+  "logging": {
+    "level": "INFO",
+    "file": "logs/daemon_YYYY-MM-DD.log"
+  },
+
+  "telegram_collector": {
+    "enabled": true,
+    "poll_interval": 5,
+    "allowed_chat_ids": null
+  }
+}

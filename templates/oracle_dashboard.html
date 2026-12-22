@@ -1,0 +1,428 @@
+{% extends "base_emma.html" %}
+{% block title %}ORACLE — Prévision de Tension{% endblock %}
+
+{% block head %}
+<style>
+  /* ── Oracle Dashboard Grid ─────────────────────────────────────── */
+  :root {
+    --orc-purple: #bda4ff;
+    --orc-eco:    #44ccff;
+    --orc-pol:    #ff5f63;
+    --orc-emo:    #ffb84c;
+    --orc-gt:     #b388ff;
+  }
+
+  .orc-grid {
+    display: grid;
+    gap: 16px;
+    padding: 16px;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "trajectory trajectory epistemic"
+      "domains   gametheory provenance"
+      "validation validation provenance";
+  }
+  @media (max-width: 1200px) {
+    .orc-grid {
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "trajectory trajectory"
+        "epistemic  domains"
+        "gametheory provenance"
+        "validation validation";
+    }
+  }
+  @media (max-width: 768px) {
+    .orc-grid {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "trajectory"
+        "epistemic"
+        "domains"
+        "gametheory"
+        "provenance"
+        "validation";
+    }
+  }
+
+  .orc-panel {
+    background: var(--panel, rgba(15,20,35,0.7));
+    border: 1px solid rgba(189,164,255,0.15);
+    border-radius: 12px;
+    padding: 16px;
+    backdrop-filter: blur(12px);
+    position: relative;
+    min-height: 200px;
+  }
+  .orc-panel h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--orc-purple);
+    margin: 0 0 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .orc-panel h3 i { font-size: 0.85rem; }
+
+  .orc-trajectory  { grid-area: trajectory; }
+  .orc-domains     { grid-area: domains; }
+  .orc-epistemic   { grid-area: epistemic; }
+  .orc-gametheory  { grid-area: gametheory; }
+  .orc-provenance  { grid-area: provenance; overflow-y: auto; max-height: 520px; }
+  .orc-validation  { grid-area: validation; }
+
+  /* ── Titre page ────────────────────────────────────────────────── */
+  .orc-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 16px 0 16px;
+  }
+  .orc-header h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.4rem;
+    color: var(--orc-purple);
+    margin: 0;
+  }
+  .orc-header .orc-score {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 2rem;
+    font-weight: 600;
+  }
+  .orc-header .orc-label {
+    font-size: 0.8rem;
+    color: var(--text-secondary, #888);
+  }
+  .orc-refresh-btn {
+    margin-left: auto;
+    background: rgba(189,164,255,0.12);
+    border: 1px solid rgba(189,164,255,0.3);
+    color: var(--orc-purple);
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: background 0.2s;
+  }
+  .orc-refresh-btn:hover { background: rgba(189,164,255,0.25); }
+
+  /* ── Jauge epistemique ─────────────────────────────────────────── */
+  .orc-gauge-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .orc-gauge-canvas { max-width: 220px; }
+  .orc-gauge-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+    font-size: 0.75rem;
+  }
+  .orc-metric {
+    background: rgba(189,164,255,0.06);
+    border-radius: 6px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .orc-metric .val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--orc-purple);
+  }
+  .orc-metric .lbl {
+    font-size: 0.65rem;
+    color: var(--text-secondary, #888);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .orc-betp-bars {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .orc-betp-bar {
+    flex: 1;
+    height: 18px;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+    font-size: 0.6rem;
+    line-height: 18px;
+    text-align: center;
+    color: #fff;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── GT scenario cards ─────────────────────────────────────────── */
+  .orc-gt-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .orc-gt-card {
+    background: rgba(179,136,255,0.06);
+    border: 1px solid rgba(179,136,255,0.15);
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 0.75rem;
+  }
+  .orc-gt-card.critical { border-color: rgba(239,68,68,0.5); box-shadow: 0 0 12px rgba(239,68,68,0.15); }
+  .orc-gt-card .gt-name {
+    font-weight: 600;
+    color: #fff;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.5px;
+  }
+  .orc-risk-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.6rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .orc-risk-low      { background: rgba(34,197,94,0.2); color: #22c55e; }
+  .orc-risk-moderate  { background: rgba(234,179,8,0.2); color: #eab308; }
+  .orc-risk-elevated  { background: rgba(249,115,22,0.2); color: #f97316; }
+  .orc-risk-high      { background: rgba(239,68,68,0.2); color: #ef4444; }
+  .orc-risk-critical  { background: rgba(239,68,68,0.3); color: #ff6b6b; }
+  .orc-risk-unknown   { background: rgba(100,100,100,0.2); color: #888; }
+
+  .orc-gt-bar {
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    margin-top: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+  .orc-gt-bar-fill {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    border-radius: 3px;
+  }
+  .orc-gt-bar-bel {
+    background: var(--orc-gt);
+    opacity: 0.8;
+  }
+  .orc-gt-bar-pl {
+    background: var(--orc-gt);
+    opacity: 0.3;
+  }
+  .orc-gt-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--orc-gt);
+    margin-top: 4px;
+  }
+
+  /* ── Provenance ────────────────────────────────────────────────── */
+  .orc-prov-domain {
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    padding: 8px 0;
+  }
+  .orc-prov-domain:last-child { border-bottom: none; }
+  .orc-prov-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .orc-prov-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .orc-prov-fresh  { background: #22c55e; box-shadow: 0 0 4px #22c55e; }
+  .orc-prov-stale  { background: #eab308; box-shadow: 0 0 4px #eab308; }
+  .orc-prov-old    { background: #ef4444; box-shadow: 0 0 4px #ef4444; }
+  .orc-prov-name {
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  .orc-type-badge {
+    font-size: 0.55rem;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .orc-type-direct  { background: rgba(34,197,94,0.15); color: #22c55e; }
+  .orc-type-infere  { background: rgba(234,179,8,0.15); color: #eab308; }
+  .orc-prov-source {
+    font-size: 0.7rem;
+    color: var(--text-secondary, #888);
+    margin-left: 14px;
+  }
+
+  .orc-pattern-section {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .orc-pattern-title {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-secondary, #888);
+    margin-bottom: 4px;
+  }
+  .orc-pattern-item {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+    border-radius: 4px;
+    margin-bottom: 3px;
+  }
+  .orc-corr { background: rgba(34,197,94,0.08); border-left: 2px solid #22c55e; }
+  .orc-contra { background: rgba(239,68,68,0.08); border-left: 2px solid #ef4444; }
+
+  .orc-coherence {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .orc-coherence-bar {
+    height: 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .orc-coherence-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #ef4444, #eab308, #22c55e);
+    transition: width 0.5s ease;
+  }
+
+  /* ── Domain labels ─────────────────────────────────────────────── */
+  .orc-domain-labels {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .orc-domain-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.7rem;
+    background: rgba(255,255,255,0.04);
+    border-radius: 4px;
+    padding: 3px 8px;
+  }
+  .orc-domain-chip .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── Empty state ───────────────────────────────────────────────── */
+  .orc-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 120px;
+    color: var(--text-secondary, #888);
+    font-size: 0.8rem;
+    font-style: italic;
+  }
+
+  /* ── Chart container ───────────────────────────────────────────── */
+  .orc-chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 260px;
+  }
+  .orc-chart-wrap canvas { width: 100% !important; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="orc-header">
+  <h1><i class="fas fa-eye" style="color:var(--orc-purple)"></i> ORACLE</h1>
+  <div>
+    <span class="orc-score" id="orc-tension-score">—</span>
+    <div class="orc-label" id="orc-tension-label" data-i18n="oracle.loading">Chargement...</div>
+  </div>
+  <button class="orc-refresh-btn" onclick="OracleDashboard.refresh()" data-i18n-title="oracle.refresh_title" title="Rafraichir">
+    <i class="fas fa-sync-alt"></i> <span data-i18n="oracle.refresh">Refresh</span>
+  </button>
+</div>
+
+<div class="orc-grid">
+  <!-- Panel 1 -->
+  <div class="orc-panel orc-trajectory">
+    <h3><i class="fas fa-chart-line"></i> <span data-i18n="oracle.panel_trajectory">Trajectoire de Tension</span></h3>
+    <div class="orc-chart-wrap">
+      <canvas id="orc-tension-chart"></canvas>
+    </div>
+  </div>
+
+  <!-- Panel 3 -->
+  <div class="orc-panel orc-epistemic">
+    <h3><i class="fas fa-bullseye"></i> <span data-i18n="oracle.panel_epistemic">Enveloppe Epistemique</span></h3>
+    <div class="orc-gauge-wrap">
+      <canvas id="orc-gauge" class="orc-gauge-canvas" width="220" height="130"></canvas>
+      <div class="orc-gauge-metrics" id="orc-ep-metrics">
+        <div class="orc-metric"><div class="val" id="orc-ignorance">—</div><div class="lbl" data-i18n="oracle.ignorance">Ignorance</div></div>
+        <div class="orc-metric"><div class="val" id="orc-interp">—</div><div class="lbl" data-i18n="oracle.range">Plage</div></div>
+        <div class="orc-metric"><div class="val" id="orc-bel">—</div><div class="lbl">Bel(H)</div></div>
+        <div class="orc-metric"><div class="val" id="orc-pl">—</div><div class="lbl">Pl(H)</div></div>
+      </div>
+      <div style="font-size:0.65rem;color:var(--text-secondary,#888);text-transform:uppercase;letter-spacing:0.5px;margin-top:4px" data-i18n="oracle.betp_label">BetP (probabilite pignistique)</div>
+      <div class="orc-betp-bars" id="orc-betp">
+        <div class="orc-betp-bar" style="background:rgba(239,68,68,0.3)">H —</div>
+        <div class="orc-betp-bar" style="background:rgba(234,179,8,0.3)">S —</div>
+        <div class="orc-betp-bar" style="background:rgba(34,197,94,0.3)">B —</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel 2 -->
+  <div class="orc-panel orc-domains">
+    <h3><i class="fas fa-layer-group"></i> <span data-i18n="oracle.panel_domains">Contributions par Domaine</span></h3>
+    <div class="orc-chart-wrap" style="height:200px">
+      <canvas id="orc-domains-chart"></canvas>
+    </div>
+    <div class="orc-domain-labels" id="orc-domain-labels"></div>
+  </div>
+
+  <!-- Panel 4 -->
+  <div class="orc-panel orc-gametheory">
+    <h3><i class="fas fa-chess"></i> <span data-i18n="oracle.panel_scenarios">Scenarios Strategiques (GT)</span></h3>
+    <div class="orc-gt-grid" id="orc-gt-cards"></div>
+  </div>
+
+  <!-- Panel 5 -->
+  <div class="orc-panel orc-provenance">
+    <h3><i class="fas fa-fingerprint"></i> <span data-i18n="oracle.panel_provenance">Provenance des Signaux</span></h3>
+    <div id="orc-provenance-body"></div>
+  </div>
+
+  <!-- Panel 6 -->
+  <div class="orc-panel orc-validation">
+    <h3><i class="fas fa-check-double"></i> <span data-i18n="oracle.panel_validation">État Épistémique — Évolution (P4)</span></h3>
+    <div class="orc-chart-wrap" style="height:200px">
+      <canvas id="orc-validation-chart"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/oracle_dashboard.js') }}?v=20260926"></script>
+{% endblock %}

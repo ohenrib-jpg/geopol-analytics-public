@@ -1,0 +1,51 @@
+[
+  {
+    "id": "centcom",
+    "name": "US Central Command",
+    "url": "https://www.centcom.mil/MEDIA/PRESS-RELEASES/",
+    "last_update": "2026-03-19T10:30:00Z",
+    "last_snippet": "No significant operations reported in past 24h"
+  },
+  {
+    "id": "eu_navfor",
+    "name": "EU NAVFOR Atalanta",
+    "url": "https://eunavfor.eu/news/",
+    "last_update": "2026-03-19T09:15:00Z",
+    "last_snippet": "Regular patrols in Gulf of Aden continue"
+  },
+  {
+    "id": "mod_uk",
+    "name": "UK Ministry of Defence",
+    "url": "https://www.gov.uk/government/organisations/ministry-of-defence",
+    "last_update": "2026-03-19T08:45:00Z",
+    "last_snippet": "Defence Secretary statement on NATO exercises"
+  },
+  {
+    "id": "nato",
+    "name": "NATO Press Releases",
+    "url": "https://www.nato.int/cps/en/natohq/news.htm",
+    "last_update": "2026-03-19T11:20:00Z",
+    "last_snippet": "Allied Air Command conducts routine training"
+  },
+  {
+    "id": "mod_fr",
+    "name": "Ministère des Armées (France)",
+    "url": "https://www.defense.gouv.fr/",
+    "last_update": "2026-03-19T12:10:00Z",
+    "last_snippet": "Mission Corymbe: surveillance du golfe de Guinée"
+  },
+  {
+    "id": "mod_ger",
+    "name": "Bundesministerium der Verteidigung (Germany)",
+    "url": "https://www.bmvg.de/",
+    "last_update": "2026-03-19T13:05:00Z",
+    "last_snippet": "Bundeswehr participation in UNIFIL"
+  },
+  {
+    "id": "mod_il",
+    "name": "Israel Defense Forces",
+    "url": "https://www.idf.il/en/",
+    "last_update": "2026-03-19T14:30:00Z",
+    "last_snippet": "IAF intercepts hostile drone from Lebanon"
+  }
+]

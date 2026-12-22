@@ -1,0 +1,88 @@
+GEOPOL Analytics — Licence « code visible, droits réservés »
+GEOPOL Analytics — "Source-available, all rights reserved" licence
+
+Copyright (c) 2025-2026 GEOPOL Analytics. Tous droits réservés. All rights reserved.
+
+--------------------------------------------------------------------------------
+FRANÇAIS
+--------------------------------------------------------------------------------
+
+Le code source, la documentation, la méthodologie, les textes, les captures
+d'écran et les ressources graphiques de ce dépôt (ci-après « le Logiciel ») sont
+l'œuvre de leur auteur et protégés par le Code de la propriété intellectuelle et
+les conventions internationales sur le droit d'auteur.
+
+Le Logiciel est publié pour être lu. Sa publication ne vaut pas licence libre.
+
+CE QUI EST PERMIS
+  1. Consulter le code source et la documentation, sur GitHub ou dans une copie
+     locale faite à seule fin de lecture.
+  2. L'étudier, à titre personnel, pédagogique ou de recherche.
+  3. En citer de courts extraits, dans les limites du droit de citation
+     (article L122-5 du Code de la propriété intellectuelle), avec la mention
+     de la source : « GEOPOL Analytics, https://github.com/ohenrib-jpg/geopol-analytics-public ».
+
+CE QUI EST INTERDIT SANS AUTORISATION ÉCRITE PRÉALABLE DE L'AUTEUR
+  1. Reproduire ou copier le Logiciel, en tout ou partie, au-delà de la copie
+     de lecture ci-dessus.
+  2. Le modifier, l'adapter, le traduire ou en tirer une œuvre dérivée.
+  3. Le distribuer, le publier à nouveau, le sous-licencier, le louer, le
+     prêter ou le céder à un tiers.
+  4. L'exécuter, l'héberger ou l'exploiter comme service, à des fins
+     commerciales ou non.
+  5. Retirer ou modifier les mentions de propriété qu'il porte.
+
+Les données de tiers que le Logiciel interroge restent soumises aux conditions
+de leurs fournisseurs (voir NOTICE.md). Cette licence ne donne aucun droit sur
+elles.
+
+--------------------------------------------------------------------------------
+ENGLISH
+--------------------------------------------------------------------------------
+
+The source code, documentation, methodology, texts, screenshots and graphic
+assets in this repository (the "Software") are the work of their author and are
+protected by French intellectual property law and international copyright
+treaties.
+
+The Software is published to be read. Publishing it does not make it open
+source.
+
+WHAT YOU MAY DO
+  1. Read the source code and documentation, on GitHub or in a local copy made
+     for reading only.
+  2. Study it, for personal, teaching or research purposes.
+  3. Quote short excerpts within the limits of the right of quotation, citing
+     the source: "GEOPOL Analytics, https://github.com/ohenrib-jpg/geopol-analytics-public".
+
+WHAT YOU MAY NOT DO WITHOUT THE AUTHOR'S PRIOR WRITTEN PERMISSION
+  1. Copy or reproduce the Software, in whole or in part, beyond the reading
+     copy above.
+  2. Modify, adapt, translate it or create derivative works from it.
+  3. Distribute, republish, sublicense, lease, lend or transfer it to any
+     third party.
+  4. Run, host or operate it as a service, for commercial or non-commercial
+     purposes.
+  5. Remove or alter its proprietary notices.
+
+Third-party data that the Software queries remains subject to its providers'
+terms (see NOTICE.md). This licence grants no rights over it.
+
+--------------------------------------------------------------------------------
+GARANTIE / WARRANTY
+--------------------------------------------------------------------------------
+
+LE LOGICIEL EST FOURNI « EN L'ÉTAT », SANS GARANTIE D'AUCUNE SORTE. SES SORTIES
+NE CONSTITUENT NI UN CONSEIL EN INVESTISSEMENT NI UNE ANALYSE OFFICIELLE.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. ITS OUTPUTS ARE NEITHER
+INVESTMENT ADVICE NOR OFFICIAL ANALYSIS. IN NO EVENT SHALL THE AUTHOR BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE SOFTWARE OR ITS USE.
+
+--------------------------------------------------------------------------------
+CONTACT
+--------------------------------------------------------------------------------
+
+Demandes d'autorisation / Permission requests : __CONTACT_EMAIL__

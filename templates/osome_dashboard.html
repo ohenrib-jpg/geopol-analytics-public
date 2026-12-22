@@ -1,0 +1,1098 @@
+{% extends 'base_emma.html' %}
+{% block title %}OSoME — Propagation Virale — GEOPOL{% endblock %}
+
+{% block head %}
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/3d-force-graph@1.73.4/dist/3d-force-graph.min.js"></script>
+<script src="{{ url_for('static', filename='js/osome_constellation.js') }}?v=20261006"></script>
+<style>
+.osome-btn-group { display:flex; gap:6px; align-items:center; }
+.sched-badge { font-family:var(--mono); font-size:8px; padding:2px 7px; border-radius:3px;
+  letter-spacing:.08em; background:rgba(100,240,200,.12); color:var(--accent); border:1px solid rgba(100,240,200,.2); }
+.sched-badge.offline { background:rgba(255,255,255,.05); color:var(--dim); border-color:var(--border); }
+.sched-badge.warn { background:rgba(255,184,76,.12); color:var(--warn); border-color:rgba(255,184,76,.3); }
+.pipe-details summary { cursor:pointer; font-family:var(--mono); font-size:9px; color:var(--dim); letter-spacing:.08em; }
+.pipe-details ul { margin:6px 0 0 14px; font-size:10px; line-height:1.45; color:var(--dim); }
+/* Navigation clavier : un focus toujours visible (A6) */
+#osome-page button:focus-visible, #osome-page select:focus-visible, #osome-page input:focus-visible,
+#osome-page summary:focus-visible, #osome-page [role="option"]:focus-visible, #osome-page a:focus-visible, #osome-popup button:focus-visible {
+  outline:2px solid var(--accent); outline-offset:2px; }
+.legend-item { display:flex; align-items:center; gap:6px; width:100%; background:none; border:1px solid transparent; border-radius:3px;
+  padding:2px 4px; cursor:pointer; color:inherit; font:inherit; text-align:left; }
+.legend-item:hover { background:rgba(255,255,255,.06); }
+.legend-item[aria-pressed="false"] { opacity:.45; text-decoration:line-through; }
+.legend-item .glyph { width:12px; text-align:center; flex-shrink:0; }
+.legend-item .cnt { margin-left:auto; font-family:var(--mono); font-size:8px; color:var(--dim); }
+.nav-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; width:100%; margin-top:4px; }
+.nav-row label { font-family:var(--mono); font-size:9px; color:var(--dim); letter-spacing:.06em; }
+.search-box { position:relative; }
+.search-results { position:absolute; top:100%; left:0; z-index:40; min-width:240px; max-height:220px; overflow-y:auto; margin:2px 0 0; padding:2px;
+  list-style:none; background:var(--panel); border:1px solid var(--border2); border-radius:4px; box-shadow:var(--shadow); }
+.search-results li { padding:4px 8px; font-size:10px; font-family:var(--mono); cursor:pointer; border-radius:3px; display:flex; justify-content:space-between; gap:10px; }
+.search-results li:hover, .search-results li[aria-selected="true"] { background:rgba(100,240,200,.12); }
+.cascade-table { width:100%; border-collapse:collapse; font-size:9px; font-family:var(--mono); }
+.cascade-table caption { text-align:left; color:var(--dim); padding-bottom:3px; }
+.cascade-table th, .cascade-table td { text-align:left; padding:2px 4px; border-bottom:1px solid rgba(255,255,255,.06); vertical-align:top; }
+.cascade-table th { color:var(--dim); font-weight:normal; letter-spacing:.06em; }
+.cascade-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.conf-swatch { display:inline-block; width:18px; height:0; border-top-width:3px; border-top-style:solid; vertical-align:middle; margin-right:5px; }
+@media (prefers-reduced-motion: reduce) { #osome-page .animate-glow { animation:none !important; } }
+</style>
+{% endblock %}
+
+{% block body %}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <pattern id="osome-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="4" height="4" fill="rgba(255,184,76,.10)"/><line x1="0" y1="0" x2="0" y2="4" stroke="#ffb84c" stroke-width="1.4"/></pattern>
+</defs></svg>
+<div id="osome-page" style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <!-- Header module -->
+  <div class="module-page-header" style="padding:8px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1 data-i18n="osome.page_title">RÉSEAU OSoME</h1>
+
+    <!-- Contrôles principaux -->
+    <div class="osome-btn-group" style="margin-left:12px;flex-wrap:wrap">
+      <label class="sr-only" for="topic-selector" data-i18n="osome.topic_label">Sujet</label>
+      <select id="topic-selector" class="emma-select" style="font-size:9px;padding:3px 6px">
+        <option value="general" data-i18n="osome.topic_general">Général</option>
+        <option value="geopolitique" data-i18n="osome.topic_geopolitique">Géopolitique</option>
+        <option value="economie" data-i18n="osome.topic_economie">Économie</option>
+        <option value="securite" data-i18n="osome.topic_securite">Sécurité</option>
+        <option value="__free__" data-i18n="osome.topic_free">Mot-clé…</option>
+      </select>
+      <input id="topic-keyword" type="text" maxlength="40" class="emma-select" style="font-size:9px;padding:3px 6px;width:110px;display:none"
+             placeholder="mot-clé" data-i18n-placeholder="osome.topic_keyword_ph" aria-label="Mot-clé libre" data-i18n-aria-label="osome.topic_keyword_aria">
+      <label class="sr-only" for="period-selector" data-i18n="osome.period_label">Période</label>
+      <select id="period-selector" class="emma-select" style="font-size:9px;padding:3px 6px">
+        <option value="1" data-i18n="osome.period_1d">1 jour</option>
+        <option value="3" data-i18n="osome.period_3d">3 jours</option>
+        <option value="7" selected data-i18n="osome.period_7d">7 jours</option>
+        <option value="14" data-i18n="osome.period_14d">14 jours</option>
+        <option value="30" data-i18n="osome.period_30d">30 jours</option>
+        <option value="90" data-i18n="osome.period_90d">90 jours</option>
+      </select>
+      <button id="refresh-btn" class="btn-emma" style="padding:4px 10px;font-size:10px" data-i18n="osome.btn_network">↺ RÉSEAU</button>
+      {% if user_authenticated %}
+      <button id="trigger-fetch-btn" class="btn-emma" style="padding:4px 10px;font-size:10px" data-i18n="osome.btn_fetch">⬇ FETCH</button>
+      <button id="trigger-analysis-btn" class="btn-emma" style="padding:4px 10px;font-size:10px" data-i18n="osome.btn_analyze">⚙ ANALYSER</button>
+      <button id="trigger-full-btn" class="btn-emma" style="padding:4px 10px;font-size:10px;border-color:rgba(100,240,200,.4)" data-i18n="osome.btn_all">⟳ TOUT</button>
+      {% else %}
+      <span style="font-size:9px;color:var(--dim);font-family:var(--mono)" data-i18n="osome.auth_locked">🔒 Actions réservées aux membres</span>
+      {% endif %}
+    </div>
+
+    <!-- État réel du pipeline (collecte, analyse, alertes) : lu dans /api/osome/pipeline/status -->
+    <div id="pipe-summary" style="display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap" aria-live="polite">
+      <span id="pipe-chip-collection" class="sched-badge offline">—</span>
+      <span id="pipe-chip-analysis" class="sched-badge offline">—</span>
+      <span id="pipe-chip-alerts" class="sched-badge warn" style="display:none"></span>
+    </div>
+
+    <!-- Stats réseau (mis à jour après chargement) -->
+    <div id="net-stats" style="font-size:10px;font-family:var(--mono);color:var(--dim);width:100%;margin-top:2px"></div>
+    <div id="graph-status" class="sr-only" role="status" aria-live="polite"></div>
+
+    <!-- Navigation dans le graphe (A4) : auteur, recadrage, confiance des liens, animations -->
+    <div class="nav-row">
+      <div class="search-box" role="search">
+        <label class="sr-only" for="author-search" data-i18n="osome.search_label">Chercher un auteur</label>
+        <input id="author-search" type="search" class="emma-select" autocomplete="off" style="font-size:9px;padding:3px 6px;width:170px"
+               placeholder="Auteur…" data-i18n-placeholder="osome.search_ph" role="combobox" aria-expanded="false" aria-controls="author-results" aria-autocomplete="list">
+        <ul id="author-results" class="search-results" role="listbox" hidden></ul>
+      </div>
+      <button id="recenter-btn" type="button" class="btn-emma" style="padding:3px 9px;font-size:10px" data-i18n="osome.recenter">⌖ RECENTRER</button>
+      <label for="conf-filter" data-i18n="osome.conf_filter_label">CONFIANCE DES LIENS</label>
+      <select id="conf-filter" class="emma-select" style="font-size:9px;padding:3px 6px">
+        <option value="0" data-i18n="osome.conf_all">Tous les liens</option>
+        <option value="0.5" data-i18n="osome.conf_ge_medium">≥ 0,50 (moyenne et forte)</option>
+        <option value="0.7" data-i18n="osome.conf_ge_high">≥ 0,70 (forte seulement)</option>
+      </select>
+      <button id="motion-btn" type="button" class="btn-emma" style="padding:3px 9px;font-size:10px" aria-pressed="true" data-i18n="osome.motion_on">ANIMATIONS : OUI</button>
+    </div>
+  </div>
+
+  <!-- Corps principal -->
+  <div style="display:grid;grid-template-columns:1fr 340px;flex:1;overflow:hidden">
+
+    <!-- Zone graphe 3D -->
+    <div style="position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%, #0c0e14 0%, #040508 50%, #000000 100%)">
+      <div id="osome-3d" style="width:100%;height:100%"></div>
+
+      <!-- Overlay chargement -->
+      <div id="osome-loading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:10">
+        <div style="text-align:center">
+          <div class="spinner" style="width:24px;height:24px;border-width:3px"></div>
+          <div class="mono dim" style="font-size:10px;margin-top:8px;letter-spacing:.1em" data-i18n="osome.loading">CONSTRUCTION DU RÉSEAU…</div>
+        </div>
+      </div>
+
+      <!-- Légende sources (cliquable : masque une catégorie) + confiance des liens + guide de lecture -->
+      <div id="legend" style="position:absolute;bottom:10px;left:10px;display:flex;flex-direction:column;gap:2px;background:rgba(7,11,22,.82);backdrop-filter:blur(6px);padding:8px 10px;border-radius:var(--radius);border:1px solid rgba(255,255,255,.08);max-width:210px;max-height:calc(100% - 20px);overflow-y:auto">
+        <span id="legend-sources-title" style="font-size:9px;font-family:var(--mono);color:var(--dim);letter-spacing:.1em;margin-bottom:2px" data-i18n="osome.legend_sources">SOURCES</span>
+        <div role="group" aria-labelledby="legend-sources-title" style="display:flex;flex-direction:column;gap:1px">
+          <!-- La forme du symbole double la couleur : la catégorie ne dépend pas de la seule couleur -->
+          <button type="button" class="legend-item" data-cat="thinktank" aria-pressed="true"><span class="glyph" style="color:#1f77b4;text-shadow:0 0 6px #1f77b4" aria-hidden="true">◉</span><span class="dim" style="font-size:9px" data-i18n="osome.legend_thinktank">Think Tank</span><span class="cnt" data-count-for="thinktank"></span></button>
+          <button type="button" class="legend-item" data-cat="media" aria-pressed="true"><span class="glyph" style="color:#ff7f0e;text-shadow:0 0 6px #ff7f0e" aria-hidden="true">◆</span><span class="dim" style="font-size:9px" data-i18n="osome.legend_media">Médias</span><span class="cnt" data-count-for="media"></span></button>
+          <button type="button" class="legend-item" data-cat="social" aria-pressed="true"><span class="glyph" style="color:#2ca02c;text-shadow:0 0 6px #2ca02c" aria-hidden="true">▲</span><span class="dim" style="font-size:9px" data-i18n="osome.legend_social">Social</span><span class="cnt" data-count-for="social"></span></button>
+          <button type="button" class="legend-item" data-cat="forum" aria-pressed="true"><span class="glyph" style="color:#d62728;text-shadow:0 0 6px #d62728" aria-hidden="true">■</span><span class="dim" style="font-size:9px" data-i18n="osome.legend_forum">Forums</span><span class="cnt" data-count-for="forum"></span></button>
+          <button type="button" class="legend-item" data-cat="video" aria-pressed="true"><span class="glyph" style="color:#9467bd;text-shadow:0 0 6px #9467bd" aria-hidden="true">▼</span><span class="dim" style="font-size:9px" data-i18n="osome.legend_video">Vidéo</span><span class="cnt" data-count-for="video"></span></button>
+          <button type="button" class="legend-item" data-cat="unknown" aria-pressed="true"><span class="glyph" style="color:#64748b;text-shadow:0 0 6px #64748b" aria-hidden="true">●</span><span class="dim" style="font-size:9px" data-i18n="osome.legend_other">Autre</span><span class="cnt" data-count-for="unknown"></span></button>
+        </div>
+        <span class="dim" style="font-size:8px;line-height:1.3" data-i18n="osome.legend_hint">Cliquez sur une source pour la masquer.</span>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.06);margin:4px 0">
+        <span style="font-size:9px;font-family:var(--mono);color:var(--dim);letter-spacing:.1em;margin-bottom:1px" data-i18n="osome.legend_confidence">CONFIANCE DES LIENS</span>
+        <span style="font-size:9px;color:var(--dim);line-height:1.6">
+          <span class="conf-swatch" style="border-top-color:rgba(148,163,184,1)"></span><span data-i18n="osome.legend_conf_high">Trait plein : forte (≥ 0,70)</span><br>
+          <span class="conf-swatch" style="border-top-color:rgba(148,163,184,.7)"></span><span data-i18n="osome.legend_conf_medium">Trait atténué : moyenne (0,50 à 0,70)</span><br>
+          <span class="conf-swatch" style="border-top-color:rgba(148,163,184,.35)"></span><span data-i18n="osome.legend_conf_low">Trait pâle : faible (&lt; 0,50), surtout des entités communes</span>
+        </span>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,.06);margin:4px 0">
+        <span style="font-size:9px;font-family:var(--mono);color:var(--dim);letter-spacing:.1em;margin-bottom:1px" data-i18n="osome.legend_reading">LECTURE</span>
+        <span style="font-size:9px;color:var(--dim);line-height:1.5">
+          <span style="color:#64f0c8;text-shadow:0 0 8px #64f0c8">◉</span> <span data-i18n="osome.legend_seed">Gros halo + anneau = seed</span><br>
+          <span style="color:rgba(148,163,184,.7)">◉</span> <span data-i18n="osome.legend_relay">Halo moyen = relais</span><br>
+          <span style="color:rgba(148,163,184,.4)">·</span> <span data-i18n="osome.legend_leaf">Petit = récepteur</span><br>
+          <span style="color:rgba(100,240,200,.5)">⟶</span> <span data-i18n="osome.legend_arrow">Particules = flux viral</span><br>
+          <span data-i18n="osome.legend_click">Clic seed = cascade highlight</span>
+        </span>
+      </div>
+
+      <!-- Toast notifications -->
+      <div id="osome-toast" style="display:none;position:absolute;bottom:10px;right:10px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:7px 12px;font-size:11px;font-family:var(--mono);z-index:20"></div>
+    </div>
+
+    <!-- Panneau droit -->
+    <div style="display:flex;flex-direction:column;gap:6px;padding:8px;overflow-y:auto;border-left:1px solid var(--border);background:rgba(0,0,0,.25)">
+
+      <!-- État réel du pipeline -->
+      <section class="glass-panel">
+        <h3 data-i18n="osome.pipe_title">ÉTAT DU PIPELINE</h3>
+        <div id="pipe-body"><div class="empty-state" style="font-size:10px">—</div></div>
+      </section>
+
+      <!-- Couverture quotidienne : posts collectés, nœuds en propagation, jours sans propagation -->
+      <section class="glass-panel">
+        <h3 data-i18n="osome.daily_title">COUVERTURE QUOTIDIENNE</h3>
+        <div id="daily-chart"></div>
+        <details class="pipe-details" style="margin-top:6px"><summary data-i18n="osome.daily_table">Voir le tableau</summary>
+          <div id="daily-table" style="max-height:160px;overflow-y:auto;margin-top:4px"></div></details>
+      </section>
+
+      <!-- Limites connues du système : transparence sur ce que le graphe ne peut pas montrer -->
+      <section class="glass-panel">
+        <details class="pipe-details">
+          <summary data-i18n="osome.limits_title">LIMITES CONNUES DU SYSTÈME</summary>
+          <div class="mono dim" style="font-size:9px;margin-top:6px" data-i18n="osome.limits_intro">Ce que ce graphe ne peut pas montrer, et pourquoi.</div>
+          <ul id="limits-list"></ul>
+        </details>
+      </section>
+
+      {% if is_superadmin %}
+      <!-- Rattrapage d'une période (administrateur) : simulation d'abord -->
+      <section class="glass-panel">
+        <h3 data-i18n="osome.backfill_title">RATTRAPAGE D'UNE PÉRIODE (admin)</h3>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:10px">
+          <label class="mono dim"><span data-i18n="osome.backfill_since">Du</span> <input id="bf-since" type="date" value="2026-09-04" class="emma-select" style="font-size:9px;padding:2px 4px"></label>
+          <label class="mono dim"><span data-i18n="osome.backfill_until">Au (exclu)</span> <input id="bf-until" type="date" value="2026-09-11" class="emma-select" style="font-size:9px;padding:2px 4px"></label>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button id="bf-simulate" class="btn-emma" style="padding:3px 9px;font-size:10px" data-i18n="osome.backfill_simulate">SIMULER</button>
+          <button id="bf-run" class="btn-emma" style="padding:3px 9px;font-size:10px;border-color:rgba(255,184,76,.5)" data-i18n="osome.backfill_run">LANCER</button>
+        </div>
+        <div id="bf-result" class="mono dim" style="font-size:9px;margin-top:6px;line-height:1.5"></div>
+      </section>
+      {% endif %}
+
+      <!-- Métriques réseau -->
+      <section class="glass-panel">
+        <h3 data-i18n="osome.metrics_title">MÉTRIQUES RÉSEAU</h3>
+        <div id="net-metrics">
+          <div class="empty-state" style="font-size:10px" data-i18n="osome.metrics_empty">Cliquez ↺ RÉSEAU</div>
+        </div>
+      </section>
+
+      <!-- Top influenceurs -->
+      <section class="glass-panel" style="flex:2;min-height:140px;overflow-y:auto">
+        <h3 data-i18n="osome.influencers_title">TOP INFLUENCEURS</h3>
+        <div id="influencers-list">
+          <div class="empty-state" style="font-size:10px">—</div>
+        </div>
+      </section>
+
+      <!-- Patterns de cascade -->
+      <section class="glass-panel">
+        <h3 data-i18n="osome.cascade_title">PATTERNS CASCADE</h3>
+        <div id="cascade-list">
+          <div class="empty-state" style="font-size:10px">—</div>
+        </div>
+      </section>
+
+      <!-- Alternative textuelle du graphe 3D : les principales cascades, en tableau (A6) -->
+      <section class="glass-panel">
+        <details class="pipe-details" id="cascade-table-wrap">
+          <summary data-i18n="osome.cascades_table_title">PRINCIPALES CASCADES (tableau)</summary>
+          <div id="cascade-table" style="max-height:220px;overflow-y:auto;margin-top:6px"></div>
+        </details>
+      </section>
+
+      <!-- Flux cross-platform -->
+      <section class="glass-panel">
+        <h3 data-i18n="osome.crossplat_title">FLUX CROSS-PLATFORM</h3>
+        <div id="crossplat-list">
+          <div class="empty-state" style="font-size:10px">—</div>
+        </div>
+      </section>
+
+      <!-- Dernière MàJ -->
+      <div style="font-size:9px;font-family:var(--mono);color:var(--dim);text-align:center;padding:4px 0">
+        <span data-i18n="osome.last_update">Dernière MàJ :</span> <span id="last-update">—</span>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Popup nœud (clic sur nœud 3D) -->
+<div id="osome-popup" role="dialog" aria-labelledby="popup-head" aria-modal="false" tabindex="-1" style="display:none;position:fixed;background:var(--panel);border:1px solid var(--border2);border-radius:var(--radius2);padding:12px;max-width:320px;z-index:300;box-shadow:var(--shadow);font-size:12px">
+  <button id="popup-close" type="button" aria-label="Fermer" data-i18n-aria-label="osome.popup_close" style="position:absolute;top:6px;right:8px;background:none;border:none;color:var(--dim);font-size:14px;cursor:pointer">×</button>
+  <div id="popup-head" style="font-family:var(--mono);font-size:11px;color:var(--accent);margin-bottom:4px;padding-right:20px"></div>
+  <div id="popup-title" style="color:var(--text);font-size:11px;font-weight:600;margin-bottom:4px;line-height:1.3;max-height:40px;overflow:hidden"></div>
+  <div id="popup-body" style="color:var(--text);font-size:10px;margin-bottom:6px;line-height:1.4;max-height:60px;overflow:hidden;opacity:.8"></div>
+  <div id="popup-meta" style="font-size:9px;color:var(--dim);font-family:var(--mono);margin-bottom:6px"></div>
+  <a id="popup-link" href="#" target="_blank" rel="noopener" style="display:none;font-size:10px;color:var(--accent);font-family:var(--mono);text-decoration:none;border:1px solid rgba(100,240,200,.3);padding:3px 8px;border-radius:3px" data-i18n="osome.popup_link">↗ VOIR LE POST ORIGINAL</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Helpers ─────────────────────────────────────────────────────────────────
+function escH(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+
+function showToast(msg, type, ms) {
+  const t = document.getElementById('osome-toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  t.style.color = type === 'error' ? '#ff5f63' : type === 'ok' ? '#64f0c8' : 'var(--text)';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.display = 'none'; }, ms || 6000);
+}
+
+// Helper i18n : clé absente ou dictionnaire pas encore chargé → texte de secours
+function _t(key, fallback) {
+  const v = window.i18n?.t?.(key);
+  return (v && v !== key) ? v : (fallback || key);
+}
+// Textes à trous : {0}, {1}… (positionnels) ou {nom} (valeurs envoyées par le serveur)
+function _f(key, fallback) {
+  let s = _t(key, fallback);
+  for (let i = 2; i < arguments.length; i++) s = s.split('{' + (i - 2) + '}').join(arguments[i]);
+  return s;
+}
+function _fn(key, fallback, params) {
+  let s = _t(key, fallback);
+  Object.keys(params || {}).forEach(k => { s = s.split('{' + k + '}').join(params[k]); });
+  return s;
+}
+const _lang = () => window.i18n?.currentLang?.() || 'fr';
+
+// Dates du serveur : UTC sans fuseau → on ajoute « Z » pour que le navigateur les lise en UTC
+function _utc(iso) { return iso ? new Date(String(iso).replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? '' : 'Z')) : null; }
+function _ago(iso) {
+  const d = _utc(iso);
+  if (!d || isNaN(d)) return _t('osome.pipe_never', 'jamais');
+  const min = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+  return min < 90 ? _f('osome.pipe_ago_min', 'il y a {0} min', min) : _f('osome.pipe_ago_h', 'il y a {0} h', Math.round(min / 60));
+}
+function _clock(iso) {
+  const d = _utc(iso);
+  return d && !isNaN(d) ? d.toLocaleTimeString(_lang(), { hour: '2-digit', minute: '2-digit' }) : '—';
+}
+
+// ── Couleurs de sources : bibliothèque partagée avec le dashboard ──
+const nodeColor = OsomeConstellation.nodeColor;
+
+// ── 3D graph (3d-force-graph / Three.js) ─────────────────────────────────────
+let _constellation = null;     // rendu partagé (static/js/osome_constellation.js)
+let _currentDays = 7;
+let _buildSeq = 0;             // ignore les réponses périmées (changement rapide de période)
+const MAX_NODES = 800;         // annoncé dans « limites connues » (valeur lue côté serveur : display_max_nodes)
+
+function getPeriod() {
+  return parseInt(document.getElementById('period-selector').value) || 7;
+}
+
+// Sujet demandé : le menu (général, géopolitique, économie, sécurité) ou un mot-clé libre de 2 caractères au moins
+function getTopic() {
+  const sel = document.getElementById('topic-selector').value;
+  if (sel !== '__free__') return sel;
+  const kw = document.getElementById('topic-keyword').value.trim();
+  return kw.length >= 2 ? kw : 'general';
+}
+
+// L'adresse garde le sujet et la période : un lien partagé ouvre la même vue
+function writeUrlState() {
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.set('topic', getTopic());
+    u.searchParams.set('days', String(getPeriod()));
+    history.replaceState(null, '', u.toString());
+  } catch (e) { /* adresse non modifiable : sans importance */ }
+}
+
+function readUrlState() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const days = q.get('days');
+    const periodSel = document.getElementById('period-selector');
+    if (days && Array.from(periodSel.options).some(o => o.value === days)) periodSel.value = days;
+    const topic = (q.get('topic') || '').trim().slice(0, 40);
+    const topicSel = document.getElementById('topic-selector');
+    if (topic) {
+      if (Array.from(topicSel.options).some(o => o.value === topic && o.value !== '__free__')) topicSel.value = topic;
+      else { topicSel.value = '__free__'; document.getElementById('topic-keyword').value = topic; }
+    }
+  } catch (e) { /* adresse illisible : valeurs par défaut */ }
+  syncTopicInput();
+}
+
+function syncTopicInput() {
+  const free = document.getElementById('topic-selector').value === '__free__';
+  document.getElementById('topic-keyword').style.display = free ? '' : 'none';
+}
+
+// Nombre de posts par sujet du menu (avant filtrage) dans les libellés de la liste
+function updateTopicCounts(counts) {
+  const base = { geopolitique: 'Géopolitique', economie: 'Économie', securite: 'Sécurité' };
+  Array.from(document.getElementById('topic-selector').options).forEach(o => {
+    if (!base[o.value]) return;
+    const n = counts && counts[o.value];
+    o.textContent = _t('osome.topic_' + o.value, base[o.value]) + (n != null ? ' (' + n + ')' : '');
+  });
+}
+
+let _lastBuild = { key: '', at: 0 };
+
+// `force` : demande explicite (↺ RÉSEAU, fin d'analyse) ; sinon deux déclenchements identiques à moins de 500 ms n'en font qu'un
+// (Entrée dans le champ de mot-clé déclenche aussi « change »)
+function buildNetwork(force) {
+  const days = getPeriod();
+  const topic = getTopic();
+  const key = topic + '|' + days;
+  const now = Date.now();
+  if (force !== true && key === _lastBuild.key && now - _lastBuild.at < 500) return;
+  _lastBuild = { key, at: now };
+  const seq = ++_buildSeq;
+  _currentDays = days;
+  writeUrlState();
+  document.getElementById('osome-loading').style.display = 'flex';
+
+  fetch('/api/osome/network', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    // persist:false — consulter la page n'écrit rien en base ; max_nodes — cascades entières, les plus grandes d'abord
+    body: JSON.stringify({ topic, days, persist: false, max_nodes: MAX_NODES })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (seq !== _buildSeq) return;
+    document.getElementById('osome-loading').style.display = 'none';
+    if (data.network && data.network.topic_counts) updateTopicCounts(data.network.topic_counts);
+    if (!data.success || !data.network) {
+      const none = topic !== 'general'
+        ? _t('osome.graph_no_topic', 'Aucune propagation sur ce sujet pour cette période')
+        : (data.message || _t('osome.graph_no_data', 'Aucune donnée — lancez ⬇ FETCH puis ⚙ ANALYSER'));
+      renderEmptyGraph(none);
+      renderSidePanels(null);
+      return;
+    }
+    const net = data.network;
+    renderMetrics(net.metrics || {}, net);
+    renderGraph3D(net.graph_data || {});
+    // Les trois panneaux viennent de la même réponse : plus de requêtes, qui reconstruisaient chacune le réseau complet
+    renderSidePanels(net);
+    applyFilters();
+    document.getElementById('graph-status').textContent = _f('osome.status_loaded', 'Graphe mis à jour : {0} nœuds, {1} liens',
+      (net.metrics && net.metrics.node_count) || ((net.graph_data && net.graph_data.nodes) || []).length, (net.metrics && net.metrics.edge_count) || 0);
+    document.getElementById('last-update').textContent = new Date().toLocaleTimeString(_lang());
+  })
+  .catch(err => {
+    if (seq !== _buildSeq) return;
+    document.getElementById('osome-loading').style.display = 'none';
+    renderEmptyGraph(_t('osome.graph_error', 'ERREUR :') + ' ' + err.message);
+  });
+}
+
+function renderSidePanels(net) {
+  renderInfluencers(net ? net.influencers : null);
+  renderCascadePatterns(net ? net.cascade_patterns : null);
+  renderCrossPlatform(net ? net.cross_platform_flows : null);
+  renderCascadeTable();
+  updateLegendCounts();
+}
+
+function renderEmptyGraph(msg) {
+  const el = document.getElementById('osome-3d');
+  if (_constellation) _constellation.clear();
+  el.innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;
+    color:var(--dim);font-family:var(--mono);font-size:11px;letter-spacing:.08em">${escH(msg)}</div>`;
+}
+
+// Compteurs : « affichés / total » quand le graphe a été réduit ; les métriques portent sur le réseau complet
+function renderMetrics(m, net) {
+  const tr = net && net.truncated;
+  const nodes = tr ? _f('osome.shown_of_total', '{0} affichés sur {1}', tr.shown, tr.total) : String(m.node_count || 0);
+  const edgesShown = ((net && net.graph_data && net.graph_data.edges) || []).length;
+  const density = (m.network_density || m.density || 0);
+  var ns = _t('osome.net_stats', '{0} noeuds · {1} liens · densité {2}');
+  document.getElementById('net-stats').textContent =
+    ns.replace('{0}', tr ? tr.shown + ' / ' + tr.total : (m.node_count || 0))
+      .replace('{1}', tr ? edgesShown + ' / ' + (m.edge_count || 0) : (m.edge_count || 0)).replace('{2}', density.toFixed(3))
+    + (net && net.from_cache ? '  ·  ' + _f('osome.cache_note', 'Réponse en mémoire depuis {0} min : mise à jour à la fin de la prochaine analyse', (net.cache_age_seconds || 0) < 60 ? '< 1' : Math.round(net.cache_age_seconds / 60)) : '')
+    + (tr ? '  ·  ' + _f('osome.truncated_note', 'Graphe réduit à {0} nœuds sur {1} : les plus grandes cascades sont gardées entières ; les métriques portent sur le réseau complet.', tr.shown, tr.total) : '');
+
+  document.getElementById('net-metrics').innerHTML = `
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px">
+      <span class="mono dim" style="font-size:9px">${_t('osome.metrics_nodes','Nœuds')}</span><span class="mono accent">${escH(nodes)}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px">
+      <span class="mono dim" style="font-size:9px">${_t('osome.metrics_links','Liens')}</span><span class="mono accent">${m.edge_count || 0}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px">
+      <span class="mono dim" style="font-size:9px">${_t('osome.metrics_depth','Prof. max')}</span><span class="mono">${m.max_depth || 0}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px">
+      <span class="mono dim" style="font-size:9px">${_t('osome.metrics_speed','Vitesse moy.')}</span><span class="mono">${(m.avg_hop_time || m.avg_propagation_speed || 0).toFixed(1)}h</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px">
+      <span class="mono dim" style="font-size:9px">${_t('osome.metrics_density','Densité')}</span><span class="mono">${density.toFixed(4)}</span>
+    </div>
+    ${confidenceShare(net)}`;
+}
+
+// Part des liens affichés par bande de confiance : la vérité sur ce que le graphe montre (A7)
+function confidenceShare(net) {
+  const edges = ((net && net.graph_data && net.graph_data.edges) || []).filter(e => e.confidence != null);
+  if (!edges.length) return '';
+  const n = { high: 0, medium: 0, low: 0 };
+  edges.forEach(e => { const b = OsomeConstellation.confidenceBand(e.confidence); if (n[b] !== undefined) n[b]++; });
+  const pct = k => Math.round(100 * n[k] / edges.length);
+  return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px">
+      <span class="mono dim" style="font-size:9px">${escH(_t('osome.metrics_conf', 'Confiance liens'))}</span>
+      <span class="mono" style="font-size:9px;text-align:right">${escH(_f('osome.conf_share', '{0} % forte · {1} % moyenne · {2} % faible', pct('high'), pct('medium'), pct('low')))}</span>
+    </div>`;
+}
+
+// ── Rendu 3D constellation (moteur partagé : static/js/osome_constellation.js) ──
+function renderGraph3D(gd) {
+  var container = document.getElementById('osome-3d');
+  if (!_constellation) {
+    container.innerHTML = '';
+    _constellation = OsomeConstellation.mount(container, {
+      preset: 'full',          // réglages partagés (OsomeConstellation.PRESETS)
+      t: _t,
+      motion: _motionOn,       // rotation lente, pulsation et particules : désactivables (préférence système respectée)
+      onNodeClick: function(node, ev, ctl) {
+        if (node._role === 'seed') {
+          var cascade = ctl.toggleCascade(node.id);
+          showToast(
+            cascade
+              ? _t('osome.cascade_nodes', 'Cascade : {0} noeuds').replace('{0}', cascade.size)
+              : _t('osome.cascade_off', 'Cascade off'),
+            'ok', 4000
+          );
+        }
+        showPopup(ev, node);
+      },
+      onBackgroundClick: function() { closePopup(false); }
+    });
+  }
+  if (!_constellation.setData(gd)) renderEmptyGraph(_t('osome.graph_empty', 'GRAPHE VIDE'));
+}
+
+function showPopup(ev, node, focusIt) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  const p = document.getElementById('osome-popup');
+
+  const roleLabels = {
+    seed: _t('osome.role_seed', 'ORIGINE — Ce post a initié une chaîne de propagation'),
+    relay: _t('osome.role_relay', 'RELAIS — Ce post a reçu et retransmis du contenu'),
+    leaf: _t('osome.role_leaf', 'RÉCEPTEUR — Ce post a repris du contenu sans le propager'),
+    isolated: _t('osome.role_isolated', 'ISOLÉ — Aucune propagation détectée')
+  };
+  const roleText = roleLabels[node._role] || '';
+
+  document.getElementById('popup-head').innerHTML =
+    `<div>${escH(node.author || node.id || '—')} · <span style="color:${nodeColor(node)}">${escH(node._platform || '?')}</span></div>`
+    + `<div style="font-size:9px;margin-top:3px;color:var(--accent);opacity:.8">${escH(roleText)}</div>`;
+
+  document.getElementById('popup-title').textContent = node.title || '';
+  document.getElementById('popup-body').textContent = (node.content || node.text || '').substring(0, 200);
+
+  const inD = node.in_degree || 0;
+  const outD = node.out_degree || 0;
+  const chainDesc = inD > 0 && outD > 0
+    ? _t('osome.chain_received_from', 'Received from {0} source(s)').replace('{0}', inD) + ', ' + _t('osome.chain_propagated_to', 'Propagated to {0}').replace('{0}', outD)
+    : inD > 0 ? _t('osome.chain_received_from', 'Received from {0} source(s)').replace('{0}', inD)
+    : outD > 0 ? _t('osome.chain_propagated_to', 'Propagated to {0} destination(s)').replace('{0}', outD)
+    : _t('osome.chain_none', 'Aucune connexion');
+  document.getElementById('popup-meta').textContent =
+    `${chainDesc} · ${_t('osome.engagement', 'Engagement')}: ${node.engagement || 0}`;
+
+  // Le lien vient de la base (contenu publié par des tiers) : http(s) absolu uniquement
+  const linkEl = document.getElementById('popup-link');
+  const safe = OsomeConstellation.safeUrl(node.link);
+  if (safe) {
+    linkEl.href = safe;
+    linkEl.style.display = 'inline-block';
+  } else {
+    linkEl.removeAttribute('href');
+    linkEl.style.display = 'none';
+  }
+  if (p.style.display === 'none' || !p.style.display) _popupOpener = document.activeElement;
+  p.style.display = 'block';
+  const px = ev.clientX || ev.pageX || window.innerWidth / 2;
+  const py = ev.clientY || ev.pageY || window.innerHeight / 2;
+  p.style.left = Math.min(px + 12, window.innerWidth - 340) + 'px';
+  p.style.top  = Math.min(py + 12, window.innerHeight - 220) + 'px';
+  if (focusIt) p.focus();                      // navigation clavier : le détail du post prend le focus
+}
+
+let _popupOpener = null;       // élément qui avait le focus avant l'ouverture : il le retrouve à la fermeture
+
+function closePopup(restoreFocus) {
+  const p = document.getElementById('osome-popup');
+  if (!p || p.style.display === 'none') return;
+  p.style.display = 'none';
+  if (restoreFocus && _popupOpener && document.contains(_popupOpener) && typeof _popupOpener.focus === 'function') _popupOpener.focus();
+  _popupOpener = null;
+}
+
+document.addEventListener('click', e => {
+  const p = document.getElementById('osome-popup');
+  if (p && !p.contains(e.target)) closePopup(false);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const list = document.getElementById('author-results');
+    if (list && !list.hidden) { hideSearchResults(); return; }
+    closePopup(true);
+  }
+});
+document.getElementById('popup-close').addEventListener('click', e => { e.stopPropagation(); closePopup(true); });
+
+// ── Panneau droit ─────────────────────────────────────────────────────────────
+
+function renderInfluencers(list) {
+  list = list || [];
+  document.getElementById('influencers-list').innerHTML = list.length
+    ? list.slice(0, 8).map((inf, i) => {
+        const name = escH((inf.author || inf.post_id || '—').slice(0, 35));
+        const src = escH(inf.source || inf.platform || '?');
+        const score = (inf.centrality ?? inf.influence_score ?? 0).toFixed(3);
+        const deg = (inf.out_degree || 0) + (inf.in_degree || 0);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:10px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04)">
+          <div style="min-width:0;overflow:hidden">
+            <div class="mono" style="font-size:10px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i+1}. ${name}</div>
+            <div class="mono dim" style="font-size:8px">${src} · ${deg} ${_t('osome.links','liens')}</div>
+          </div>
+          <span class="badge badge-accent" style="font-size:8px;flex-shrink:0">${score}</span>
+        </div>`;
+      }).join('')
+    : '<div class="empty-state" style="font-size:10px">' + _t('osome.influencers_empty','Aucun influenceur détecté') + '</div>';
+}
+
+function renderCascadePatterns(p) {
+  p = p || {};
+  document.getElementById('cascade-list').innerHTML = Object.keys(p).length
+    ? Object.entries(p).map(([k, v]) => `
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-size:10px">
+          <span class="mono dim">${escH(k)}</span>
+          <span class="mono accent">${escH(String(v))}</span>
+        </div>`).join('')
+    : '<div class="empty-state" style="font-size:10px">—</div>';
+}
+
+function renderCrossPlatform(raw) {
+  // {platform_flows: [...], total_flow_types: N} (ou directement une liste)
+  raw = raw || {};
+  const list = raw.platform_flows || (Array.isArray(raw) ? raw : []);
+  document.getElementById('crossplat-list').innerHTML = list.length
+    ? list.slice(0, 6).map(f => `
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-size:10px">
+          <span class="mono dim">${escH(f.from)} → ${escH(f.to)}</span>
+          <span class="mono accent">${escH(f.count)}</span>
+        </div>`).join('')
+    : '<div class="empty-state" style="font-size:10px">—</div>';
+}
+
+// ── Navigation dans le graphe (A4) ────────────────────────────────────────────
+
+const _hiddenCats = new Set();           // catégories de sources masquées par la légende
+let _minConf = 0;                        // confiance minimale des liens affichés
+
+// Synchronise le rendu (créé après les contrôles) avec l'état choisi dans la page
+function applyFilters() {
+  if (!_constellation) return;
+  const current = _constellation.hiddenCategories();
+  _hiddenCats.forEach(c => { if (!current.has(c)) _constellation.toggleCategory(c); });
+  current.forEach(c => { if (!_hiddenCats.has(c)) _constellation.toggleCategory(c); });
+  _constellation.setMinConfidence(_minConf);
+}
+
+function updateLegendCounts() {
+  const counts = (_constellation && _constellation.hasGraph()) ? _constellation.categoryCounts() : {};
+  document.querySelectorAll('#legend [data-count-for]').forEach(el => {
+    const n = counts[el.getAttribute('data-count-for')];
+    el.textContent = n ? String(n) : '';
+  });
+}
+
+function setupLegend() {
+  document.querySelectorAll('#legend .legend-item').forEach(btn => {
+    const cat = btn.getAttribute('data-cat');
+    const label = btn.querySelector('[data-i18n]');
+    btn.addEventListener('click', () => {
+      if (_hiddenCats.has(cat)) _hiddenCats.delete(cat); else _hiddenCats.add(cat);
+      btn.setAttribute('aria-pressed', _hiddenCats.has(cat) ? 'false' : 'true');
+      applyFilters();
+    });
+    // Nom accessible : « Masquer / Afficher : Médias » (l'état est porté par aria-pressed)
+    btn.setAttribute('aria-label', _f('osome.legend_toggle_aria', 'Afficher ou masquer la source : {0}', label ? label.textContent : cat));
+  });
+}
+
+// Recherche d'un auteur : liste de résultats au clavier (flèches, Entrée, Échap), sans quitter le champ
+let _searchTimer = null, _searchHits = [], _searchIdx = -1;
+
+function hideSearchResults() {
+  const list = document.getElementById('author-results'), input = document.getElementById('author-search');
+  list.hidden = true; list.innerHTML = ''; _searchHits = []; _searchIdx = -1;
+  input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
+}
+
+function renderSearchResults() {
+  const list = document.getElementById('author-results'), input = document.getElementById('author-search');
+  const q = input.value.trim();
+  if (q.length < 2 || !_constellation || !_constellation.hasGraph()) { hideSearchResults(); return; }
+  _searchHits = _constellation.search(q, 8);
+  _searchIdx = _searchHits.length ? 0 : -1;
+  list.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  list.innerHTML = _searchHits.length
+    ? _searchHits.map((h, i) => `<li role="option" id="author-opt-${i}" data-i="${i}" aria-selected="${i === 0}">
+        <span>${escH(h.author)}</span><span class="dim">${escH(h.platform)} · ${_f('osome.search_posts', '{0} post(s)', h.posts)}</span></li>`).join('')
+    : `<li role="option" aria-disabled="true" class="dim">${escH(_t('osome.search_none', 'Aucun auteur ne correspond'))}</li>`;
+  if (_searchHits.length) input.setAttribute('aria-activedescendant', 'author-opt-0');
+  document.getElementById('graph-status').textContent = _searchHits.length
+    ? _f('osome.search_count', '{0} auteur(s) trouvé(s)', _searchHits.length) : _t('osome.search_none', 'Aucun auteur ne correspond');
+}
+
+function moveSearch(delta) {
+  if (!_searchHits.length) return;
+  _searchIdx = (_searchIdx + delta + _searchHits.length) % _searchHits.length;
+  document.querySelectorAll('#author-results [role="option"]').forEach((li, i) => li.setAttribute('aria-selected', String(i === _searchIdx)));
+  document.getElementById('author-search').setAttribute('aria-activedescendant', 'author-opt-' + _searchIdx);
+  const el = document.getElementById('author-opt-' + _searchIdx);
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+}
+
+function chooseAuthor(i) {
+  const hit = _searchHits[i];
+  if (!hit || !_constellation) return;
+  // un auteur dont la catégorie est masquée redevient visible : on ne le cherche pas pour ne rien voir
+  const cat = OsomeConstellation.getCategory(hit.platform);
+  if (_hiddenCats.has(cat)) {
+    _hiddenCats.delete(cat);
+    const btn = document.querySelector('#legend [data-cat="' + cat + '"]');
+    if (btn) btn.setAttribute('aria-pressed', 'true');
+    applyFilters();
+  }
+  const node = _constellation.focusNode(hit.id, 800);
+  hideSearchResults();
+  if (!node) { showToast(_t('osome.search_not_placed', 'Ce nœud n\'est pas encore placé : réessayez dans un instant'), 'info', 4000); return; }
+  const rect = document.getElementById('osome-3d').getBoundingClientRect();
+  showPopup({ clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }, node, true);
+}
+
+function setupSearch() {
+  const input = document.getElementById('author-search'), list = document.getElementById('author-results');
+  input.addEventListener('input', () => { clearTimeout(_searchTimer); _searchTimer = setTimeout(renderSearchResults, 120); });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) renderSearchResults(); else moveSearch(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveSearch(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (!list.hidden && _searchIdx >= 0) chooseAuthor(_searchIdx); else renderSearchResults(); }
+  });
+  list.addEventListener('mousedown', e => {                      // mousedown : avant que le champ perde le focus
+    const li = e.target.closest('[data-i]');
+    if (li) { e.preventDefault(); chooseAuthor(Number(li.getAttribute('data-i'))); }
+  });
+  input.addEventListener('blur', () => setTimeout(hideSearchResults, 150));
+}
+
+// Animations : préférence enregistrée, à défaut celle du système (prefers-reduced-motion)
+function _motionPreference() {
+  try {
+    const saved = localStorage.getItem('osome_motion');
+    if (saved === 'on' || saved === 'off') return saved === 'on';
+  } catch (e) { /* stockage indisponible */ }
+  return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+let _motionOn = _motionPreference();
+
+function renderMotionButton() {
+  const btn = document.getElementById('motion-btn');
+  btn.setAttribute('aria-pressed', String(_motionOn));
+  btn.textContent = _motionOn ? _t('osome.motion_on', 'ANIMATIONS : OUI') : _t('osome.motion_off', 'ANIMATIONS : NON');
+  btn.removeAttribute('data-i18n');             // le texte dépend de l'état : composé ici, pas par le chargeur de traductions
+}
+
+function setupMotion() {
+  renderMotionButton();
+  document.getElementById('motion-btn').addEventListener('click', () => {
+    _motionOn = !_motionOn;
+    try { localStorage.setItem('osome_motion', _motionOn ? 'on' : 'off'); } catch (e) { /* facultatif */ }
+    if (_constellation) _constellation.setMotion(_motionOn);
+    renderMotionButton();
+  });
+}
+
+// Alternative textuelle du graphe 3D : les principales cascades en tableau (A6)
+function renderCascadeTable() {
+  const el = document.getElementById('cascade-table');
+  const cascades = (_constellation && _constellation.hasGraph()) ? _constellation.cascades(10) : [];
+  if (!cascades.length) { el.innerHTML = '<div class="empty-state" style="font-size:10px">—</div>'; return; }
+  const catName = c => _t('osome.legend_' + (c === 'unknown' ? 'other' : c), c);
+  el.innerHTML = `<table class="cascade-table">
+    <caption>${escH(_f('osome.cascades_table_caption', 'Les {0} plus grandes cascades du réseau affiché', cascades.length))}</caption>
+    <thead><tr><th scope="col">${escH(_t('osome.cascades_col_origin', 'Origine'))}</th><th scope="col">${escH(_t('osome.cascades_col_size', 'Nœuds'))}</th>
+      <th scope="col">${escH(_t('osome.cascades_col_depth', 'Prof.'))}</th><th scope="col">${escH(_t('osome.cascades_col_sources', 'Sources'))}</th></tr></thead>
+    <tbody>${cascades.map(c => `<tr>
+      <th scope="row">${escH((c.seed.author || '—').slice(0, 30))}<br><span class="dim">${escH(c.seed.platform)}</span></th>
+      <td class="num">${c.size}</td><td class="num">${c.depth}</td>
+      <td>${Object.entries(c.categories).sort((a, b) => b[1] - a[1]).map(([k, n]) => escH(catName(k)) + ' ' + n).join(', ')}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ── État réel du pipeline (aucune valeur écrite en dur : tout vient de /api/osome/pipeline/status) ──
+
+let _pipe = null;                         // dernier état reçu (re-rendu au changement de langue)
+
+function loadPipelineStatus(force) {
+  return fetch('/api/osome/pipeline/status' + (force ? '?refresh=1' : ''))
+    .then(r => r.json())
+    .then(s => {
+      if (!s || s.success === false) throw new Error((s && s.error) || 'status');
+      _pipe = s;
+      renderPipeline();
+    })
+    .catch(() => {
+      const chip = document.getElementById('pipe-chip-analysis');
+      chip.textContent = _t('osome.pipe_state_unknown', 'état indisponible');
+      chip.className = 'sched-badge warn';
+    });
+}
+
+function _chip(id, text, level) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'sched-badge' + (level ? ' ' + level : '');
+  el.style.display = text ? '' : 'none';
+}
+
+function renderPipeline() {
+  const s = _pipe;
+  if (!s) return;
+  const col = s.collection || {}, ana = s.analysis || {}, last = ana.last || null;
+  const alerts = s.alerts || [];
+  const warn = alerts.some(a => a.level === 'warning');
+
+  // Pastilles de l'en-tête
+  _chip('pipe-chip-collection', _t('osome.pipe_collection', 'Collecte') + ' · ' + _ago(col.last_post_inserted_at),
+        col.age_hours != null && col.age_hours > 6 ? 'warn' : '');
+  const backlog = ana.backlog_posts;
+  _chip('pipe-chip-analysis',
+        _t('osome.pipe_analysis', 'Analyse') + ' · ' + (last ? _ago(last.finished_at) : _t('osome.pipe_never', 'jamais'))
+          + (backlog ? ' · ' + _f('osome.pipe_backlog', '{0} posts en attente d\'analyse', backlog) : ''),
+        (backlog && backlog > 5000) || (last && last.status !== 'ok' && !last.caught_up) ? 'warn' : '');
+  _chip('pipe-chip-alerts', warn ? '⚠ ' + alerts.filter(a => a.level === 'warning').length : '', 'warn');
+
+  // Panneau « état du pipeline »
+  const line = (label, value) => `<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:3px;font-size:10px">
+      <span class="mono dim">${escH(label)}</span><span class="mono" style="text-align:right">${escH(value)}</span></div>`;
+  const sched = s.schedule || {};
+  const schedLine = (key, label) => {
+    const e = sched[key];
+    if (!e || !e.times_local) return '';
+    return `<div class="mono dim" style="font-size:9px;margin:2px 0 3px;line-height:1.4">${escH(_f('osome.pipe_times', '{0} fois par jour, à {1} (heure de Paris)', e.runs_per_day, e.times_local.join(' '))
+      + (e.next_run_utc ? ' · ' + _f('osome.pipe_next', 'prochain passage : {0}', _clock(e.next_run_utc)) : ''))}</div>`;
+  };
+  let html = '';
+  html += `<div class="mono accent" style="font-size:9px;margin:2px 0 4px">${escH(_t('osome.pipe_collection', 'Collecte'))}</div>`;
+  html += line(_f('osome.pipe_last_post', 'Dernier post inséré : {0}', ''), _ago(col.last_post_inserted_at));
+  html += line(_f('osome.pipe_inserted_24h', '{0} posts insérés en 24 h', col.posts_inserted_24h ?? '—'), '');
+  if (col.last_fetch) html += line(_f('osome.pipe_last_run', 'Dernier passage : {0}', ''), _ago(col.last_fetch.finished_at) + ' · +' + (col.last_fetch.saved ?? 0));
+  html += schedLine('fetch', '');
+  html += `<div class="mono accent" style="font-size:9px;margin:8px 0 4px">${escH(_t('osome.pipe_analysis', 'Analyse'))}</div>`;
+  if (last) {
+    html += line(_f('osome.pipe_last_run', 'Dernier passage : {0}', ''), _ago(last.finished_at));
+    html += `<div class="mono dim" style="font-size:10px;margin-bottom:3px">${escH(_f('osome.pipe_processed', '{0} posts analysés · {1} propagations enregistrées', last.posts, last.saved))}</div>`;
+    html += last.caught_up
+      // « à jour » décrit le dernier passage ; les posts arrivés depuis (affichés plus bas) attendent le prochain
+      ? `<div class="mono" style="font-size:10px;margin-bottom:3px;color:var(--accent)">✓ ${escH(backlog ? _t('osome.pipe_up_to_date_run', 'à jour au dernier passage') : _t('osome.pipe_up_to_date', 'à jour'))}</div>`
+      : `<div class="mono" style="font-size:10px;margin-bottom:3px;color:var(--warn)">⚠ ${escH(_t('osome.pipe_partial', 'partielle : le prochain passage reprend'))}</div>`;
+  } else {
+    html += line(_f('osome.pipe_last_run', 'Dernier passage : {0}', ''), _t('osome.pipe_never', 'jamais'));
+  }
+  if (backlog) html += line(_f('osome.pipe_backlog', '{0} posts en attente d\'analyse', backlog), '');
+  html += schedLine('analysis', '');
+  const bf = (ana.backfills || []).slice(-3);
+  if (bf.length) {
+    html += `<div class="mono accent" style="font-size:9px;margin:8px 0 4px">${escH(_t('osome.pipe_backfills', 'Rattrapages'))}</div>`;
+    bf.forEach(b => {
+      html += line(_f('osome.pipe_backfill_line', '{0} → {1} : {2} posts, {3}', String(b.since).slice(0, 10), String(b.until).slice(0, 10), b.posts,
+                      b.done ? _t('osome.pipe_done', 'terminé') : _t('osome.pipe_unfinished', 'à poursuivre')), '');
+    });
+  }
+  // Alertes : icône + texte (jamais la couleur seule)
+  html += `<div class="mono accent" style="font-size:9px;margin:8px 0 4px">${escH(_t('osome.alerts_title', 'ALERTES'))}</div>`;
+  html += alerts.length
+    ? alerts.map(a => {
+        const txt = _fn('osome.alert_' + a.code, a.text, a.params || {});
+        const warnLvl = a.level === 'warning';
+        return `<div style="font-size:10px;margin-bottom:4px;line-height:1.4;color:${warnLvl ? 'var(--warn)' : 'var(--dim)'}">${warnLvl ? '⚠' : 'ℹ'} ${escH(txt)}</div>`;
+      }).join('')
+    : `<div style="font-size:10px;color:var(--accent)">✓ ${escH(_t('osome.alerts_none', 'Aucune alerte : collecte et analyse à jour'))}</div>`;
+  document.getElementById('pipe-body').innerHTML = html;
+
+  renderLimits(s.limits || []);
+  renderDaily(s.daily || [], s.gap_min_posts);
+}
+
+// Limites connues : valeurs lues dans le code en service (serveur), phrases dans la langue de la page
+function renderLimits(limits) {
+  const fmt = v => (v && typeof v === 'object')
+    ? Object.entries(v).map(([k, h]) => k + ' ' + h + ' h').join(', ') : (v == null ? '' : v);
+  document.getElementById('limits-list').innerHTML = limits.map(l => {
+    const vals = Array.isArray(l.value) ? l.value : [fmt(l.value)];
+    let txt = _f('osome.limit_' + l.key, l.text, ...vals);
+    // conséquence mesurée par le serveur (ex. profondeur réelle de la recherche d'origine, d'après le rythme d'insertion)
+    if (l.extra) txt += ' ' + _f('osome.limit_' + l.key + '_rate', '', l.extra.posts_per_hour, l.extra.hours_back);
+    return `<li style="margin-bottom:5px">${escH(txt)}</li>`;
+  }).join('');
+}
+
+// Couverture quotidienne : deux graphiques séparés (échelles différentes, pas de double axe)
+function renderDaily(days, gapMinPosts) {
+  const el = document.getElementById('daily-chart');
+  if (!days.length) { el.innerHTML = ''; return; }
+  const W = 300, H = 38, gap = 1;
+  const bw = (W - gap * (days.length - 1)) / days.length;
+  const maxPosts = Math.max(1, ...days.map(d => d.posts));
+  const maxNodes = Math.max(1, ...days.map(d => d.nodes));
+  const tip = d => _f('osome.daily_hover', '{0} : {1} posts, {2} nœuds', d.date, d.posts, d.nodes)
+    + (d.rate_pct != null ? ' (' + d.rate_pct + ' %)' : '')
+    + (d.flag === 'sans_propagation' ? ' — ' + _f('osome.daily_gap', 'Jour sans propagation malgré {0} posts ou plus', gapMinPosts)
+       : d.flag === 'partiel' ? ' — ' + _t('osome.daily_partial', 'Journée en cours (incomplète)') : '');
+  const row = (key, max, label) => {
+    let bars = '';
+    days.forEach((d, i) => {
+      const x = i * (bw + gap), v = d[key], h = Math.max(v ? 1.5 : 0, (v / max) * (H - 4));
+      const partial = d.flag === 'partiel';
+      const gapDay = d.flag === 'sans_propagation' && key === 'nodes';
+      if (gapDay) bars += `<rect x="${x.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${H}" fill="url(#osome-hatch)" />`;
+      else if (v) bars += `<rect x="${x.toFixed(2)}" y="${(H - h).toFixed(2)}" width="${bw.toFixed(2)}" height="${h.toFixed(2)}" rx="1.5"
+          ${partial ? 'fill="none" stroke="var(--accent)" stroke-width="1"' : 'fill="var(--accent)"'} />`;
+      bars += `<rect x="${x.toFixed(2)}" y="0" width="${bw.toFixed(2)}" height="${H}" fill="transparent"><title>${escH(tip(d))}</title></rect>`;
+    });
+    return `<div class="mono dim" style="font-size:9px;display:flex;justify-content:space-between;margin:6px 0 2px">
+        <span>${escH(label)}</span><span>max ${max}</span></div>
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${escH(label)}" preserveAspectRatio="none">
+        ${bars}<line x1="0" y1="${H - .5}" x2="${W}" y2="${H - .5}" stroke="rgba(255,255,255,.12)" stroke-width="1"/></svg>`;
+  };
+  const gaps = days.filter(d => d.flag === 'sans_propagation');
+  el.innerHTML =
+    row('posts', maxPosts, _t('osome.daily_posts', 'Posts collectés par jour')) +
+    row('nodes', maxNodes, _t('osome.daily_nodes', 'Nœuds en propagation par jour')) +
+    `<div class="mono dim" style="font-size:8px;display:flex;justify-content:space-between;margin-top:2px"><span>${escH(days[0].date.slice(5))}</span><span>${escH(days[days.length - 1].date.slice(5))}</span></div>` +
+    `<div style="font-size:9px;margin-top:6px;line-height:1.5;color:var(--dim)">
+       <svg width="14" height="9" style="vertical-align:middle"><rect width="14" height="9" fill="url(#osome-hatch)"/></svg>
+       ${escH(_f('osome.daily_gap', 'Jour sans propagation malgré {0} posts ou plus', gapMinPosts))}${gaps.length ? ' (' + gaps.length + ')' : ''}<br>
+       <svg width="14" height="9" style="vertical-align:middle"><rect x=".5" y=".5" width="13" height="8" fill="none" stroke="var(--accent)"/></svg>
+       ${escH(_t('osome.daily_partial', 'Journée en cours (incomplète)'))}</div>`;
+  // Alternative textuelle : tableau
+  document.getElementById('daily-table').innerHTML =
+    `<table style="width:100%;font-size:9px;border-collapse:collapse" class="mono">
+      <thead><tr style="color:var(--dim);text-align:right"><th style="text-align:left">${escH(_t('osome.daily_col_day', 'Jour'))}</th><th>${escH(_t('osome.daily_col_posts', 'Posts'))}</th><th>${escH(_t('osome.daily_col_nodes', 'Nœuds'))}</th><th>${escH(_t('osome.daily_col_rate', 'Part'))}</th></tr></thead><tbody>` +
+    days.slice().reverse().map(d => `<tr style="text-align:right;${d.flag === 'sans_propagation' ? 'color:var(--warn)' : ''}">
+        <td style="text-align:left">${escH(d.date)}${d.flag === 'sans_propagation' ? ' ⚠' : d.flag === 'partiel' ? ' …' : ''}</td><td>${d.posts}</td><td>${d.nodes}</td><td>${d.rate_pct != null ? d.rate_pct + ' %' : '—'}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+
+// ── Boutons : suivi réel des tâches Celery (plus de « 0 propagations » affiché avant la fin) ──
+
+function _wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Interroge la tâche jusqu'à sa fin (au plus ~25 min) ; renvoie {state, result, error} ou null si toujours en cours
+async function pollTask(taskId) {
+  for (let i = 0; i < 500; i++) {
+    await _wait(i < 5 ? 2000 : 3000);
+    try {
+      const r = await fetch('/api/osome/tasks/' + encodeURIComponent(taskId)).then(x => x.json());
+      if (r.success && r.ready) return r;
+    } catch { /* coupure réseau passagère : on réessaie */ }
+  }
+  return null;
+}
+
+async function postJson(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  let d = {};
+  try { d = await r.json(); } catch { /* corps vide */ }
+  if (!r.ok && !d.error) d.error = 'HTTP ' + r.status;
+  return d;
+}
+
+function _analysisMessage(res) {
+  if (!res) return { text: _t('osome.toast_task_pending', 'Toujours en cours : l\'état du pipeline se met à jour tout seul'), type: 'info' };
+  if (res.state !== 'SUCCESS') return { text: _f('osome.toast_task_failed', 'Échec de la tâche : {0}', res.error || res.state), type: 'error' };
+  const r = res.result || {};
+  if (r.skipped) return { text: _t('osome.toast_task_busy', 'Une analyse est déjà en cours : rien n\'a été relancé'), type: 'info' };
+  if (r.success === false) return { text: _f('osome.toast_task_failed', 'Échec de la tâche : {0}', r.error || '?'), type: 'error' };
+  if (r.caught_up === false) return { text: _f('osome.toast_analysis_partial', 'Analyse partielle : {0} posts analysés, {1} restent en attente (reprise au prochain passage)', r.analyzed || 0, r.backlog ?? '?'), type: 'info' };
+  return { text: _f('osome.toast_analysis_done', '✓ Analyse terminée : {0} posts analysés, {1} propagations enregistrées', r.analyzed || 0, r.detected || 0), type: 'ok' };
+}
+
+function _fetchMessage(res) {
+  if (!res) return null;
+  if (res.state !== 'SUCCESS') return { text: _f('osome.toast_task_failed', 'Échec de la tâche : {0}', res.error || res.state), type: 'error' };
+  const r = res.result || {};
+  return { text: _f('osome.toast_fetch_done', '✓ Collecte terminée : {0} posts récupérés, {1} enregistrés', r.fetched ?? 0, r.saved ?? 0), type: 'ok' };
+}
+
+async function runButton(btnId, glyph, url, startedMsg, onDone) {
+  const btn = document.getElementById(btnId);
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = glyph + ' …';
+  try {
+    const d = await postJson(url);
+    if (!d.success) { showToast((d.error || '?'), 'error'); return; }
+    showToast(startedMsg, 'info', 8000);
+    await onDone(d);
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = orig;
+    loadPipelineStatus(true);
+  }
+}
+
+function triggerFetch() {
+  return runButton('trigger-fetch-btn', '⬇', '/api/osome/scheduler/trigger-fetch', _t('osome.toast_fetch_started', 'Collecte lancée…'), async d => {
+    const m = _fetchMessage(await pollTask(d.task_id)) || { text: _t('osome.toast_task_pending', ''), type: 'info' };
+    showToast(m.text, m.type);       // les posts collectés ne sont pas encore analysés : le graphe ne change pas
+  });
+}
+
+function triggerAnalysis() {
+  return runButton('trigger-analysis-btn', '⚙', '/api/osome/scheduler/trigger-analysis', _t('osome.toast_analysis_started', 'Analyse lancée…'), async d => {
+    const res = await pollTask(d.task_id);
+    const m = _analysisMessage(res);
+    showToast(m.text, m.type);
+    if (res && res.state === 'SUCCESS') buildNetwork(true);
+  });
+}
+
+function triggerFullUpdate() {
+  return runButton('trigger-full-btn', '⟳', '/api/osome/scheduler/trigger-full', _t('osome.toast_fetch_started', 'Collecte lancée…') + ' → ' + _t('osome.toast_analysis_started', 'Analyse lancée…'), async d => {
+    const res = await pollTask(d.task_id);                 // la chaîne se termine par l'analyse
+    const a = _analysisMessage(res);
+    let f = null;
+    if (d.fetch_task_id) {
+      try {
+        const r = await fetch('/api/osome/tasks/' + encodeURIComponent(d.fetch_task_id)).then(x => x.json());
+        if (r.success && r.ready) f = _fetchMessage(r);
+      } catch { /* facultatif */ }
+    }
+    showToast((f ? f.text + ' — ' : '') + a.text, a.type);
+    if (res && res.state === 'SUCCESS') buildNetwork(true);
+  });
+}
+
+// ── Rattrapage d'une période (administrateur) ──────────────────────────────────
+
+async function backfillAction(dryRun) {
+  const since = document.getElementById('bf-since').value, until = document.getElementById('bf-until').value;
+  const out = document.getElementById('bf-result');
+  if (!dryRun && !confirm(_t('osome.backfill_confirm', 'Lancer le rattrapage réel de cette période ?'))) return;
+  out.textContent = '…';
+  const d = await postJson('/api/osome/backfill', { since, until, dry_run: dryRun });
+  if (!d.success) { out.textContent = d.error || '?'; return; }
+  if (!dryRun) { out.textContent = _t('osome.backfill_started', 'Rattrapage lancé en arrière-plan : suivez-le dans l\'état du pipeline'); loadPipelineStatus(true); return; }
+  const res = await pollTask(d.task_id);
+  const r = res && res.result;
+  out.textContent = r && r.success && r.posts_in_period !== undefined
+    ? _f('osome.backfill_sim_result', 'Simulation : {0} posts à analyser sur la période (les {1} déjà présents dans des cascades sont ignorés) ; durée estimée {2} min ; ≈ {3} propagations à enregistrer (échantillon de {4} posts).',
+         r.posts_to_analyze ?? r.posts_in_period, r.posts_in_period - (r.posts_to_analyze ?? r.posts_in_period), r.estimated_minutes, r.estimated_propagations, r.sample_size)
+      + (r.sample_detected < 5 ? ' ' + _t('osome.backfill_sim_low_sample', 'Échantillon trop petit pour estimer le nombre de propagations : ce chiffre est indicatif.') : '')
+    : (res && (res.error || (r && r.error))) || _t('osome.toast_task_pending', '');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+
+document.getElementById('period-selector').addEventListener('change', () => buildNetwork());
+document.getElementById('topic-selector').addEventListener('change', () => {
+  syncTopicInput();
+  if (document.getElementById('topic-selector').value === '__free__') document.getElementById('topic-keyword').focus();
+  else buildNetwork();
+});
+document.getElementById('topic-keyword').addEventListener('keydown', e => { if (e.key === 'Enter') buildNetwork(); });
+document.getElementById('topic-keyword').addEventListener('change', () => buildNetwork());
+document.getElementById('refresh-btn').addEventListener('click', () => buildNetwork(true));
+document.getElementById('recenter-btn').addEventListener('click', () => { if (_constellation) _constellation.fit(700); });
+document.getElementById('conf-filter').addEventListener('change', e => {
+  _minConf = parseFloat(e.target.value) || 0;
+  applyFilters();
+});
+setupLegend();
+setupSearch();
+setupMotion();
+// Ces boutons n'existent que pour les membres authentifiés
+const _fetchBtn = document.getElementById('trigger-fetch-btn');
+if (_fetchBtn) _fetchBtn.addEventListener('click', triggerFetch);
+const _analysisBtn = document.getElementById('trigger-analysis-btn');
+if (_analysisBtn) _analysisBtn.addEventListener('click', triggerAnalysis);
+const _fullBtn = document.getElementById('trigger-full-btn');
+if (_fullBtn) _fullBtn.addEventListener('click', triggerFullUpdate);
+const _bfSim = document.getElementById('bf-simulate');
+if (_bfSim) _bfSim.addEventListener('click', () => backfillAction(true));
+const _bfRun = document.getElementById('bf-run');
+if (_bfRun) _bfRun.addEventListener('click', () => backfillAction(false));
+
+// Changement de langue : les textes composés en JavaScript sont recomposés
+document.addEventListener('i18n:ready', () => {
+  renderPipeline();
+  renderMotionButton();
+  setupLegendLabels();
+  renderCascadeTable();
+});
+
+// Noms accessibles de la légende (recomposés quand la langue change)
+function setupLegendLabels() {
+  document.querySelectorAll('#legend .legend-item').forEach(btn => {
+    const label = btn.querySelector('[data-i18n]');
+    btn.setAttribute('aria-label', _f('osome.legend_toggle_aria', 'Afficher ou masquer la source : {0}', label ? label.textContent : btn.getAttribute('data-cat')));
+  });
+}
+
+readUrlState();
+buildNetwork();
+loadPipelineStatus();
+setInterval(loadPipelineStatus, 60000);
+</script>
+{% endblock %}

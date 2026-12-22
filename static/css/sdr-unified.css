@@ -1,0 +1,1116 @@
+/**
+ * Feuille de style unifiée pour le module SDR
+ * Système de design basé sur la charte "Mission Control"
+ *
+ * @version 1.0.0
+ */
+
+/* ==========================================================================
+   VARIABLES CSS - EXTENSION DU SYSTÈME DE DESIGN EXISTANT
+   ========================================================================== */
+
+:root {
+    /* Couleurs primaires SDR */
+    --sdr-primary: #3d5afe;
+    --sdr-primary-light: #6a7dff;
+    --sdr-primary-dark: #2a46e0;
+
+    /* Couleurs secondaires */
+    --sdr-secondary: #1e2749;
+    --sdr-secondary-light: #2a3464;
+    --sdr-secondary-dark: #0a0e27;
+
+    /* Couleurs sémantiques */
+    --sdr-success: #00ff00;
+    --sdr-success-light: #90ee90;
+    --sdr-success-dark: #00cc00;
+
+    --sdr-warning: #ffd700;
+    --sdr-warning-light: #fff4cc;
+    --sdr-warning-dark: #ffaa00;
+
+    --sdr-danger: #ff0000;
+    --sdr-danger-light: #ff6b6b;
+    --sdr-danger-dark: #cc0000;
+
+    --sdr-info: #06b6d4;
+    --sdr-info-light: #67e8f9;
+    --sdr-info-dark: #0e7490;
+
+    /* Couleurs de catégorie */
+    --sdr-category-military: #ff6b00;
+    --sdr-category-broadcast: #4caf50;
+    --sdr-category-emergency: #f44336;
+    --sdr-category-utility: #9c27b0;
+    --sdr-category-amateur: #2196f3;
+
+    /* Thème Mission Control */
+    --sdr-bg-primary: #0a0e27;
+    --sdr-bg-secondary: #1e293b;
+    --sdr-bg-card: #1e2749;
+    --sdr-bg-surface: #2a3464;
+
+    /* Bordures et séparateurs */
+    --sdr-border: #3d5afe;
+    --sdr-border-light: #475569;
+    --sdr-border-dark: #334155;
+
+    /* Textes */
+    --sdr-text-primary: #e0e0e0;
+    --sdr-text-secondary: #b0b0b0;
+    --sdr-text-tertiary: #888;
+    --sdr-text-inverse: #ffffff;
+
+    /* Effets */
+    --sdr-glow: rgba(61, 90, 254, 0.3);
+    --sdr-shadow: rgba(0, 0, 0, 0.3);
+    --sdr-overlay: rgba(10, 14, 39, 0.9);
+
+    /* Animations */
+    --sdr-transition-fast: 150ms ease;
+    --sdr-transition-normal: 300ms ease;
+    --sdr-transition-slow: 500ms ease;
+
+    /* Espacements */
+    --sdr-spacing-xs: 0.5rem;
+    --sdr-spacing-sm: 1rem;
+    --sdr-spacing-md: 1.5rem;
+    --sdr-spacing-lg: 2rem;
+    --sdr-spacing-xl: 3rem;
+
+    /* Bordures arrondies */
+    --sdr-radius-sm: 0.375rem;
+    --sdr-radius-md: 0.5rem;
+    --sdr-radius-lg: 0.75rem;
+    --sdr-radius-xl: 1rem;
+    --sdr-radius-full: 9999px;
+
+    /* Z-index */
+    --sdr-z-base: 1;
+    --sdr-z-dropdown: 10;
+    --sdr-z-sticky: 20;
+    --sdr-z-modal: 30;
+    --sdr-z-popover: 40;
+    --sdr-z-tooltip: 50;
+}
+
+/* ==========================================================================
+   RÉINITIALISATION ET STYLES DE BASE
+   ========================================================================== */
+
+.sdr-container {
+    max-width: 100%;
+    margin: 0 auto;
+    padding: var(--sdr-spacing-md);
+}
+
+.sdr-container * {
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   TYPOGRAPHIE
+   ========================================================================== */
+
+.sdr-heading-1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--sdr-primary);
+    margin: 0 0 var(--sdr-spacing-md) 0;
+    text-shadow:
+        0 2px 10px var(--sdr-shadow),
+        0 0 20px var(--sdr-glow);
+}
+
+.sdr-heading-2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--sdr-text-primary);
+    margin: 0 0 var(--sdr-spacing-sm) 0;
+}
+
+.sdr-heading-3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--sdr-text-primary);
+    margin: 0 0 var(--sdr-spacing-xs) 0;
+}
+
+.sdr-body {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--sdr-text-secondary);
+}
+
+.sdr-caption {
+    font-size: 0.875rem;
+    color: var(--sdr-text-tertiary);
+}
+
+.sdr-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--sdr-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* ==========================================================================
+   COMPOSANTS DE BASE
+   ========================================================================== */
+
+/* Boutons */
+.sdr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sdr-spacing-xs);
+    padding: 0.625rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--sdr-radius-md);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all var(--sdr-transition-normal);
+    user-select: none;
+    white-space: nowrap;
+}
+
+.sdr-btn:hover {
+    transform: translateY(-2px);
+}
+
+.sdr-btn:active {
+    transform: translateY(0);
+}
+
+.sdr-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.sdr-btn-primary {
+    background: linear-gradient(135deg, var(--sdr-primary) 0%, var(--sdr-primary-dark) 100%);
+    color: var(--sdr-text-inverse);
+    border-color: var(--sdr-primary);
+    box-shadow: 0 4px 6px var(--sdr-shadow);
+}
+
+.sdr-btn-primary:hover {
+    background: linear-gradient(135deg, var(--sdr-primary-light) 0%, var(--sdr-primary) 100%);
+    box-shadow: 0 6px 12px var(--sdr-glow);
+}
+
+.sdr-btn-secondary {
+    background: linear-gradient(135deg, var(--sdr-secondary) 0%, var(--sdr-secondary-dark) 100%);
+    color: var(--sdr-text-primary);
+    border: 1px solid var(--sdr-border-light);
+    box-shadow: 0 2px 4px var(--sdr-shadow);
+}
+
+.sdr-btn-secondary:hover {
+    background: linear-gradient(135deg, var(--sdr-secondary-light) 0%, var(--sdr-secondary) 100%);
+    border-color: var(--sdr-border);
+    box-shadow: 0 4px 8px var(--sdr-shadow);
+}
+
+.sdr-btn-success {
+    background: linear-gradient(135deg, var(--sdr-success) 0%, var(--sdr-success-dark) 100%);
+    color: #000;
+    border-color: var(--sdr-success);
+}
+
+.sdr-btn-warning {
+    background: linear-gradient(135deg, var(--sdr-warning) 0%, var(--sdr-warning-dark) 100%);
+    color: #000;
+    border-color: var(--sdr-warning);
+}
+
+.sdr-btn-danger {
+    background: linear-gradient(135deg, var(--sdr-danger) 0%, var(--sdr-danger-dark) 100%);
+    color: var(--sdr-text-inverse);
+    border-color: var(--sdr-danger);
+}
+
+.sdr-btn-outline {
+    background: transparent;
+    color: var(--sdr-text-primary);
+    border: 1px solid var(--sdr-border);
+}
+
+.sdr-btn-outline:hover {
+    background: var(--sdr-primary);
+    color: var(--sdr-text-inverse);
+}
+
+.sdr-btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+}
+
+.sdr-btn-lg {
+    padding: 0.875rem 1.75rem;
+    font-size: 1rem;
+}
+
+/* Cartes */
+.sdr-card {
+    background: linear-gradient(135deg, var(--sdr-bg-card) 0%, var(--sdr-bg-surface) 100%);
+    border: 1px solid var(--sdr-border-light);
+    border-radius: var(--sdr-radius-lg);
+    padding: var(--sdr-spacing-md);
+    transition: all var(--sdr-transition-normal);
+    position: relative;
+    overflow: hidden;
+}
+
+.sdr-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--sdr-border);
+    box-shadow: 0 8px 16px var(--sdr-shadow);
+}
+
+.sdr-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--sdr-primary) 0%, var(--sdr-info) 100%);
+}
+
+.sdr-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--sdr-spacing-sm);
+}
+
+.sdr-card-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--sdr-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--sdr-spacing-xs);
+}
+
+.sdr-card-body {
+    color: var(--sdr-text-secondary);
+}
+
+.sdr-card-footer {
+    margin-top: var(--sdr-spacing-sm);
+    padding-top: var(--sdr-spacing-sm);
+    border-top: 1px solid var(--sdr-border-light);
+    color: var(--sdr-text-tertiary);
+    font-size: 0.875rem;
+}
+
+/* Badges */
+.sdr-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--sdr-radius-full);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.sdr-badge-primary {
+    background: var(--sdr-primary);
+    color: var(--sdr-text-inverse);
+}
+
+.sdr-badge-success {
+    background: var(--sdr-success);
+    color: #000;
+}
+
+.sdr-badge-warning {
+    background: var(--sdr-warning);
+    color: #000;
+}
+
+.sdr-badge-danger {
+    background: var(--sdr-danger);
+    color: var(--sdr-text-inverse);
+}
+
+.sdr-badge-info {
+    background: var(--sdr-info);
+    color: var(--sdr-text-inverse);
+}
+
+/* Indicateurs de statut */
+.status-indicator {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    margin-right: 0.5rem;
+}
+
+.status-online {
+    background-color: var(--sdr-success);
+    box-shadow: 0 0 8px var(--sdr-success);
+}
+
+.status-offline {
+    background-color: var(--sdr-danger);
+}
+
+.status-warning {
+    background-color: var(--sdr-warning);
+}
+
+.status-unknown {
+    background-color: var(--sdr-text-tertiary);
+}
+
+/* ==========================================================================
+   COMPOSANTS SPÉCIFIQUES SDR
+   ========================================================================== */
+
+/* Cartes de métriques */
+.sdr-metric-card {
+    composes: sdr-card;
+    text-align: center;
+    padding: var(--sdr-spacing-lg);
+}
+
+.sdr-metric-value {
+    font-size: 2.5rem;
+    font-weight: 800;
+    color: var(--sdr-primary);
+    line-height: 1;
+    margin: var(--sdr-spacing-xs) 0;
+}
+
+.sdr-metric-label {
+    font-size: 0.875rem;
+    color: var(--sdr-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.sdr-metric-trend {
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin-top: var(--sdr-spacing-xs);
+}
+
+.trend-positive {
+    color: var(--sdr-success);
+}
+
+.trend-negative {
+    color: var(--sdr-danger);
+}
+
+.trend-neutral {
+    color: var(--sdr-text-tertiary);
+}
+
+/* Grille de métriques */
+.sdr-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--sdr-spacing-md);
+    margin: var(--sdr-spacing-md) 0;
+}
+
+/* Zones géopolitiques */
+.sdr-zone-card {
+    composes: sdr-card;
+    padding: var(--sdr-spacing-sm);
+}
+
+.zone-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--sdr-spacing-sm);
+}
+
+.zone-name {
+    font-weight: 600;
+    color: var(--sdr-text-primary);
+}
+
+.zone-status {
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--sdr-radius-sm);
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.status-optimal {
+    background: var(--sdr-success);
+    color: #000;
+}
+
+.status-stable {
+    background: var(--sdr-success-light);
+    color: #000;
+}
+
+.status-warning {
+    background: var(--sdr-warning);
+    color: #000;
+}
+
+.status-high-risk {
+    background: var(--sdr-danger-light);
+    color: #000;
+}
+
+.status-critical {
+    background: var(--sdr-danger);
+    color: var(--sdr-text-inverse);
+}
+
+.status-unknown {
+    background: var(--sdr-text-tertiary);
+    color: var(--sdr-text-inverse);
+}
+
+.zone-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--sdr-spacing-xs);
+}
+
+.zone-metric {
+    display: flex;
+    flex-direction: column;
+}
+
+.zone-metric .label {
+    font-size: 0.75rem;
+    color: var(--sdr-text-tertiary);
+}
+
+.zone-metric .value {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--sdr-text-primary);
+}
+
+/* Activité spectrale */
+.sdr-activity-table {
+    background: var(--sdr-bg-card);
+    border: 1px solid var(--sdr-border-light);
+    border-radius: var(--sdr-radius-md);
+    overflow: hidden;
+}
+
+.sdr-activity-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.sdr-activity-table th {
+    background: var(--sdr-bg-secondary);
+    color: var(--sdr-text-secondary);
+    text-align: left;
+    padding: var(--sdr-spacing-sm);
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--sdr-border-light);
+}
+
+.sdr-activity-table td {
+    padding: var(--sdr-spacing-sm);
+    border-bottom: 1px solid var(--sdr-border-light);
+    color: var(--sdr-text-primary);
+}
+
+.sdr-activity-table tr:hover {
+    background: rgba(61, 90, 254, 0.1);
+}
+
+.sdr-activity-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* Catégories de fréquences */
+.category-military {
+    color: var(--sdr-category-military);
+    font-weight: 600;
+}
+
+.category-broadcast {
+    color: var(--sdr-category-broadcast);
+    font-weight: 600;
+}
+
+.category-emergency {
+    color: var(--sdr-category-emergency);
+    font-weight: 600;
+}
+
+.category-utility {
+    color: var(--sdr-category-utility);
+    font-weight: 600;
+}
+
+.category-amateur {
+    color: var(--sdr-category-amateur);
+    font-weight: 600;
+}
+
+/* Niveaux d'activité */
+.activity-level-low {
+    color: var(--sdr-success);
+    font-weight: 600;
+}
+
+.activity-level-medium {
+    color: var(--sdr-warning);
+    font-weight: 600;
+}
+
+.activity-level-high {
+    color: var(--sdr-danger-light);
+    font-weight: 600;
+}
+
+.activity-level-critical {
+    color: var(--sdr-danger);
+    font-weight: 600;
+}
+
+.activity-level-unknown {
+    color: var(--sdr-text-tertiary);
+    font-weight: 600;
+}
+
+/* Alertes */
+.sdr-alert {
+    padding: var(--sdr-spacing-sm);
+    border-radius: var(--sdr-radius-md);
+    border-left: 4px solid;
+    margin-bottom: var(--sdr-spacing-xs);
+    background: var(--sdr-bg-card);
+}
+
+.alert-critical {
+    border-left-color: var(--sdr-danger);
+    background: rgba(255, 0, 0, 0.1);
+}
+
+.alert-warning {
+    border-left-color: var(--sdr-warning);
+    background: rgba(255, 215, 0, 0.1);
+}
+
+.alert-info {
+    border-left-color: var(--sdr-info);
+    background: rgba(6, 182, 212, 0.1);
+}
+
+.alert-success {
+    border-left-color: var(--sdr-success);
+    background: rgba(0, 255, 0, 0.1);
+}
+
+.alert-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.alert-level {
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+}
+
+.alert-time {
+    color: var(--sdr-text-tertiary);
+    font-size: 0.875rem;
+}
+
+.alert-message {
+    color: var(--sdr-text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.alert-zone {
+    color: var(--sdr-text-secondary);
+    font-size: 0.875rem;
+}
+
+/* Graphiques */
+.sdr-chart-container {
+    background: var(--sdr-bg-card);
+    border: 1px solid var(--sdr-border-light);
+    border-radius: var(--sdr-radius-lg);
+    padding: var(--sdr-spacing-md);
+    height: 300px;
+    position: relative;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--sdr-spacing-sm);
+}
+
+.chart-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--sdr-text-primary);
+    display: flex;
+    align-items: center;
+    gap: var(--sdr-spacing-xs);
+}
+
+.chart-actions {
+    display: flex;
+    gap: var(--sdr-spacing-xs);
+}
+
+.chart-action-btn {
+    background: transparent;
+    border: 1px solid var(--sdr-border-light);
+    border-radius: var(--sdr-radius-sm);
+    color: var(--sdr-text-secondary);
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all var(--sdr-transition-fast);
+}
+
+.chart-action-btn:hover {
+    background: var(--sdr-primary);
+    color: var(--sdr-text-inverse);
+    border-color: var(--sdr-primary);
+}
+
+/* ==========================================================================
+   LAYOUT ET GRID
+   ========================================================================== */
+
+.sdr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--sdr-spacing-md);
+    margin: var(--sdr-spacing-md) 0;
+}
+
+.sdr-two-column {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--sdr-spacing-md);
+}
+
+@media (max-width: 1024px) {
+    .sdr-two-column {
+        grid-template-columns: 1fr;
+    }
+}
+
+.sdr-three-column {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--sdr-spacing-md);
+}
+
+@media (max-width: 768px) {
+    .sdr-three-column {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   ÉTATS ET ANIMATIONS
+   ========================================================================== */
+
+/* Chargement */
+.sdr-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--sdr-spacing-xl);
+    text-align: center;
+}
+
+.sdr-loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 3px solid var(--sdr-border-light);
+    border-top-color: var(--sdr-primary);
+    border-radius: 50%;
+    animation: sdr-spin 1s linear infinite;
+    margin-bottom: var(--sdr-spacing-md);
+}
+
+.sdr-loading-text {
+    color: var(--sdr-text-secondary);
+    font-size: 1rem;
+    margin-top: var(--sdr-spacing-md);
+}
+
+@keyframes sdr-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Effet radar */
+.radar-sweep {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    border: 2px solid var(--sdr-primary);
+    border-radius: 50%;
+    margin: var(--sdr-spacing-md) auto;
+}
+
+.radar-sweep::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2px;
+    height: 50%;
+    background: linear-gradient(to bottom, transparent, var(--sdr-primary));
+    animation: radar-rotate 2s linear infinite;
+    transform-origin: bottom center;
+}
+
+@keyframes radar-rotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Notifications */
+.sdr-notification {
+    position: fixed;
+    bottom: var(--sdr-spacing-md);
+    right: var(--sdr-spacing-md);
+    padding: var(--sdr-spacing-md);
+    background: var(--sdr-bg-card);
+    border: 1px solid var(--sdr-border);
+    border-radius: var(--sdr-radius-md);
+    box-shadow: 0 4px 12px var(--sdr-shadow);
+    z-index: var(--sdr-z-modal);
+    max-width: 400px;
+    transform: translateY(100%);
+    opacity: 0;
+    transition: transform var(--sdr-transition-normal), opacity var(--sdr-transition-normal);
+}
+
+.sdr-notification.show {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.notification-success {
+    border-left: 4px solid var(--sdr-success);
+}
+
+.notification-warning {
+    border-left: 4px solid var(--sdr-warning);
+}
+
+.notification-error {
+    border-left: 4px solid var(--sdr-danger);
+}
+
+.notification-info {
+    border-left: 4px solid var(--sdr-info);
+}
+
+/* ==========================================================================
+   RESPONSIVE DESIGN
+   ========================================================================== */
+
+@media (max-width: 768px) {
+    :root {
+        --sdr-spacing-md: 1rem;
+        --sdr-spacing-lg: 1.5rem;
+        --sdr-spacing-xl: 2rem;
+    }
+
+    .sdr-container {
+        padding: var(--sdr-spacing-sm);
+    }
+
+    .sdr-heading-1 {
+        font-size: 2rem;
+    }
+
+    .sdr-heading-2 {
+        font-size: 1.5rem;
+    }
+
+    .sdr-heading-3 {
+        font-size: 1.125rem;
+    }
+
+    .sdr-metric-value {
+        font-size: 2rem;
+    }
+
+    .sdr-metrics-grid {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+
+    .sdr-two-column,
+    .sdr-three-column {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .sdr-metrics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .zone-metrics {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .sdr-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* ==========================================================================
+   UTILITAIRES
+   ========================================================================== */
+
+.sdr-hidden {
+    display: none !important;
+}
+
+.sdr-visible {
+    display: block !important;
+}
+
+.sdr-flex {
+    display: flex;
+}
+
+.sdr-flex-col {
+    flex-direction: column;
+}
+
+.sdr-items-center {
+    align-items: center;
+}
+
+.sdr-justify-between {
+    justify-content: space-between;
+}
+
+.sdr-gap-sm {
+    gap: var(--sdr-spacing-xs);
+}
+
+.sdr-gap-md {
+    gap: var(--sdr-spacing-sm);
+}
+
+.sdr-gap-lg {
+    gap: var(--sdr-spacing-md);
+}
+
+.sdr-mt-sm {
+    margin-top: var(--sdr-spacing-xs);
+}
+
+.sdr-mt-md {
+    margin-top: var(--sdr-spacing-sm);
+}
+
+.sdr-mt-lg {
+    margin-top: var(--sdr-spacing-md);
+}
+
+.sdr-mb-sm {
+    margin-bottom: var(--sdr-spacing-xs);
+}
+
+.sdr-mb-md {
+    margin-bottom: var(--sdr-spacing-sm);
+}
+
+.sdr-mb-lg {
+    margin-bottom: var(--sdr-spacing-md);
+}
+
+.sdr-text-center {
+    text-align: center;
+}
+
+.sdr-text-right {
+    text-align: right;
+}
+
+.sdr-text-left {
+    text-align: left;
+}
+
+.sdr-text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   HEADER ET FOOTER SDR
+   ========================================================================== */
+
+.sdr-header {
+    background: linear-gradient(135deg, var(--sdr-bg-primary) 0%, var(--sdr-secondary) 100%);
+    border-bottom: 2px solid var(--sdr-border);
+    padding: var(--sdr-spacing-lg);
+    margin-bottom: var(--sdr-spacing-lg);
+    border-radius: var(--sdr-radius-lg);
+}
+
+.mission-control-header {
+    position: relative;
+    overflow: hidden;
+}
+
+.mission-control-header::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--sdr-primary) 0%, var(--sdr-info) 100%);
+}
+
+.sdr-header-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sdr-spacing-sm);
+}
+
+.sdr-header-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sdr-spacing-sm);
+}
+
+.sdr-subtitle {
+    font-size: 1.125rem;
+    color: var(--sdr-text-secondary);
+    margin: 0;
+}
+
+.sdr-last-update {
+    font-size: 0.875rem;
+    color: var(--sdr-text-tertiary);
+    display: flex;
+    align-items: center;
+    gap: var(--sdr-spacing-xs);
+}
+
+.sdr-network-footer {
+    background: var(--sdr-bg-card);
+    border-top: 1px solid var(--sdr-border-light);
+    padding: var(--sdr-spacing-lg);
+    margin-top: var(--sdr-spacing-lg);
+    border-radius: var(--sdr-radius-lg);
+}
+
+.network-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sdr-spacing-md);
+}
+
+.network-metrics {
+    display: flex;
+    gap: var(--sdr-spacing-xl);
+    flex-wrap: wrap;
+}
+
+.network-metric {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 100px;
+}
+
+.network-metric .metric-label {
+    font-size: 0.875rem;
+    color: var(--sdr-text-secondary);
+}
+
+.network-metric .metric-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--sdr-primary);
+}
+
+@media (max-width: 768px) {
+    .sdr-header {
+        padding: var(--sdr-spacing-md);
+        margin-bottom: var(--sdr-spacing-md);
+    }
+
+    .sdr-header-meta {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .network-metrics {
+        flex-direction: column;
+        gap: var(--sdr-spacing-md);
+    }
+
+    .network-metric {
+        align-items: flex-start;
+        min-width: auto;
+        width: 100%;
+    }
+}
+
+/* ==========================================================================
+   IMPRESSION
+   ========================================================================== */
+
+@media print {
+    .sdr-btn,
+    .chart-actions,
+    .sdr-notification {
+        display: none !important;
+    }
+
+    .sdr-container {
+        padding: 0;
+    }
+
+    .sdr-card {
+        border: 1px solid #000;
+        box-shadow: none;
+        break-inside: avoid;
+    }
+
+    .sdr-metric-value {
+        color: #000;
+    }
+}

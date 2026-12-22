@@ -1,0 +1,74 @@
+{% extends "base_emma.html" %}
+
+{% block title %}Flux Stratégiques - Analyse des Risques d'Approvisionnement{% endblock %}
+
+{% block head %}
+<!-- Leaflet pour la vue Carte -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="/static/js/lib/protomaps-leaflet.js"></script>
+<!-- CSS spécifique à Flux Stratégiques -->
+<link rel="stylesheet" href="{{ url_for('flux_strategiques.static', filename='fluxStrategiques/css/flux-strategiques.css') }}">
+<link rel="stylesheet" href="{{ url_for('flux_strategiques.static', filename='fluxStrategiques/flux.css') }}">
+<style>
+.flux-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.flux-tab:hover { color:var(--text); border-color:var(--border); }
+.flux-tab.active { color:#eab308; border-color:rgba(234,179,8,.3); background:rgba(234,179,8,.08); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1 data-i18n="flux.title">FLUX STRATÉGIQUES</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/flux-strategiques/"            class="flux-tab active" data-i18n="flux.tab_home">ACCUEIL</a>
+      <a href="/flux-strategiques/supply-risk" class="flux-tab" data-i18n="flux.tab_risk">RISQUES APPRO.</a>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px" data-i18n="flux.btn_dash">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+  <div style="flex:1;overflow:auto">
+    <div id="flux-strategiques-app" style="min-height:100%">
+        <!-- L'application JavaScript se montera ici -->
+        <div style="text-align:center;padding:48px">
+            <div style="display:inline-block;width:48px;height:48px;border:2px solid rgba(234,179,8,.2);border-top-color:#eab308;border-radius:50%;animation:flux-spin 1s linear infinite"></div>
+            <p style="margin-top:16px;color:var(--dim);font-family:var(--mono);font-size:10px" data-i18n="flux.loading">Chargement du module Flux Stratégiques...</p>
+        </div>
+    </div>
+  </div>
+</div>
+<style>@keyframes flux-spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}</style>
+{% endblock %}
+
+{% block scripts %}
+<!-- Scripts spécifiques à Flux Stratégiques (modules ES6) -->
+<script type="module">
+    import { init } from "{{ url_for('flux_strategiques.static', filename='fluxStrategiques/flux.js') }}";
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        const appContainer = document.getElementById('flux-strategiques-app');
+        if (appContainer) {
+            try {
+                await init(appContainer);
+                console.log('✅ Module Flux Stratégiques initialisé');
+            } catch (error) {
+                console.error('❌ Échec d\'initialisation du module Flux Stratégiques:', error);
+                appContainer.innerHTML = `
+                    <div style="background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.3);border-radius:8px;padding:32px;max-width:600px;margin:48px auto">
+                        <h2 style="color:#f87171;font-size:18px;margin-bottom:12px" data-i18n="flux.error_title">Erreur de chargement</h2>
+                        <p style="color:rgba(248,113,113,.8);margin-bottom:24px" data-i18n="flux.error_init">Le module Flux Stratégiques n'a pas pu être initialisé. Veuillez rafraîchir la page ou contacter l'administrateur.</p>
+                        <button onclick="window.location.reload()" style="background:rgba(220,38,38,.3);color:#f87171;border:1px solid rgba(220,38,38,.4);padding:6px 16px;border-radius:4px;cursor:pointer" data-i18n="flux.btn_refresh_page">
+                            Rafraîchir la page
+                        </button>
+                    </div>
+                `;
+            }
+        }
+    });
+</script>
+{% endblock %}

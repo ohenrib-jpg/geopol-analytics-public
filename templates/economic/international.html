@@ -1,0 +1,568 @@
+{% extends "base_emma.html" %}
+{% block title %}Indicateurs Internationaux — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+/* ── Alert bar ──────────────────────────────────────────── */
+.intl-alert-bar {
+  display:flex; justify-content:space-around; align-items:center;
+  flex-wrap:wrap; gap:6px; padding:8px 14px;
+  background:rgba(139,92,246,.08); border:1px solid rgba(139,92,246,.2);
+  border-radius:6px; margin-bottom:8px;
+}
+.intl-alert-item { text-align:center; min-width:70px; }
+.intl-alert-label { font-size:8px; font-family:var(--mono); color:var(--dim); letter-spacing:.06em; }
+.intl-alert-value { font-size:12px; font-family:var(--mono); font-weight:700; color:var(--text); }
+.intl-alert-change { font-size:9px; font-family:var(--mono); }
+/* ── Widget cards ───────────────────────────────────────── */
+.eco-widget {
+  background:rgba(255,255,255,.04); border:1px solid var(--border);
+  border-radius:6px; padding:10px; position:relative;
+  transition:background .15s, border-color .15s;
+  min-height:90px; display:flex; flex-direction:column; justify-content:space-between;
+}
+.eco-widget:hover { background:rgba(100,240,200,.04); border-color:rgba(100,240,200,.2); }
+.eco-widget.empty {
+  border-style:dashed; cursor:pointer; align-items:center; justify-content:center;
+  background:transparent;
+}
+.eco-widget.empty:hover { border-color:rgba(100,240,200,.4); }
+.eco-widget-remove {
+  position:absolute; top:5px; right:5px; width:16px; height:16px;
+  border-radius:50%; background:rgba(248,113,113,.15); color:#f87171;
+  border:none; cursor:pointer; font-size:10px; display:none;
+  align-items:center; justify-content:center; line-height:1;
+}
+.eco-widget:hover .eco-widget-remove { display:flex; }
+.eco-widget-name { font-size:9px; font-family:var(--mono); color:var(--dim); margin-bottom:3px; letter-spacing:.04em; }
+.eco-widget-value { font-size:16px; font-family:var(--mono); font-weight:700; color:var(--text); }
+.eco-widget-unit { font-size:8px; color:var(--dim); }
+.eco-widget-badge { font-size:8px; font-family:var(--mono); font-weight:700; padding:1px 5px; border-radius:3px; white-space:nowrap; }
+.eco-badge-up   { background:rgba(34,197,94,.15); color:#4ade80; }
+.eco-badge-down { background:rgba(239,68,68,.15); color:#f87171; }
+.eco-badge-flat { background:rgba(148,163,184,.1); color:var(--dim); }
+/* ── Period / indicator buttons ─────────────────────────── */
+.eco-period-btn {
+  padding:2px 7px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid var(--border); color:var(--dim);
+  background:transparent; cursor:pointer;
+}
+.eco-period-btn:hover { color:var(--text); border-color:rgba(100,240,200,.3); }
+.eco-period-btn.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+.eco-ind-btn {
+  padding:2px 7px; font-size:9px; font-family:var(--mono);
+  border-radius:3px; border:1px solid var(--border); color:var(--dim);
+  background:transparent; cursor:pointer; white-space:nowrap;
+}
+.eco-ind-btn:hover { color:var(--text); border-color:rgba(139,92,246,.4); }
+.eco-ind-btn.active { color:#a78bfa; border-color:rgba(139,92,246,.4); background:rgba(139,92,246,.1); }
+/* ── Tab nav ────────────────────────────────────────────── */
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+/* ── Modal ──────────────────────────────────────────────── */
+.eco-modal-backdrop {
+  position:fixed; inset:0; background:rgba(0,0,0,.7); z-index:100;
+  display:none; align-items:center; justify-content:center;
+}
+.eco-modal-backdrop.show { display:flex; }
+.eco-modal {
+  background:var(--panel); border:1px solid var(--border); border-radius:8px;
+  max-width:560px; width:92%; max-height:80vh; overflow-y:auto;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.eco-modal-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 14px; border-bottom:1px solid var(--border);
+}
+.eco-modal-title { font-size:11px; font-family:var(--mono); letter-spacing:.08em; color:var(--text); }
+.eco-modal-close { background:none; border:none; color:var(--dim); font-size:16px; cursor:pointer; padding:0 4px; line-height:1; }
+.eco-modal-close:hover { color:var(--text); }
+.eco-modal-body { padding:12px 14px; }
+.eco-modal-footer { padding:10px 14px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:6px; }
+/* ── Indicator list (modal) ─────────────────────────────── */
+.eco-ind-option {
+  display:flex; align-items:center; gap:8px; padding:7px 10px;
+  border:1px solid var(--border); border-radius:5px; margin-bottom:4px;
+  cursor:pointer; transition:background .12s, border-color .12s;
+}
+.eco-ind-option:hover { background:rgba(100,240,200,.04); border-color:rgba(100,240,200,.2); }
+.eco-ind-option.selected { background:rgba(100,240,200,.06); border-color:rgba(100,240,200,.3); }
+.eco-ind-option input[type=checkbox] { accent-color:var(--accent); flex-shrink:0; }
+.eco-ind-option-name { font-size:10px; font-family:var(--mono); color:var(--text); }
+.eco-ind-option-src  { font-size:9px; color:var(--dim); }
+.eco-cat-badge { font-size:8px; font-family:var(--mono); padding:1px 5px; border-radius:3px; background:rgba(148,163,184,.1); color:var(--dim); white-space:nowrap; }
+/* ── Category filter buttons (modal) ───────────────────── */
+.eco-cat-btn {
+  padding:2px 7px; font-size:8px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid var(--border); color:var(--dim);
+  background:transparent; cursor:pointer;
+}
+.eco-cat-btn.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+/* ── Skeleton ───────────────────────────────────────────── */
+.eco-skel { height:90px; border-radius:6px; margin-bottom:4px;
+  background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.08) 50%,rgba(255,255,255,.04) 75%);
+  background-size:200% 100%; animation:shimmer 1.4s infinite; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+/* ── Chart info bar ─────────────────────────────────────── */
+.eco-chart-info {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:8px 12px; background:rgba(139,92,246,.08); border:1px solid rgba(139,92,246,.2);
+  border-radius:5px; margin-bottom:8px;
+}
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <!-- ── Module header ──────────────────────────────────── -->
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>INDICATEURS INTERNATIONAUX</h1>
+
+    <!-- Tabs navigation -->
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/" class="eco-tab" data-i18n="eco.tab.dash">DASH</a>
+      <a href="/economic/france" class="eco-tab" data-i18n="eco.tab.france">FRANCE</a>
+      <a href="/economic/international" class="eco-tab active" data-i18n="eco.tab.intl">INTL</a>
+      <a href="/economic/markets" class="eco-tab" data-i18n="eco.tab.markets">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab" data-i18n="eco.tab.commo">COMMO</a>
+      <a href="/economic/crypto" class="eco-tab" data-i18n="eco.tab.crypto">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab" data-i18n="eco.tab.metals">METAUX</a>
+      <a href="/economic/structural" class="eco-tab" data-i18n="eco.tab.struct">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts" class="eco-tab" data-i18n="eco.tab.alerts">ALERTES</a>
+      <a href="/economic/watchlist" class="eco-tab" data-i18n="eco.tab.watchlist">WATCHLIST</a>
+    </div>
+
+    <!-- Nav buttons -->
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <button onclick="refreshAllIndicators()" class="btn-emma" style="padding:3px 8px;font-size:9px" title="Rafraîchir">↺</button>
+      <button onclick="openConfigModal()" class="btn-emma" style="padding:3px 8px;font-size:9px" title="Configurer">⚙</button>
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+
+    <div id="last-update-time" style="font-size:9px;font-family:var(--mono);color:var(--dim);width:100%;margin-top:2px"></div>
+  </div>
+
+  <!-- ── Content area ───────────────────────────────────── -->
+  <div style="flex:1;overflow:hidden;padding:8px;display:flex;flex-direction:column;gap:6px">
+
+    <!-- Alert bar -->
+    <div class="intl-alert-bar" id="alert-bar" style="flex-shrink:0">
+      <div style="font-size:9px;font-family:var(--mono);color:var(--dim)">Chargement…</div>
+    </div>
+
+    <!-- Main content: widgets + chart -->
+    <div style="flex:1;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+
+      <!-- Widgets panel -->
+      <div class="glass-panel" style="padding:10px;display:flex;flex-direction:column;overflow:hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-shrink:0">
+          <span style="font-size:10px;font-family:var(--mono);letter-spacing:.08em;color:var(--text)">INDICATEURS SÉLECTIONNÉS</span>
+          <span style="font-size:9px;font-family:var(--mono);color:var(--dim)" id="widget-count"></span>
+        </div>
+        <div id="widgets-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;overflow:auto;align-content:start">
+          <div class="eco-skel"></div><div class="eco-skel"></div>
+          <div class="eco-skel"></div><div class="eco-skel"></div>
+        </div>
+      </div>
+
+      <!-- Chart panel -->
+      <div class="glass-panel" style="padding:10px;display:flex;flex-direction:column;overflow:hidden">
+        <!-- Chart info bar -->
+        <div class="eco-chart-info" style="flex-shrink:0">
+          <div>
+            <div style="font-size:8px;font-family:var(--mono);color:var(--dim)" id="chart-indicator-name">VIX</div>
+            <div style="font-size:16px;font-family:var(--mono);font-weight:700;color:var(--text)" id="chart-indicator-value">--</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:8px;font-family:var(--mono);color:var(--dim)">Variation</div>
+            <div style="font-size:13px;font-family:var(--mono);font-weight:600" id="chart-indicator-change">--%</div>
+          </div>
+        </div>
+
+        <!-- Indicator selector -->
+        <div style="display:flex;gap:3px;flex-wrap:wrap;margin-bottom:6px;flex-shrink:0" id="indicator-buttons">
+          <button class="eco-ind-btn active" data-indicator="vix">VIX</button>
+          <button class="eco-ind-btn" data-indicator="dxy">DXY</button>
+          <button class="eco-ind-btn" data-indicator="brent">Brent</button>
+          <button class="eco-ind-btn" data-indicator="sp500">S&amp;P 500</button>
+          <button class="eco-ind-btn" data-indicator="gold">Or</button>
+          <button class="eco-ind-btn" data-indicator="eur_usd">EUR/USD</button>
+        </div>
+
+        <!-- Period selector -->
+        <div style="display:flex;gap:3px;margin-bottom:6px;flex-shrink:0;justify-content:flex-end" id="period-buttons">
+          <button class="eco-period-btn" data-period="1d">1J</button>
+          <button class="eco-period-btn" data-period="7d">7J</button>
+          <button class="eco-period-btn active" data-period="1m">1M</button>
+          <button class="eco-period-btn" data-period="3m">3M</button>
+          <button class="eco-period-btn" data-period="6m">6M</button>
+        </div>
+
+        <!-- Chart canvas -->
+        <div style="flex:1;position:relative;min-height:0">
+          <canvas id="main-chart"></canvas>
+        </div>
+
+        <div style="font-size:8px;font-family:var(--mono);color:var(--dim);text-align:right;margin-top:4px" id="chart-update-time"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal Configuration ────────────────────────────────── -->
+<div id="config-modal" class="eco-modal-backdrop">
+  <div class="eco-modal">
+    <div class="eco-modal-header">
+      <span class="eco-modal-title">CONFIGURER LES WIDGETS (max 8)</span>
+      <button class="eco-modal-close" onclick="closeConfigModal()">×</button>
+    </div>
+    <div class="eco-modal-body">
+      <div style="font-size:9px;font-family:var(--mono);color:var(--dim);margin-bottom:8px">Sélectionnez jusqu'à 8 indicateurs à afficher :</div>
+
+      <!-- Category filters -->
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">
+        <button class="eco-cat-btn active" data-category="all">TOUS</button>
+        <button class="eco-cat-btn" data-category="macro">MACRO</button>
+        <button class="eco-cat-btn" data-category="forex">FOREX</button>
+        <button class="eco-cat-btn" data-category="debt">DETTE</button>
+        <button class="eco-cat-btn" data-category="commodities">COMMO</button>
+        <button class="eco-cat-btn" data-category="indices">INDICES</button>
+        <button class="eco-cat-btn" data-category="safe_haven">REFUGES</button>
+      </div>
+
+      <div id="indicators-list" style="max-height:50vh;overflow-y:auto"></div>
+    </div>
+    <div class="eco-modal-footer">
+      <button onclick="closeConfigModal()" class="btn-emma" style="padding:4px 12px;font-size:9px">Annuler</button>
+      <button onclick="saveConfiguration()" class="btn-emma" style="padding:4px 12px;font-size:9px;border-color:rgba(100,240,200,.4);color:var(--accent)">Enregistrer</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<script>
+const API_BASE = '/economic/api';
+const STORAGE_KEY = 'geopol_international_widgets';
+const DEFAULT_INDICATORS = ['vix', 'dxy', 'brent', 'gold', 'eur_usd', 'sp500'];
+
+let selectedIndicators = [];
+let availableIndicators = [];
+let mainChart = null;
+let currentIndicator = 'vix';
+let currentPeriod = '1m';
+let currentCategoryFilter = 'all';
+
+function escH(s){ const d=document.createElement('div');d.textContent=String(s??'');return d.innerHTML; }
+
+function fmtVal(value, unit){
+  if(typeof value !== 'number') return escH(value||'--');
+  let f;
+  if(value>=10000) f=value.toLocaleString('fr-FR',{maximumFractionDigits:0});
+  else if(value>=100) f=value.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  else f=value.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:4});
+  if(unit && unit!=='points') return `${f} <span class="eco-widget-unit">${escH(unit)}</span>`;
+  return f;
+}
+
+function badge(change){
+  const c=parseFloat(change)||0;
+  const cls=c>0?'eco-badge-up':(c<0?'eco-badge-down':'eco-badge-flat');
+  const sign=c>=0?'+':''; const arrow=c>=0?'▲':'▼';
+  return `<span class="eco-widget-badge ${cls}">${arrow} ${sign}${Math.abs(c).toFixed(2)}%</span>`;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadSavedConfiguration();
+  loadAvailableIndicators();
+  loadAlertBar();
+  loadWidgets();
+  initMainChart();
+  setupIndicatorButtons();
+  setupPeriodButtons();
+  setupCategoryFilters();
+});
+
+// ── Alert bar ──────────────────────────────────────────────
+
+async function loadAlertBar() {
+  const container = document.getElementById('alert-bar');
+  try {
+    const r = await fetch(`${API_BASE}/international/dashboard-summary`);
+    const d = await r.json();
+    if(d.success && d.data && d.data.indicators){
+      container.innerHTML = d.data.indicators.map(ind => {
+        const c = parseFloat(ind.change_percent)||0;
+        const clr = c>=0?'#4ade80':'#f87171';
+        const sign = c>=0?'+':'';
+        return `<div class="intl-alert-item">
+          <div class="intl-alert-label">${escH(ind.name)}</div>
+          <div class="intl-alert-value">${fmtVal(ind.value, ind.unit)}</div>
+          <div class="intl-alert-change" style="color:${clr}">${sign}${c.toFixed(2)}%</div>
+        </div>`;
+      }).join('');
+    } else {
+      container.innerHTML = '<div style="font-size:9px;font-family:var(--mono);color:var(--dim)">Données indisponibles</div>';
+    }
+  } catch(e){
+    container.innerHTML = '<div style="font-size:9px;font-family:var(--mono);color:var(--dim)">Erreur de chargement</div>';
+  }
+}
+
+// ── Widgets ────────────────────────────────────────────────
+
+function loadSavedConfiguration(){
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if(saved){ try{ selectedIndicators=JSON.parse(saved); }catch(e){ selectedIndicators=[...DEFAULT_INDICATORS]; } }
+  else { selectedIndicators=[...DEFAULT_INDICATORS]; }
+}
+
+function saveConfiguration(){
+  const boxes = document.querySelectorAll('#indicators-list input:checked');
+  selectedIndicators = Array.from(boxes).map(cb=>cb.value).slice(0,8);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(selectedIndicators));
+  loadWidgets();
+  closeConfigModal();
+}
+
+async function loadAvailableIndicators(){
+  try{
+    const r = await fetch(`${API_BASE}/international/available-indicators`);
+    const d = await r.json();
+    if(d.success) availableIndicators = d.data;
+  }catch(e){ console.error('[INTL] available indicators:', e); }
+}
+
+async function loadWidgets(){
+  const g = document.getElementById('widgets-grid');
+  g.innerHTML = '<div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div><div class="eco-skel"></div>';
+  try{
+    const r = await fetch(`${API_BASE}/international/selected-indicators?ids=${selectedIndicators.join(',')}`);
+    const d = await r.json();
+    if(d.success){ renderWidgets(d.data); }
+    else { g.innerHTML=`<div style="font-size:10px;font-family:var(--mono);color:var(--dim);grid-column:span 2;padding:8px">Erreur: ${escH(d.error)}</div>`; }
+  }catch(e){
+    g.innerHTML=`<div style="font-size:10px;font-family:var(--mono);color:var(--dim);grid-column:span 2;padding:8px">Erreur de connexion</div>`;
+  }
+}
+
+function renderWidgets(data){
+  const g = document.getElementById('widgets-grid');
+  let html = data.map(i=>renderWidgetCard(i)).join('');
+  const empty = 8 - data.length;
+  for(let i=0;i<empty;i++){
+    html += `<div class="eco-widget empty" onclick="openConfigModal()" title="Ajouter un indicateur">
+      <span style="font-size:16px;color:var(--dim)">+</span>
+    </div>`;
+  }
+  g.innerHTML = html;
+  const cnt = document.getElementById('widget-count');
+  if(cnt) cnt.textContent = `${data.length}/8`;
+}
+
+function renderWidgetCard(ind){
+  const change = ind.change_percent ?? null;
+  const src = escH(ind.source||'');
+  const period = escH(ind.period||'');
+  return `<div class="eco-widget" data-id="${escH(ind.id)}">
+    <button class="eco-widget-remove" onclick="removeWidget('${escH(ind.id)}')" title="Retirer">×</button>
+    <div class="eco-widget-name" title="${escH(ind.name)}">${escH(ind.name)}</div>
+    <div class="eco-widget-value">${fmtVal(ind.value, ind.unit)}</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:3px">
+      ${badge(change)}
+      ${src?`<span style="font-size:8px;font-family:var(--mono);color:var(--dim)">${src}</span>`:''}
+    </div>
+    ${period?`<div style="font-size:8px;font-family:var(--mono);color:var(--dim);margin-top:2px">${period}</div>`:''}
+  </div>`;
+}
+
+function removeWidget(id){
+  selectedIndicators = selectedIndicators.filter(x=>x!==id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(selectedIndicators));
+  loadWidgets();
+}
+
+// ── Modal config ───────────────────────────────────────────
+
+function openConfigModal(){
+  renderIndicatorsList();
+  document.getElementById('config-modal').classList.add('show');
+}
+
+function closeConfigModal(){
+  document.getElementById('config-modal').classList.remove('show');
+}
+
+function renderIndicatorsList(){
+  const list = document.getElementById('indicators-list');
+  const filtered = currentCategoryFilter==='all'
+    ? availableIndicators
+    : availableIndicators.filter(i=>i.category===currentCategoryFilter);
+
+  list.innerHTML = filtered.map(ind => {
+    const sel = selectedIndicators.includes(ind.id);
+    return `<label class="eco-ind-option ${sel?'selected':''}">
+      <input type="checkbox" value="${escH(ind.id)}" ${sel?'checked':''} onchange="updateOptionStyle(this)">
+      <div style="flex:1;min-width:0">
+        <div class="eco-ind-option-name">${escH(ind.name)}</div>
+        <div class="eco-ind-option-src">${escH(ind.source||'')}</div>
+      </div>
+      <span class="eco-cat-badge">${escH(ind.category_name||ind.category||'')}</span>
+    </label>`;
+  }).join('');
+}
+
+function setupCategoryFilters(){
+  document.querySelectorAll('.eco-cat-btn').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.eco-cat-btn').forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+      currentCategoryFilter = this.dataset.category;
+      renderIndicatorsList();
+    });
+  });
+}
+
+function updateOptionStyle(checkbox){
+  const opt = checkbox.closest('.eco-ind-option');
+  checkbox.checked ? opt.classList.add('selected') : opt.classList.remove('selected');
+  const checked = document.querySelectorAll('#indicators-list input:checked');
+  if(checked.length>=8){
+    document.querySelectorAll('#indicators-list input:not(:checked)').forEach(cb=>{
+      cb.disabled=true; cb.closest('.eco-ind-option').style.opacity='.4';
+    });
+  } else {
+    document.querySelectorAll('#indicators-list input').forEach(cb=>{
+      cb.disabled=false; cb.closest('.eco-ind-option').style.opacity='1';
+    });
+  }
+}
+
+// ── Chart ──────────────────────────────────────────────────
+
+function initMainChart(){
+  const ctx = document.getElementById('main-chart').getContext('2d');
+  mainChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets:[{
+        label:'Valeur', data:[],
+        borderColor:'#a78bfa', backgroundColor:'rgba(139,92,246,0.08)',
+        borderWidth:1.5, fill:true, tension:0.3, pointRadius:1, pointHoverRadius:4
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          mode:'index', intersect:false,
+          backgroundColor:'rgba(15,22,36,.95)', borderColor:'rgba(100,240,200,.2)', borderWidth:1,
+          titleColor:'#64f0c8', bodyColor:'#94a3b8', titleFont:{family:'monospace',size:10},
+          callbacks:{ label: ctx=>`${ctx.parsed.y.toLocaleString('fr-FR')}` }
+        }
+      },
+      scales:{
+        x:{ grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#64748b',font:{family:'monospace',size:9},maxTicksLimit:8} },
+        y:{ grid:{color:'rgba(255,255,255,.04)'}, ticks:{color:'#64748b',font:{family:'monospace',size:9},callback:v=>v.toLocaleString('fr-FR')} }
+      },
+      interaction:{mode:'nearest',axis:'x',intersect:false}
+    }
+  });
+  loadChartData(currentIndicator, currentPeriod);
+}
+
+function setupIndicatorButtons(){
+  document.querySelectorAll('.eco-ind-btn').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.eco-ind-btn').forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+      currentIndicator = this.dataset.indicator;
+      loadChartData(currentIndicator, currentPeriod);
+    });
+  });
+}
+
+function setupPeriodButtons(){
+  document.querySelectorAll('.eco-period-btn').forEach(btn=>{
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.eco-period-btn').forEach(b=>b.classList.remove('active'));
+      this.classList.add('active');
+      currentPeriod = this.dataset.period;
+      loadChartData(currentIndicator, currentPeriod);
+    });
+  });
+}
+
+async function loadChartData(indicatorId, period){
+  document.getElementById('chart-indicator-value').textContent='…';
+  document.getElementById('chart-indicator-change').textContent='…';
+  try{
+    const r = await fetch(`${API_BASE}/international/historical/${indicatorId}?period=${period}`);
+    const d = await r.json();
+    if(d.success && d.data && d.data.length>0){
+      document.getElementById('chart-indicator-name').textContent = d.name||indicatorId;
+      document.getElementById('chart-indicator-value').textContent =
+        d.last_value!=null ? d.last_value.toLocaleString('fr-FR') : '--';
+      const c = parseFloat(d.change_percent)||0;
+      const clr = c>=0?'#4ade80':'#f87171';
+      const sign = c>=0?'+':'';
+      document.getElementById('chart-indicator-change').innerHTML =
+        `<span style="color:${clr}">${sign}${c.toFixed(2)}%</span>`;
+      mainChart.data.labels = d.data.map(x=>formatDateLabel(x.date, period));
+      mainChart.data.datasets[0].data = d.data.map(x=>x.close);
+      mainChart.data.datasets[0].label = d.name||indicatorId;
+      const color = c>=0?'#4ade80':'#f87171';
+      mainChart.data.datasets[0].borderColor = color;
+      mainChart.data.datasets[0].backgroundColor = c>=0?'rgba(74,222,128,.06)':'rgba(248,113,113,.06)';
+      mainChart.update();
+      if(d.timestamp){
+        document.getElementById('chart-update-time').textContent =
+          `MàJ : ${new Date(d.timestamp).toLocaleString('fr-FR')}`;
+      }
+    } else {
+      document.getElementById('chart-indicator-value').textContent='—';
+      document.getElementById('chart-indicator-change').textContent='—';
+    }
+  }catch(e){
+    document.getElementById('chart-indicator-value').textContent='Erreur';
+  }
+}
+
+function formatDateLabel(dateStr, period){
+  const d = new Date(dateStr);
+  if(period==='1d') return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  if(period==='7d') return d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'});
+  return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+}
+
+// ── Refresh ────────────────────────────────────────────────
+
+async function refreshAllIndicators(){
+  const btn = event?.target?.closest('button');
+  if(btn){ const t=btn.textContent; btn.textContent='…'; btn.disabled=true;
+    try{
+      await fetch(`${API_BASE}/international/clear-cache`,{method:'POST'});
+      const r=await fetch(`${API_BASE}/international/selected-indicators?ids=${selectedIndicators.join(',')}&force_refresh=true`);
+      const d=await r.json();
+      if(d.success){ renderWidgets(d.data); loadChartData(currentIndicator,currentPeriod); loadAlertBar(); }
+    }finally{ btn.textContent=t; btn.disabled=false; }
+  } else {
+    loadWidgets(); loadAlertBar(); loadChartData(currentIndicator,currentPeriod);
+  }
+  document.getElementById('last-update-time').textContent =
+    `MàJ : ${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}`;
+}
+
+setInterval(()=>{ loadWidgets(); loadAlertBar(); loadChartData(currentIndicator,currentPeriod); }, 300000);
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base_emma.html" %}
+{% block title %}Cryptomonnaies — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+/* ── Dark overrides for crypto.js generated HTML ────────── */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px; margin-bottom:12px; }
+.stat-card  { background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:6px; padding:10px; }
+.stat-card .stat-label { font-size:9px; font-family:var(--mono); color:var(--dim); letter-spacing:.06em; }
+.stat-card .stat-value { font-size:16px; font-family:var(--mono); font-weight:700; color:var(--text); }
+.loading { display:flex; align-items:center; gap:8px; padding:12px; }
+.loading-spinner { width:18px; height:18px; border:2px solid rgba(255,255,255,.1); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; }
+@keyframes spin { 0%{transform:rotate(0deg)} 100%{transform:rotate(360deg)} }
+.crypto-card { background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:6px; padding:12px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; }
+.crypto-card:hover { background:rgba(100,240,200,.04); }
+.crypto-name { font-size:11px; font-family:var(--mono); font-weight:700; color:var(--text); }
+.crypto-sym  { font-size:9px; color:var(--dim); }
+.crypto-price { font-size:14px; font-family:var(--mono); font-weight:700; color:var(--text); }
+.positive,.text-green-600,.text-green-500 { color:#4ade80 !important; }
+.negative,.text-red-600,.text-red-500 { color:#f87171 !important; }
+.bg-white,.bg-gray-50 { background:var(--panel) !important; }
+.border-gray-200,.border-gray-100 { border-color:var(--border) !important; }
+.text-gray-800,.text-gray-700,.text-gray-600 { color:var(--text) !important; }
+.text-gray-500,.text-gray-400 { color:var(--dim) !important; }
+.rounded-xl { border-radius:6px; }
+.btn { padding:3px 10px; font-size:9px; font-family:var(--mono); border-radius:3px; cursor:pointer; border:1px solid var(--border); background:rgba(255,255,255,.05); color:var(--text); }
+.btn-primary { border-color:rgba(100,240,200,.3); color:var(--accent); background:rgba(100,240,200,.06); }
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+.indicator-select { background:rgba(255,255,255,.05); border:1px solid var(--border); color:var(--text); font-family:var(--mono); font-size:10px; padding:3px 6px; border-radius:3px; width:100%; }
+.form-label { font-size:9px; font-family:var(--mono); color:var(--dim); display:block; margin-bottom:3px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <div class="module-page-header" style="padding:6px 14px;flex-shrink:0;flex-wrap:wrap;gap:6px">
+    <span class="dot-ok animate-glow"></span>
+    <h1>CRYPTOMONNAIES</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/" class="eco-tab" data-i18n="eco.tab.dash">DASH</a>
+      <a href="/economic/france" class="eco-tab" data-i18n="eco.tab.france">FRANCE</a>
+      <a href="/economic/international" class="eco-tab" data-i18n="eco.tab.intl">INTL</a>
+      <a href="/economic/markets" class="eco-tab" data-i18n="eco.tab.markets">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab" data-i18n="eco.tab.commo">COMMO</a>
+      <a href="/economic/crypto" class="eco-tab active" data-i18n="eco.tab.crypto">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab" data-i18n="eco.tab.metals">METAUX</a>
+      <a href="/economic/structural" class="eco-tab" data-i18n="eco.tab.struct">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts" class="eco-tab" data-i18n="eco.tab.alerts">ALERTES</a>
+      <a href="/economic/watchlist" class="eco-tab" data-i18n="eco.tab.watchlist">WATCHLIST</a>
+    </div>
+    <div style="display:flex;gap:4px;margin-left:auto;align-items:center">
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">← DASH</a>
+      <a href="/" class="btn-emma" style="padding:3px 8px;font-size:9px">⌂</a>
+    </div>
+  </div>
+
+  <div style="flex:1;overflow:auto;padding:8px">
+    <div class="stats-grid" id="crypto-stats">
+      <div class="loading"><div class="loading-spinner"></div><span style="font-size:9px;color:var(--dim)">Chargement…</span></div>
+    </div>
+
+    <div class="glass-panel" style="padding:10px;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:10px;font-family:var(--mono);letter-spacing:.08em;color:var(--text)">CRYPTOMONNAIES SURVEILLÉES <span style="color:var(--dim);font-size:8px">(max 3)</span></span>
+        <button id="add-crypto-btn" class="btn btn-primary" disabled>+ Ajouter (3/3)</button>
+      </div>
+      <div id="crypto-list">
+        <div class="loading"><div class="loading-spinner"></div><span style="font-size:9px;color:var(--dim)">Chargement…</span></div>
+      </div>
+    </div>
+
+    <div class="glass-panel" style="padding:10px">
+      <div style="margin-bottom:8px">
+        <label class="form-label" for="crypto-select">ÉVOLUTION DES PRIX</label>
+        <select id="crypto-select" class="indicator-select" disabled>
+          <option value="">Charger les cryptomonnaies d'abord…</option>
+        </select>
+      </div>
+      <div style="position:relative;height:260px;background:rgba(255,255,255,.02);border-radius:5px;border:1px solid var(--border);padding:8px">
+        <canvas id="crypto-chart" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='economic/utils.js') }}"></script>
+<script src="{{ url_for('static', filename='economic/crypto.js') }}"></script>
+<script>
+// Fix Chart.js colors for dark theme (override after crypto.js loads)
+document.addEventListener('DOMContentLoaded', function(){
+  if(window.Chart){
+    Chart.defaults.color='#64748b';
+    Chart.defaults.borderColor='rgba(255,255,255,.06)';
+    Chart.defaults.backgroundColor='transparent';
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+{% extends "base.html" %}
+
+{% block title %}Cartes Sécurité - GEOPOL{% endblock %}
+
+{% block extra_css %}
+<style>
+#sanctionsMap, #crisisMap, #conflictMap { 
+            height: 600px; 
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+        }
+        .map-container { position: relative; }
+        .map-legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            z-index: 1000;
+            max-width: 300px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            margin-right: 10px;
+            border: 1px solid #ddd;
+        }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6">
+            <i class="fas fa-map-marked-alt text-blue-600 mr-2"></i>
+            Cartes Sécurité & Gouvernance
+        </h1>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Carte des sanctions -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-ban text-red-600 mr-2"></i>
+                    Sanctions Internationales
+                </h2>
+                <div class="map-container">
+                    <div id="sanctionsMap"></div>
+                    <div class="map-legend">
+                        <h3 class="font-bold mb-2">Légende</h3>
+                        <div class="legend-item">
+                            <div class="legend-color bg-red-500"></div>
+                            <span>Sanctions OFAC (USA)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-blue-500"></div>
+                            <span>Sanctions UE</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-purple-500"></div>
+                            <span>Sanctions France</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte des crises -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-hands-helping text-blue-600 mr-2"></i>
+                    Crises Humanitaires
+                </h2>
+                <div class="map-container">
+                    <div id="crisisMap"></div>
+                    <div class="map-legend">
+                        <h3 class="font-bold mb-2">Légende</h3>
+                        <div class="legend-item">
+                            <div class="legend-color bg-red-500"></div>
+                            <span>Conflit actif</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-orange-500"></div>
+                            <span>Crise humanitaire</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-yellow-500"></div>
+                            <span>Déplacements</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-green-500"></div>
+                            <span>Accès humanitaire</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Carte des conflits -->
+            <div class="bg-white rounded-xl shadow-lg p-6 lg:col-span-2">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">
+                    <i class="fas fa-crosshairs text-red-600 mr-2"></i>
+                    Conflits Armés (ACLED)
+                </h2>
+                <div class="map-container">
+                    <div id="conflictMap"></div>
+                    <div class="map-legend">
+                        <h3 class="font-bold mb-2">Types d'événements</h3>
+                        <div class="legend-item">
+                            <div class="legend-color bg-red-600"></div>
+                            <span>Battles (Combats)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-orange-500"></div>
+                            <span>Violence contre civils</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-yellow-500"></div>
+                            <span>Explosions</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color bg-blue-500"></div>
+                            <span>Manifestations</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/js/lib/protomaps-leaflet.js"></script>
+<script>
+// Initialiser les cartes
+        const sanctionsMap = L.map('sanctionsMap').setView([20, 0], 2);
+        const crisisMap = L.map('crisisMap').setView([20, 0], 2);
+        const conflictMap = L.map('conflictMap').setView([20, 0], 2);
+
+        // Basemap PMTiles (non-interactif)
+        [sanctionsMap, crisisMap, conflictMap].forEach(function(m) {
+            var bp = m.createPane('basemapPane');
+            bp.style.zIndex = 100; bp.style.pointerEvents = 'none';
+            protomapsL.leafletLayer({
+                url: '/static/data/basemap.pmtiles',
+                flavor: 'dark',
+                attribution: '© OpenStreetMap | Protomaps',
+                pane: 'basemapPane',
+            }).addTo(m);
+        });
+        
+        // Données de test pour les cartes
+        const sanctionsData = [
+            { lat: 55.7558, lng: 37.6173, country: 'Russie', type: 'OFAC', severity: 'high' },
+            { lat: 39.9042, lng: 116.4074, country: 'Chine', type: 'EU', severity: 'medium' },
+            { lat: 35.6895, lng: 139.6917, country: 'Corée du Nord', type: 'OFAC', severity: 'high' },
+            { lat: 33.3152, lng: 44.3661, country: 'Irak', type: 'France', severity: 'medium' }
+        ];
+        
+        const crisisData = [
+            { lat: 50.4501, lng: 30.5234, country: 'Ukraine', type: 'conflict', level: 5 },
+            { lat: 34.8021, lng: 38.9968, country: 'Syrie', type: 'humanitarian', level: 4 },
+            { lat: 15.5527, lng: 32.5324, country: 'Soudan', type: 'displacement', level: 4 },
+            { lat: 12.8628, lng: 30.2176, country: 'Soudan du Sud', type: 'access', level: 3 }
+        ];
+        
+        const conflictData = [
+            { lat: 31.0461, lng: 34.8516, type: 'battles', fatalities: 10 },
+            { lat: 33.2232, lng: 43.6793, type: 'violence', fatalities: 5 },
+            { lat: 34.4471, lng: 70.4525, type: 'explosions', fatalities: 20 },
+            { lat: 4.5709, lng: -74.2973, type: 'protests', fatalities: 0 }
+        ];
+        
+        // Ajouter les marqueurs
+        sanctionsData.forEach(point => {
+            const color = point.type === 'OFAC' ? 'red' : point.type === 'EU' ? 'blue' : 'purple';
+            L.circleMarker([point.lat, point.lng], {
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.5,
+                radius: 8
+            })
+            .addTo(sanctionsMap)
+            .bindPopup(`<b>${point.country}</b><br>Type: ${point.type}<br>Niveau: ${point.severity}`);
+        });
+        
+        crisisData.forEach(point => {
+            const color = point.type === 'conflict' ? 'red' : 
+                         point.type === 'humanitarian' ? 'orange' : 
+                         point.type === 'displacement' ? 'yellow' : 'green';
+            L.circleMarker([point.lat, point.lng], {
+                color: color,
+                fillColor: color,
+                fillOpacity: 0.6,
+                radius: point.level * 2
+            })
+            .addTo(crisisMap)
+            .bindPopup(`<b>${point.country}</b><br>Type: ${point.type}<br>Niveau: ${point.level}/5`);
+        });
+        
+        conflictData.forEach(point => {
+            const color = point.type === 'battles' ? 'red' : 
+                         point.type === 'violence' ? 'orange' : 
+                         point.type === 'explosions' ? 'yellow' : 'blue';
+            const icon = L.divIcon({
+                className: 'conflict-marker',
+                html: `<div style="background:${color};width:15px;height:15px;border-radius:50%;border:2px solid white;box-shadow:0 0 5px rgba(0,0,0,0.5)"></div>`,
+                iconSize: [15, 15]
+            });
+            L.marker([point.lat, point.lng], { icon: icon })
+            .addTo(conflictMap)
+            .bindPopup(`<b>${point.type}</b><br>Victimes: ${point.fatalities}`);
+        });
+        
+        // Ajuster la vue pour inclure tous les marqueurs
+        const allPoints = [...sanctionsData, ...crisisData, ...conflictData];
+        const bounds = L.latLngBounds(allPoints.map(p => [p.lat, p.lng]));
+        sanctionsMap.fitBounds(bounds);
+        crisisMap.fitBounds(bounds);
+        conflictMap.fitBounds(bounds);
+</script>
+{% endblock %}

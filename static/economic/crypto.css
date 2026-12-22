@@ -1,0 +1,87 @@
+/* Styles spécifiques à la page cryptomonnaies */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 1.5rem;
+    text-align: center;
+    transition: transform 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.stat-value {
+    font-size: clamp(1rem, 3.5vw, 2rem);
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 0.5rem;
+}
+
+.crypto-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 1.5rem;
+    background: linear-gradient(135deg, #ffffff 0%, #fefce8 100%);
+    transition: all 0.3s ease;
+}
+
+.crypto-card:hover {
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.crypto-card .crypto-symbol {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #f59e0b;
+}
+
+.crypto-card .crypto-price {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #1e293b;
+}
+
+.crypto-card .crypto-change {
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+}
+
+.crypto-card .crypto-change.positive {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.crypto-card .crypto-change.negative {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+#crypto-chart {
+    width: 100% !important;
+}

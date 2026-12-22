@@ -1,0 +1,1472 @@
+{% extends "base_emma.html" %}
+{% block title %}Quant Lab — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+.ql-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  padding:12px 16px; overflow-y:auto; flex:1;
+}
+@media(max-width:900px){ .ql-grid { grid-template-columns:1fr; } }
+
+.ql-panel {
+  background:var(--glass, rgba(255,255,255,.03)); border:1px solid var(--border);
+  border-radius:var(--radius2, 8px); padding:10px 12px;
+}
+.ql-panel-title {
+  font-size:10px; font-family:var(--mono); letter-spacing:.1em;
+  color:var(--dim); margin-bottom:8px; text-transform:uppercase;
+}
+.ql-panel-title .src { font-size:9px; color:var(--accent); margin-left:6px; opacity:.7; }
+.ql-full { grid-column:1/-1; }
+
+/* CPI Gauge */
+.cpi-gauge-wrap { display:flex; align-items:center; gap:20px; padding:8px 0; }
+.cpi-gauge-svg { width:200px; height:110px; flex-shrink:0; }
+.cpi-meta { flex:1; }
+.cpi-score { font-size:36px; font-weight:800; font-family:var(--mono); }
+.cpi-level { font-size:12px; font-family:var(--mono); letter-spacing:.1em; margin-top:2px; }
+.cpi-components { margin-top:8px; }
+.cpi-comp-row { display:flex; align-items:center; gap:6px; margin-bottom:4px; font-size:10px; font-family:var(--mono); color:var(--dim); }
+.cpi-comp-bar { flex:1; height:4px; border-radius:2px; background:rgba(255,255,255,.06); overflow:hidden; max-width:120px; }
+.cpi-comp-fill { height:100%; border-radius:2px; background:var(--accent); transition:width .4s; }
+.cpi-comp-val { width:30px; text-align:right; color:var(--text); }
+
+/* Signals */
+.carry-signal { display:inline-flex; align-items:center; gap:4px; padding:4px 8px; border-radius:4px;
+  font-size:10px; font-family:var(--mono); letter-spacing:.05em; margin:3px; border:1px solid; }
+.carry-signal-desc { font-size:9px; color:var(--dim); margin-top:2px; display:block; }
+
+/* Rate diffs */
+.rate-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:11px; }
+.rate-table th { text-align:left; color:var(--dim); font-size:9px; letter-spacing:.08em;
+  padding:4px 6px; border-bottom:1px solid var(--border); font-weight:600; }
+.rate-table td { padding:5px 6px; color:var(--text); border-bottom:1px solid rgba(255,255,255,.04); }
+.rate-table tr:hover td { background:rgba(100,240,200,.03); }
+.rate-bar { height:6px; border-radius:3px; background:rgba(255,255,255,.06); overflow:hidden; width:80px; display:inline-block; vertical-align:middle; margin-left:6px; }
+.rate-fill { height:100%; border-radius:3px; transition:width .3s; }
+
+/* Sparkline */
+.spark-carry { height:50px; margin-top:4px; }
+.spark-carry canvas { width:100%!important; height:50px!important; }
+
+/* History chart */
+.cpi-history-container { height:160px; position:relative; }
+.cpi-history-container canvas { width:100%!important; height:160px!important; }
+
+/* Cross-session */
+.cross-session-row { display:flex; gap:12px; align-items:center; padding:4px 0; font-size:11px; font-family:var(--mono); }
+.cross-arrow { color:var(--dim); font-size:14px; }
+.cross-val { font-weight:700; }
+.cross-val.up { color:#4ade80; }
+.cross-val.down { color:#ff5f63; }
+
+/* Sector heatmap */
+.sector-heatmap { display:grid; grid-template-columns:repeat(auto-fill, minmax(70px, 1fr)); gap:4px; }
+.sector-cell { padding:6px 4px; border-radius:4px; text-align:center; font-family:var(--mono); font-size:9px;
+  border:1px solid rgba(255,255,255,.06); transition:transform .15s; cursor:default; }
+.sector-cell:hover { transform:scale(1.05); }
+.sector-cell .etf-name { font-weight:700; font-size:10px; }
+.sector-cell .etf-ret { font-size:11px; font-weight:800; margin-top:2px; }
+
+/* Leverage table */
+.lev-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:10px; }
+.lev-table th { text-align:left; color:var(--dim); font-size:9px; padding:3px 6px; border-bottom:1px solid var(--border); }
+.lev-table td { padding:4px 6px; border-bottom:1px solid rgba(255,255,255,.04); }
+.lev-dev-badge { display:inline-block; padding:1px 5px; border-radius:3px; font-size:9px; font-weight:700; }
+
+/* Radar-like component bars for CCI */
+.cci-vector-row { display:flex; align-items:center; gap:6px; margin-bottom:5px; font-size:10px; font-family:var(--mono); }
+.cci-vector-label { width:100px; color:var(--dim); }
+.cci-vector-bar { flex:1; height:6px; border-radius:3px; background:rgba(255,255,255,.06); overflow:hidden; }
+.cci-vector-fill { height:100%; border-radius:3px; transition:width .6s ease; }
+.cci-vector-val { width:35px; text-align:right; font-weight:700; }
+
+/* Correlation matrix heatmap */
+.corr-matrix { display:grid; gap:1px; font-family:var(--mono); font-size:8px; }
+.corr-cell { padding:3px 2px; text-align:center; border-radius:2px; cursor:default; transition:transform .1s; }
+.corr-cell:hover { transform:scale(1.15); z-index:1; }
+.corr-header { font-size:7px; color:var(--dim); font-weight:700; writing-mode:vertical-rl;
+  text-orientation:mixed; transform:rotate(180deg); padding:2px; }
+.corr-row-label { font-size:8px; color:var(--dim); font-weight:600; text-align:right; padding-right:4px;
+  display:flex; align-items:center; justify-content:flex-end; }
+
+/* Regime badge */
+.regime-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 12px;
+  border-radius:6px; font-family:var(--mono); font-size:13px; font-weight:800; letter-spacing:.08em;
+  border:1px solid; }
+
+/* Asian indices table */
+.asian-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:10px; }
+.asian-table th { text-align:left; color:var(--dim); font-size:8px; padding:3px 4px;
+  border-bottom:1px solid var(--border); letter-spacing:.06em; }
+.asian-table td { padding:4px; border-bottom:1px solid rgba(255,255,255,.03); }
+.asian-table tr:hover td { background:rgba(100,240,200,.03); }
+
+/* Anomaly cards */
+.anomaly-card { padding:6px 8px; border-radius:4px; margin-bottom:4px;
+  border:1px solid; font-family:var(--mono); font-size:10px; }
+.anomaly-pair { font-weight:700; font-size:11px; }
+.anomaly-vals { display:flex; gap:8px; margin-top:2px; font-size:9px; }
+
+/* Skeleton */
+.eco-skel { height:32px; border-radius:5px; margin-bottom:3px;
+  background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.08) 50%,rgba(255,255,255,.04) 75%);
+  background-size:200% 100%; animation:shimmer 1.4s infinite; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+.no-data { color:var(--dim); font-size:10px; font-family:var(--mono); font-style:italic; padding:8px; }
+
+/* Tab bar */
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+
+/* Sub-tabs inside quant */
+.ql-subtabs { display:flex; gap:3px; padding:4px 16px; border-bottom:1px solid rgba(255,255,255,.04); }
+.ql-subtab { padding:4px 10px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); cursor:pointer; background:none; }
+.ql-subtab:hover { color:var(--text); border-color:var(--border); }
+.ql-subtab.active { color:#fbbf24; border-color:rgba(251,191,36,.3); background:rgba(251,191,36,.08); }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <!-- Header -->
+  <div class="module-page-header" style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap">
+    <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#fbbf24;margin-right:6px"></span>
+    <h1 style="font-size:12px;font-family:var(--mono);color:var(--text);margin:0;letter-spacing:.08em">QUANT LAB</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/"           class="eco-tab" data-i18n="eco.tab.dash">DASH</a>
+      <a href="/economic/france"     class="eco-tab" data-i18n="eco.tab.france">FRANCE</a>
+      <a href="/economic/international" class="eco-tab" data-i18n="eco.tab.intl">INTL</a>
+      <a href="/economic/markets"    class="eco-tab" data-i18n="eco.tab.markets">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab" data-i18n="eco.tab.commo">COMMO</a>
+      <a href="/economic/crypto"     class="eco-tab" data-i18n="eco.tab.crypto">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab" data-i18n="eco.tab.metals">METAUX</a>
+      <a href="/economic/structural" class="eco-tab" data-i18n="eco.tab.struct">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab active" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts"     class="eco-tab" data-i18n="eco.tab.alerts">ALERTES</a>
+      <a href="/economic/watchlist"  class="eco-tab" data-i18n="eco.tab.watchlist">WATCHLIST</a>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:4px;align-items:center">
+      <button onclick="QuantLab.refresh()" class="btn-emma" style="padding:3px 8px;font-size:9px">&#x21ba;</button>
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">&larr; DASH</a>
+    </div>
+  </div>
+
+  <!-- Sub-tabs -->
+  <div class="ql-subtabs">
+    <button class="ql-subtab active" data-tab="carry" onclick="QuantLab.switchTab('carry')">CARRY TRADE</button>
+    <button class="ql-subtab" data-tab="cascade" onclick="QuantLab.switchTab('cascade')">CASCADE</button>
+    <button class="ql-subtab" data-tab="corr" onclick="QuantLab.switchTab('corr')">CORRELATIONS</button>
+    <button class="ql-subtab" data-tab="regime" onclick="QuantLab.switchTab('regime')">RÉGIMES</button>
+    <button class="ql-subtab" data-tab="logistics" onclick="QuantLab.switchTab('logistics')">LOGISTIQUE</button>
+    <button class="ql-subtab" data-tab="breadth" onclick="QuantLab.switchTab('breadth')">BREADTH</button>
+    <button class="ql-subtab" data-tab="refuge" onclick="QuantLab.switchTab('refuge')">REFUGE FLOW</button>
+    <button class="ql-subtab" data-tab="concentration" onclick="QuantLab.switchTab('concentration')">CONCENTRATION</button>
+    <button class="ql-subtab" data-tab="energy" onclick="QuantLab.switchTab('energy')">ÉNERGIE</button>
+    <button class="ql-subtab" data-tab="oil_refining" onclick="QuantLab.switchTab('oil_refining')">PÉTROLE</button>
+    <button class="ql-subtab" data-tab="water" onclick="QuantLab.switchTab('water')">EAU & CLIMAT</button>
+    <button class="ql-subtab" data-tab="gametheory" onclick="QuantLab.switchTab('gametheory')">GAME THEORY</button>
+    <button class="ql-subtab" data-tab="icr" onclick="QuantLab.switchTab('icr')">ICR</button>
+    <button class="ql-subtab" data-tab="bed" onclick="QuantLab.switchTab('bed')">DIVERGENCE</button>
+    <button class="ql-subtab" data-tab="maslow" onclick="QuantLab.switchTab('maslow')">MASLOW</button>
+  </div>
+
+  <!-- Carry Trade content -->
+  <div class="ql-grid" id="ql-carry">
+
+    <!-- CPI Gauge -->
+    <div class="ql-panel ql-full" id="panel-cpi">
+      <div class="ql-panel-title">CARRY PRESSURE INDEX <span class="src">COMPOSITE</span></div>
+      <div class="cpi-gauge-wrap">
+        <svg class="cpi-gauge-svg" viewBox="0 0 200 110" id="cpi-gauge">
+          <defs>
+            <linearGradient id="gauge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#4ade80"/>
+              <stop offset="33%" style="stop-color:#fbbf24"/>
+              <stop offset="66%" style="stop-color:#f97316"/>
+              <stop offset="100%" style="stop-color:#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#gauge-grad)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="251.3" stroke-dashoffset="251.3" id="cpi-arc"/>
+          <line x1="100" y1="95" x2="100" y2="30" stroke="var(--text)" stroke-width="2" stroke-linecap="round" id="cpi-needle"
+                transform="rotate(-90, 100, 95)"/>
+          <circle cx="100" cy="95" r="4" fill="var(--accent)"/>
+        </svg>
+        <div class="cpi-meta">
+          <div class="cpi-score" id="cpi-score">--</div>
+          <div class="cpi-level" id="cpi-level">LOADING</div>
+          <div class="cpi-components" id="cpi-components"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rate Differentials -->
+    <div class="ql-panel" id="panel-rates">
+      <div class="ql-panel-title">DIFFERENTIELS DE TAUX <span class="src">FRED / BC</span></div>
+      <div id="rates-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Forex Monitor -->
+    <div class="ql-panel" id="panel-forex">
+      <div class="ql-panel-title">FOREX MONITOR <span class="src">YFINANCE</span></div>
+      <div id="forex-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Cross-Session -->
+    <div class="ql-panel" id="panel-cross">
+      <div class="ql-panel-title">DETECTION INTER-SESSIONS <span class="src">S&amp;P &rarr; NIKKEI / HSI</span></div>
+      <div id="cross-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Active Signals -->
+    <div class="ql-panel" id="panel-signals">
+      <div class="ql-panel-title">SIGNAUX ACTIFS <span class="src">CARRY TRADE INTERPRETER</span></div>
+      <div id="signals-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- CPI History -->
+    <div class="ql-panel ql-full" id="panel-history">
+      <div class="ql-panel-title">HISTORIQUE CPI <span class="src">90 JOURS</span></div>
+      <div class="cpi-history-container"><canvas id="cpi-history-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- Cascade Index content (hidden by default) -->
+  <div class="ql-grid" id="ql-cascade" style="display:none">
+
+    <!-- CCI Gauge -->
+    <div class="ql-panel ql-full" id="panel-cci">
+      <div class="ql-panel-title">CRISIS CASCADE INDEX <span class="src">COMPOSITE 6 VECTEURS</span></div>
+      <div class="cpi-gauge-wrap">
+        <svg class="cpi-gauge-svg" viewBox="0 0 200 110" id="cci-gauge">
+          <defs>
+            <linearGradient id="cci-gauge-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#2fd968"/>
+              <stop offset="20%" style="stop-color:#4aa3ff"/>
+              <stop offset="40%" style="stop-color:#ff9f1c"/>
+              <stop offset="70%" style="stop-color:#ff6b35"/>
+              <stop offset="100%" style="stop-color:#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#cci-gauge-grad)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="251.3" stroke-dashoffset="251.3" id="cci-arc"/>
+          <line x1="100" y1="95" x2="100" y2="30" stroke="var(--text)" stroke-width="2" stroke-linecap="round" id="cci-needle"
+                transform="rotate(-90, 100, 95)"/>
+          <circle cx="100" cy="95" r="4" fill="var(--accent)"/>
+        </svg>
+        <div class="cpi-meta">
+          <div class="cpi-score" id="cci-score">--</div>
+          <div class="cpi-level" id="cci-level">LOADING</div>
+          <div style="font-size:9px;font-family:var(--mono);color:var(--dim);margin-top:4px" id="cci-vectors">--</div>
+          <div class="cpi-components" id="cci-components"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ETF Sector Heatmap -->
+    <div class="ql-panel" id="panel-sectors">
+      <div class="ql-panel-title">ETF SECTORIELS 5J <span class="src">SPDR SECTORS</span></div>
+      <div id="sectors-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Leveraged ETF Monitor -->
+    <div class="ql-panel" id="panel-leverage">
+      <div class="ql-panel-title">ETF LEVERAGED <span class="src">DEVIATION VS THEORIQUE</span></div>
+      <div id="leverage-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Flight-to-Safety -->
+    <div class="ql-panel" id="panel-safety">
+      <div class="ql-panel-title">FLIGHT-TO-SAFETY <span class="src">GLD / TLT vs SPY</span></div>
+      <div id="safety-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Cross-Market Correlation -->
+    <div class="ql-panel" id="panel-corr">
+      <div class="ql-panel-title">CORRELATIONS CROSS-MARCHES <span class="src">30J ROLLING</span></div>
+      <div id="corr-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Active Cascade Signals -->
+    <div class="ql-panel" id="panel-cascade-signals">
+      <div class="ql-panel-title">SIGNAUX CASCADE <span class="src">CASCADE INTERPRETER</span></div>
+      <div id="cascade-signals-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- CCI History -->
+    <div class="ql-panel ql-full" id="panel-cci-history">
+      <div class="ql-panel-title">HISTORIQUE CCI <span class="src">90 JOURS</span></div>
+      <div class="cpi-history-container"><canvas id="cci-history-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- Correlations Dynamiques content (hidden by default) -->
+  <div class="ql-grid" id="ql-corr" style="display:none">
+
+    <!-- Regime Detector -->
+    <div class="ql-panel ql-full" id="panel-regime">
+      <div class="ql-panel-title">REGIME DE MARCHE <span class="src">CORRELATION ANALYZER</span></div>
+      <div id="regime-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Correlation Matrix -->
+    <div class="ql-panel ql-full" id="panel-matrix">
+      <div class="ql-panel-title">MATRICE CORRELATIONS 21J <span class="src">12 ACTIFS</span></div>
+      <div id="matrix-content" style="overflow-x:auto"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Asian Markets -->
+    <div class="ql-panel" id="panel-asian">
+      <div class="ql-panel-title">MARCHES ASIATIQUES <span class="src">AKSHARE / REDIS</span></div>
+      <div id="asian-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- CN Futures -->
+    <div class="ql-panel" id="panel-cn-futures">
+      <div class="ql-panel-title">FUTURES CN <span class="src">SHFE / DCE / REDIS</span></div>
+      <div id="cn-futures-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- AV Commodities -->
+    <div class="ql-panel" id="panel-av-commodities">
+      <div class="ql-panel-title">COMMODITES INTL <span class="src">ALPHA VANTAGE / REDIS</span></div>
+      <div id="av-commodities-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Agro Strategic -->
+    <div class="ql-panel" id="panel-agro">
+      <div class="ql-panel-title">AGRO STRATEGIQUE <span class="src">BLE / MAIS / SOJA</span></div>
+      <div id="agro-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Anomalies -->
+    <div class="ql-panel" id="panel-anomalies">
+      <div class="ql-panel-title">ANOMALIES CORRELATION <span class="src">DEVIATION VS NORME</span></div>
+      <div id="anomalies-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Correlation Signals -->
+    <div class="ql-panel" id="panel-corr-signals">
+      <div class="ql-panel-title">SIGNAUX <span class="src">CORRELATION INTERPRETER</span></div>
+      <div id="corr-signals-content"><div class="eco-skel"></div></div>
+    </div>
+
+  </div>
+
+  <!-- Market Regime Detector content -->
+  <div class="ql-grid" id="ql-regime" style="display:none">
+
+    <!-- Regime Gauge + Badge -->
+    <div class="ql-panel ql-full" id="panel-regime-gauge">
+      <div class="ql-panel-title">MARKET REGIME DETECTOR <span class="src">SYNTHÈSE MULTI-FACTEURS</span></div>
+      <div class="cpi-gauge-wrap">
+        <svg class="cpi-gauge-svg" viewBox="0 0 200 110" id="regime-gauge">
+          <defs>
+            <linearGradient id="regime-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#22c55e"/>
+              <stop offset="25%" style="stop-color:#f59e0b"/>
+              <stop offset="50%" style="stop-color:#f97316"/>
+              <stop offset="75%" style="stop-color:#ef4444"/>
+              <stop offset="100%" style="stop-color:#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#regime-grad)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="251.3" stroke-dashoffset="251.3" id="regime-arc"/>
+          <line x1="100" y1="95" x2="100" y2="30" stroke="var(--text)" stroke-width="2" stroke-linecap="round" id="regime-needle"
+                transform="rotate(-90, 100, 95)"/>
+          <circle cx="100" cy="95" r="4" fill="var(--accent)"/>
+        </svg>
+        <div class="cpi-meta">
+          <div class="cpi-score" id="regime-score">--</div>
+          <div class="cpi-level" id="regime-label" style="font-size:14px;font-weight:700">LOADING</div>
+          <div style="margin-top:4px;font-size:10px;font-family:var(--mono);color:var(--dim)">
+            Confiance: <span id="regime-confidence" style="color:var(--text)">--%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Composantes -->
+    <div class="ql-panel" id="panel-regime-components">
+      <div class="ql-panel-title">COMPOSANTES <span class="src">5 VECTEURS PONDÉRÉS</span></div>
+      <div id="regime-components-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Inputs -->
+    <div class="ql-panel" id="panel-regime-inputs">
+      <div class="ql-panel-title">DONNÉES D'ENTRÉE <span class="src">REDIS CACHE</span></div>
+      <div id="regime-inputs-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Transitions -->
+    <div class="ql-panel ql-full" id="panel-regime-transitions">
+      <div class="ql-panel-title">TRANSITIONS DÉTECTÉES <span class="src">PATTERNS IMMINENTS</span></div>
+      <div id="regime-transitions-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Signals -->
+    <div class="ql-panel ql-full" id="panel-regime-signals">
+      <div class="ql-panel-title">SIGNAUX ACTIFS <span class="src">REGIME DETECTOR</span></div>
+      <div id="regime-signals-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- History chart -->
+    <div class="ql-panel ql-full" id="panel-regime-history">
+      <div class="ql-panel-title">HISTORIQUE RÉGIMES <span class="src">90 JOURS</span></div>
+      <div class="cpi-history-container"><canvas id="regime-history-chart"></canvas></div>
+    </div>
+
+    <!-- Analogues historiques : contexte descriptif seul (décision du 17/10/2026, option a) -->
+    <div class="ql-panel ql-full" id="panel-market-analogues">
+      <div class="ql-panel-title">ANALOGUES HISTORIQUES <span class="src">CONTEXTE DESCRIPTIF — HORS CALCULS</span></div>
+      <div id="market-analogues" class="mono" style="font-size:10px">—</div>
+    </div>
+
+  </div>
+
+  <!-- Logistics Stress Index content -->
+  <div class="ql-grid" id="ql-logistics" style="display:none">
+
+    <!-- LSI Gauge + Badge -->
+    <div class="glass-panel" id="lsi-gauge-panel" style="grid-column:span 2">
+      <h3>LOGISTICS STRESS INDEX</h3>
+      <div id="lsi-gauge" style="display:flex;align-items:center;gap:20px;justify-content:center;min-height:120px">
+        <div class="mono dim" style="font-size:10px">Chargement…</div>
+      </div>
+    </div>
+
+    <!-- Composantes LSI -->
+    <div class="glass-panel" id="lsi-components-panel">
+      <h3>COMPOSANTES</h3>
+      <div id="lsi-components" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Corridors commerciaux -->
+    <div class="glass-panel" id="lsi-corridors-panel">
+      <h3>CORRIDORS COMMERCIAUX</h3>
+      <div id="lsi-corridors" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Chokepoints -->
+    <div class="glass-panel" id="lsi-chokepoints-panel">
+      <h3>CHOKEPOINTS MONDIAUX</h3>
+      <div id="lsi-chokepoints" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Signaux -->
+    <div class="glass-panel" id="lsi-signals-panel">
+      <h3>SIGNAUX ACTIFS</h3>
+      <div id="lsi-signals" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Transit directionnel (Phase 4) -->
+    <div class="glass-panel" id="lsi-transit-panel" style="grid-column:span 2">
+      <h3>FLUX DIRECTIONNELS AIS</h3>
+      <div id="lsi-transit" class="mono dim" style="font-size:10px">Chargement…</div>
+    </div>
+
+    <!-- Projections d'inertie (Phase 3) -->
+    <div class="glass-panel" id="lsi-inertia-panel" style="grid-column:span 2">
+      <h3>PROJECTIONS D'INERTIE</h3>
+      <div id="lsi-inertia" class="mono dim" style="font-size:10px">Chargement…</div>
+    </div>
+
+    <!-- RSS Maritime Intelligence (signal prédictif) -->
+    <div class="glass-panel" id="lsi-rss-panel" style="grid-column:span 2">
+      <h3>INTELLIGENCE RSS <span class="dim" style="font-size:9px;font-weight:400">~1000 flux · 4 langues</span></h3>
+      <div id="lsi-rss" class="mono dim" style="font-size:10px">Chargement…</div>
+    </div>
+
+    <!-- Port Occupancy Tracker (Phase 5) -->
+    <div class="glass-panel" id="lsi-ports-panel" style="grid-column:span 2">
+      <h3>OCCUPATION PORTUAIRE <span class="dim" style="font-size:9px;font-weight:400">Sentinel-2</span></h3>
+      <div id="lsi-ports" class="mono dim" style="font-size:10px">Chargement…</div>
+    </div>
+
+    <!-- Historique chart -->
+    <div class="glass-panel" id="lsi-history-panel" style="grid-column:span 2">
+      <h3>HISTORIQUE LSI (90j)</h3>
+      <div style="height:180px"><canvas id="lsi-history-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- Market Breadth content -->
+  <div class="ql-grid" id="ql-breadth" style="display:none">
+
+    <!-- BSI Gauge -->
+    <div class="ql-panel ql-full" id="panel-bsi">
+      <div class="ql-panel-title">BREADTH STRESS INDEX <span class="src">COMPOSITE 4 VECTEURS</span></div>
+      <div class="cpi-gauge-wrap">
+        <svg class="cpi-gauge-svg" viewBox="0 0 200 110" id="bsi-gauge">
+          <defs>
+            <linearGradient id="bsi-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#22c55e"/>
+              <stop offset="30%" style="stop-color:#4ade80"/>
+              <stop offset="50%" style="stop-color:#fbbf24"/>
+              <stop offset="75%" style="stop-color:#f97316"/>
+              <stop offset="100%" style="stop-color:#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#bsi-grad)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="251.3" stroke-dashoffset="251.3" id="bsi-arc"/>
+          <line x1="100" y1="95" x2="100" y2="30" stroke="var(--text)" stroke-width="2" stroke-linecap="round" id="bsi-needle"
+                transform="rotate(-90, 100, 95)"/>
+          <circle cx="100" cy="95" r="4" fill="var(--accent)"/>
+        </svg>
+        <div class="cpi-meta">
+          <div class="cpi-score" id="bsi-score">--</div>
+          <div class="cpi-level" id="bsi-level">LOADING</div>
+          <div class="cpi-components" id="bsi-components"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Divergences -->
+    <div class="ql-panel" id="panel-breadth-divs">
+      <div class="ql-panel-title">DIVERGENCES INDICES <span class="src">CAP vs EQUAL WEIGHT</span></div>
+      <div id="breadth-divs-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Summary -->
+    <div class="ql-panel" id="panel-breadth-summary">
+      <div class="ql-panel-title">RESUME MARCHE <span class="src">YFINANCE</span></div>
+      <div id="breadth-summary-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Signals -->
+    <div class="ql-panel ql-full" id="panel-breadth-signals">
+      <div class="ql-panel-title">SIGNAUX ACTIFS <span class="src">BREADTH INTERPRETER</span></div>
+      <div id="breadth-signals-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- History -->
+    <div class="ql-panel ql-full" id="panel-breadth-history">
+      <div class="ql-panel-title">HISTORIQUE BSI <span class="src">90 JOURS</span></div>
+      <div class="cpi-history-container"><canvas id="bsi-history-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- Refuge Flow content -->
+  <div class="ql-grid" id="ql-refuge" style="display:none">
+
+    <!-- RFI Gauge -->
+    <div class="ql-panel ql-full" id="panel-rfi">
+      <div class="ql-panel-title">REFUGE FLOW INDEX <span class="src">COMPOSITE 5 VECTEURS</span></div>
+      <div class="cpi-gauge-wrap">
+        <svg class="cpi-gauge-svg" viewBox="0 0 200 110" id="rfi-gauge">
+          <defs>
+            <linearGradient id="rfi-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#22c55e"/>
+              <stop offset="25%" style="stop-color:#60a5fa"/>
+              <stop offset="50%" style="stop-color:#fbbf24"/>
+              <stop offset="75%" style="stop-color:#f97316"/>
+              <stop offset="100%" style="stop-color:#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#rfi-grad)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="251.3" stroke-dashoffset="251.3" id="rfi-arc"/>
+          <line x1="100" y1="95" x2="100" y2="30" stroke="var(--text)" stroke-width="2" stroke-linecap="round" id="rfi-needle"
+                transform="rotate(-90, 100, 95)"/>
+          <circle cx="100" cy="95" r="4" fill="var(--accent)"/>
+        </svg>
+        <div class="cpi-meta">
+          <div class="cpi-score" id="rfi-score">--</div>
+          <div class="cpi-level" id="rfi-level">LOADING</div>
+          <div class="cpi-components" id="rfi-components"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Refuge Assets -->
+    <div class="ql-panel" id="panel-refuge-assets">
+      <div class="ql-panel-title">ACTIFS REFUGE <span class="src">USD / OR / CHF / BTC</span></div>
+      <div id="refuge-assets-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- VIX & Equity -->
+    <div class="ql-panel" id="panel-refuge-equity">
+      <div class="ql-panel-title">EQUITY &amp; VIX <span class="src">S&amp;P / NASDAQ / VIX</span></div>
+      <div id="refuge-equity-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Signals -->
+    <div class="ql-panel ql-full" id="panel-refuge-signals">
+      <div class="ql-panel-title">SIGNAUX ACTIFS <span class="src">REFUGE FLOW INTERPRETER</span></div>
+      <div id="refuge-signals-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- History -->
+    <div class="ql-panel ql-full" id="panel-refuge-history">
+      <div class="ql-panel-title">HISTORIQUE RFI <span class="src">90 JOURS</span></div>
+      <div class="cpi-history-container"><canvas id="rfi-history-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- Index Concentration content -->
+  <div class="ql-grid" id="ql-concentration" style="display:none">
+
+    <!-- CRI Gauge -->
+    <div class="ql-panel ql-full" id="panel-cri">
+      <div class="ql-panel-title">CONCENTRATION RISK INDEX <span class="src">SLICKCHARTS SCRAPING</span></div>
+      <div class="cpi-gauge-wrap">
+        <svg class="cpi-gauge-svg" viewBox="0 0 200 110" id="cri-gauge">
+          <defs>
+            <linearGradient id="cri-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#22c55e"/>
+              <stop offset="30%" style="stop-color:#60a5fa"/>
+              <stop offset="55%" style="stop-color:#fbbf24"/>
+              <stop offset="80%" style="stop-color:#f97316"/>
+              <stop offset="100%" style="stop-color:#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#cri-grad)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="251.3" stroke-dashoffset="251.3" id="cri-arc"/>
+          <line x1="100" y1="95" x2="100" y2="30" stroke="var(--text)" stroke-width="2" stroke-linecap="round" id="cri-needle"
+                transform="rotate(-90, 100, 95)"/>
+          <circle cx="100" cy="95" r="4" fill="var(--accent)"/>
+        </svg>
+        <div class="cpi-meta">
+          <div class="cpi-score" id="cri-score">--</div>
+          <div class="cpi-level" id="cri-level">LOADING</div>
+          <div class="cpi-components" id="cri-components"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HHI Comparison -->
+    <div class="ql-panel" id="panel-hhi-compare">
+      <div class="ql-panel-title">HHI PAR INDICE <span class="src">HERFINDAHL-HIRSCHMAN</span></div>
+      <div id="hhi-compare-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Top Components -->
+    <div class="ql-panel" id="panel-top-components">
+      <div class="ql-panel-title">TOP COMPOSANTES <span class="src">POIDS %</span></div>
+      <div id="top-components-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Signals -->
+    <div class="ql-panel ql-full" id="panel-concentration-signals">
+      <div class="ql-panel-title">SIGNAUX ACTIFS <span class="src">CONCENTRATION INTERPRETER</span></div>
+      <div id="concentration-signals-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- History -->
+    <div class="ql-panel ql-full" id="panel-concentration-history">
+      <div class="ql-panel-title">HISTORIQUE CRI <span class="src">90 JOURS</span></div>
+      <div class="cpi-history-container"><canvas id="cri-history-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- Energy Security Index content -->
+  <div class="ql-grid" id="ql-energy" style="display:none">
+
+    <!-- ESI Gauge -->
+    <div class="glass-panel" id="esi-gauge-panel" style="grid-column:span 2">
+      <h3>ENERGY SECURITY INDEX (ESI)</h3>
+      <div id="esi-gauge" style="display:flex;align-items:center;gap:20px;justify-content:center;min-height:120px">
+        <div class="mono dim" style="font-size:10px">Chargement…</div>
+      </div>
+    </div>
+
+    <!-- Composantes ESI -->
+    <div class="glass-panel" id="esi-components-panel">
+      <h3>COMPOSANTES</h3>
+      <div id="esi-components" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Tableau comparatif G7+RU -->
+    <div class="glass-panel" id="esi-countries-panel">
+      <h3>COMPARATIF G7+RUSSIE</h3>
+      <div id="esi-countries" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Mix electrique -->
+    <div class="glass-panel" id="esi-mix-panel" style="grid-column:span 2">
+      <h3>MIX ÉLECTRIQUE PAR PAYS</h3>
+      <div id="esi-mix" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Signaux -->
+    <div class="glass-panel" id="esi-signals-panel">
+      <h3>SIGNAUX ACTIFS</h3>
+      <div id="esi-signals" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Historique chart -->
+    <div class="glass-panel" id="esi-history-panel" style="grid-column:span 2">
+      <h3>HISTORIQUE ESI (90j)</h3>
+      <div style="height:180px"><canvas id="esi-history-chart"></canvas></div>
+    </div>
+
+    <!-- ── FRANCE TEMPS RÉEL (ODRE) ── -->
+    <div class="glass-panel" style="grid-column:span 2;border-top:2px solid rgba(59,130,246,.3);margin-top:8px">
+      <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+        <span style="font-size:14px">&#127467;&#127479;</span>
+        FRANCE TEMPS RÉEL
+        <span class="src" style="font-size:8px;color:var(--dim);font-weight:normal">ODRE ECO2MIX &bull; 30 MIN</span>
+      </h3>
+    </div>
+
+    <!-- Consommation actuelle -->
+    <div class="glass-panel" id="odre-consumption-panel">
+      <h3>CONSOMMATION NATIONALE</h3>
+      <div id="odre-consumption" class="mono dim" style="font-size:10px">Chargement…</div>
+    </div>
+
+    <!-- Mix temps reel -->
+    <div class="glass-panel" id="odre-mix-panel">
+      <h3>MIX ÉLECTRIQUE LIVE</h3>
+      <div id="odre-mix" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Tendance carbone -->
+    <div class="glass-panel" id="odre-carbon-panel" style="grid-column:span 2">
+      <h3>INTENSITÉ CARBONE (7j)</h3>
+      <div style="height:160px"><canvas id="odre-carbon-chart"></canvas></div>
+    </div>
+
+    <!-- Import/Export -->
+    <div class="glass-panel" id="odre-balance-panel">
+      <h3>BALANCE IMPORT/EXPORT</h3>
+      <div id="odre-balance" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Prevision -->
+    <div class="glass-panel" id="odre-forecast-panel">
+      <h3>PRÉCISION PRÉVISIONS</h3>
+      <div id="odre-forecast" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- ── UE BALANCE ÉNERGÉTIQUE (Eurostat) ── -->
+    <div class="glass-panel" style="grid-column:span 2;border-top:2px solid rgba(234,179,8,.3);margin-top:8px">
+      <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+        <span style="font-size:14px">&#127466;&#127482;</span>
+        UE BALANCE ÉNERGÉTIQUE
+        <span class="src" style="font-size:8px;color:var(--dim);font-weight:normal">EUROSTAT NRG_BAL_C &bull; ANNUEL</span>
+      </h3>
+    </div>
+
+    <!-- Mix UE agrege -->
+    <div class="glass-panel" id="eurostat-mix-panel">
+      <h3>MIX PRODUCTION UE-27</h3>
+      <div id="eurostat-mix" class="mono dim" style="font-size:10px">Chargement…</div>
+    </div>
+
+    <!-- Top producteurs -->
+    <div class="glass-panel" id="eurostat-producers-panel">
+      <h3>TOP PRODUCTEURS UE</h3>
+      <div id="eurostat-producers" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Balance par pays chart -->
+    <div class="glass-panel" id="eurostat-balance-panel" style="grid-column:span 2">
+      <h3>BALANCE PROD. / CONSO. (GWh)</h3>
+      <div style="height:180px"><canvas id="eurostat-balance-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <!-- OIL REFINING TAB — Marge de raffinage petrolier                   -->
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <div class="ql-grid" id="ql-oil_refining" style="display:none">
+
+    <!-- Crack Spread 3-2-1 WTI -->
+    <div class="glass-panel" style="grid-column:span 2">
+      <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+        MARGE DE RAFFINAGE
+        <span class="src" style="font-size:8px;color:var(--dim);font-weight:normal">CRACK SPREAD 3-2-1 &bull; FRED/EIA</span>
+      </h3>
+      <div id="refining-gauge" style="display:flex;align-items:center;gap:20px;justify-content:center;min-height:120px;margin-top:8px">
+        <div class="mono dim" style="font-size:10px">Chargement&hellip;</div>
+      </div>
+    </div>
+
+    <!-- Composantes prix -->
+    <div class="glass-panel" id="refining-components-panel">
+      <h3>COMPOSANTES PRIX</h3>
+      <div id="refining-components" class="mono dim" style="font-size:10px">&mdash;</div>
+    </div>
+
+    <!-- Stats 90j -->
+    <div class="glass-panel" id="refining-stats-panel">
+      <h3>STATISTIQUES 90j</h3>
+      <div id="refining-stats" class="mono dim" style="font-size:10px">&mdash;</div>
+    </div>
+
+    <!-- Chart principal : Crack Spread + Prix brut -->
+    <div class="glass-panel" style="grid-column:span 2">
+      <h3>CRACK SPREAD vs PRIX DU BRUT (90j)</h3>
+      <div style="height:220px"><canvas id="refining-crack-chart"></canvas></div>
+    </div>
+
+    <!-- Chart produits raffines -->
+    <div class="glass-panel" style="grid-column:span 2">
+      <h3>PRODUITS RAFFINES vs BRUT ($/bbl)</h3>
+      <div style="height:200px"><canvas id="refining-products-chart"></canvas></div>
+    </div>
+
+    <!-- Simulateur marge interactive -->
+    <div class="glass-panel" style="grid-column:span 2;border-top:2px solid rgba(234,179,8,.3);margin-top:8px">
+      <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+        SIMULATEUR DE MARGE
+        <span class="src" style="font-size:8px;color:var(--dim);font-weight:normal">GLISSER LE CURSEUR POUR ESTIMER</span>
+      </h3>
+      <div id="refining-simulator" style="margin-top:12px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:250px">
+            <label style="font-size:10px;color:var(--dim);display:block;margin-bottom:4px">
+              Prix du brut WTI : <span id="sim-crude-val" style="color:var(--text);font-weight:600">70.00</span> $/bbl
+            </label>
+            <input type="range" id="sim-crude-slider" min="30" max="150" step="0.5" value="70"
+                   style="width:100%;accent-color:#eab308;cursor:pointer"
+                   oninput="QuantLab._simUpdate()">
+            <div style="display:flex;justify-content:space-between;font-size:8px;color:var(--dim)">
+              <span>30$</span><span>60$</span><span>90$</span><span>120$</span><span>150$</span>
+            </div>
+          </div>
+          <div style="min-width:200px;text-align:center;padding:8px;background:rgba(0,0,0,.2);border-radius:6px">
+            <div style="font-size:9px;color:var(--dim)">MARGE ESTIMEE 3-2-1</div>
+            <div id="sim-crack-val" style="font-size:32px;font-weight:700;color:#4aa3ff;line-height:1.2">--</div>
+            <div id="sim-crack-label" style="font-size:10px;color:var(--dim)">$/bbl</div>
+          </div>
+        </div>
+        <div id="sim-detail" style="margin-top:8px;font-size:9px;color:var(--dim)"></div>
+      </div>
+    </div>
+
+    <!-- Carte des raffineries -->
+    <div class="glass-panel" style="grid-column:span 2;border-top:2px solid rgba(239,68,68,.3);margin-top:8px">
+      <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+        CARTE DES RAFFINERIES MONDIALES
+        <span class="src" style="font-size:8px;color:var(--dim);font-weight:normal">A BARREL FULL &bull; HEBDOMADAIRE</span>
+      </h3>
+    </div>
+
+    <!-- Resume par region -->
+    <div class="glass-panel" id="refining-regions-panel">
+      <h3>PAR REGION</h3>
+      <div id="refining-regions" class="mono dim" style="font-size:10px">&mdash;</div>
+    </div>
+
+    <!-- Carte -->
+    <div class="glass-panel" id="refining-map-panel">
+      <h3>LOCALISATION</h3>
+      <div id="refining-map" style="height:320px;background:rgba(0,0,0,.3);border-radius:4px;position:relative"></div>
+    </div>
+
+    <!-- Evenements RSS impactant les raffineries -->
+    <div class="glass-panel" style="grid-column:span 2">
+      <h3 style="display:flex;align-items:center;gap:8px">
+        EVENEMENTS PRODUCTION
+        <span id="refining-events-count" class="src" style="font-size:9px;color:var(--dim)"></span>
+      </h3>
+      <div id="refining-events" class="mono dim" style="font-size:10px;max-height:300px;overflow-y:auto">&mdash;</div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <!-- EAU & CLIMAT TAB                                                  -->
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <div class="ql-grid" id="ql-water" style="display:none">
+
+    <!-- Globe interactif + stress mondial -->
+    <div class="glass-panel" style="grid-column:span 2">
+      <h3 style="margin:0;display:flex;align-items:center;gap:8px">
+        STRESS HYDRIQUE MONDIAL
+        <span class="src" style="font-size:8px;color:var(--dim);font-weight:normal">WORLD BANK &bull; USGS &bull; NDBC</span>
+      </h3>
+      <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
+        <!-- Mini globe -->
+        <div id="water-globe" style="width:340px;height:340px;min-width:280px;border-radius:8px;background:#0a0a1a;cursor:grab"></div>
+        <!-- Panel detail zone cliquee -->
+        <div id="water-zone-detail" style="flex:1;min-width:240px">
+          <div class="mono dim" style="font-size:10px">Cliquer sur un pays pour voir ses donnees hydriques</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top stress critique mondial -->
+    <div class="glass-panel" id="water-stress-panel">
+      <h3>ZONES CRITIQUES</h3>
+      <div id="water-stress-global" class="mono dim" style="font-size:10px">Chargement...</div>
+    </div>
+
+    <!-- Signal OMEGA stress hydrique -->
+    <div class="glass-panel" id="water-signal-panel">
+      <h3>SIGNAL OMEGA</h3>
+      <div id="water-stress" class="mono dim" style="font-size:10px">Chargement...</div>
+    </div>
+
+    <!-- Ocean (NDBC bouees) -->
+    <div class="glass-panel" id="water-ocean-panel" style="grid-column:span 2">
+      <h3>OCEAN</h3>
+      <div id="water-ocean" class="mono dim" style="font-size:10px">
+        <div class="eco-skel"></div>
+      </div>
+    </div>
+
+    <!-- Alertes critiques US (si disponibles) -->
+    <div class="glass-panel" id="water-critical-panel" style="grid-column:span 2;display:none">
+      <h3>ALERTES CRITIQUES (USA)</h3>
+      <div id="water-critical" class="mono dim" style="font-size:10px">
+        <div class="eco-skel"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <!-- GAME THEORY TAB                                                   -->
+  <!-- ══════════════════════════════════════════════════════════════════ -->
+  <div class="ql-grid" id="ql-gametheory" style="display:none">
+
+    <!-- Conflits armés UCDP : un onglet par conflit (addendum 89) -->
+    <div class="glass-panel" id="gt-conflicts-panel" style="grid-column:span 2;border-top:2px solid rgba(239,68,68,.35)">
+      <h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        CONFLITS ARMÉS EN COURS
+        <span class="src" style="font-size:8px;color:var(--dim);font-weight:normal">UCDP/PRIO ACD + UCDP Candidate Events · alliances : Flask/lib/blocs.py</span>
+        <span id="gt-conflicts-meta" class="mono" style="font-size:9px;color:var(--dim);margin-left:auto;font-weight:normal"></span>
+      </h3>
+      <div id="gt-conflict-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px"></div>
+      <div id="gt-conflict-body" class="mono dim" style="font-size:10px">Chargement...</div>
+      <details id="gt-external-wars" style="margin-top:10px;font-size:10px">
+        <summary class="mono" style="cursor:pointer;color:var(--dim)">ÉTATS EN GUERRE HORS DE LEUR TERRITOIRE</summary>
+        <div id="gt-external-wars-body" class="mono" style="margin-top:6px">—</div>
+      </details>
+      <div class="mono" style="font-size:9px;color:var(--dim);margin-top:8px;line-height:1.5">
+        Une alliance n'est pas une belligérance : un engagement n'est « déclenché » que par un acte établi (invocation datée).
+        Partie secondaire : État qui engage des troupes en soutien d'un camp, selon l'UCDP (dernière année consolidée).
+        Événements de l'année : données préliminaires de l'UCDP.
+      </div>
+    </div>
+
+    <!-- Scenario Selector -->
+    <div class="glass-panel" id="gt-scenario-selector" style="grid-column:span 2;padding:8px 12px">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="mono" style="font-size:12px;color:var(--dim)">SCENARIO :</span>
+        <button class="ql-subtab active" data-scenario="ormuz" onclick="QuantLab.switchScenario('ormuz')" style="font-size:12px;padding:4px 10px">ORMUZ</button>
+        <button class="ql-subtab" data-scenario="red_sea" onclick="QuantLab.switchScenario('red_sea')" style="font-size:12px;padding:4px 10px">MER ROUGE</button>
+        <button class="ql-subtab" data-scenario="taiwan" onclick="QuantLab.switchScenario('taiwan')" style="font-size:12px;padding:4px 10px">TAIWAN</button>
+        <button class="ql-subtab" data-scenario="kashmir" onclick="QuantLab.switchScenario('kashmir')" style="font-size:12px;padding:4px 10px">CACHEMIRE</button>
+        <button class="ql-subtab" data-scenario="china_triple_leverage" onclick="QuantLab.switchScenario('china_triple_leverage')" style="font-size:12px;padding:4px 10px">CHINE (TRIPLE LEVIER)</button>
+        <span id="gt-custom-scenario-btns"></span>
+        {% if is_superadmin %}<button onclick="QuantLab.openScenarioModal()" style="background:#22c55e;color:#000;border:none;border-radius:3px;width:20px;height:20px;cursor:pointer;font-size:14px;font-weight:bold;line-height:1" title="Nouveau scenario">+</button>{% endif %}
+        <span id="gt-scenario-risk" class="mono" style="font-size:11px;margin-left:auto"></span>
+      </div>
+    </div>
+
+    <!-- Nash Equilibrium Gauge -->
+    <div class="glass-panel" id="gt-nash-panel" style="grid-column:span 2">
+      <h3 style="display:flex;align-items:center;gap:8px">
+        <span id="gt-title">ÉQUILIBRE DE NASH — ORMUZ</span>
+        <span class="src" style="font-size:10px;color:var(--dim);font-weight:normal">Von Neumann + Dempster-Shafer</span>
+      </h3>
+      <div id="gt-nash" style="display:flex;gap:20px;justify-content:space-around;min-height:140px;align-items:center">
+        <div class="mono dim" style="font-size:12px">Chargement...</div>
+      </div>
+    </div>
+
+    <!-- Delta Signals -->
+    <div class="glass-panel" id="gt-delta-panel">
+      <h3>SIGNAUX DELTA</h3>
+      <div id="gt-delta" class="mono dim" style="font-size:12px">—</div>
+    </div>
+
+    <!-- DS Metrics -->
+    <div class="glass-panel" id="gt-ds-panel">
+      <h3>DEMPSTER-SHAFER</h3>
+      <div id="gt-ds" class="mono dim" style="font-size:12px">—</div>
+    </div>
+
+    <!-- Projections -->
+    <div class="glass-panel" id="gt-projections-panel" style="grid-column:span 2">
+      <h3>PROJECTIONS</h3>
+      <div id="gt-projections" class="mono dim" style="font-size:12px">—</div>
+    </div>
+
+    <!-- Matrice de gains (lot 2 de l'audit du module) -->
+    <div class="glass-panel gt-a11y" id="gt-matrix-panel" style="grid-column:span 2">
+      <h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        MATRICE DE GAINS
+        <span class="src" style="font-weight:normal">gains courants (ligne ; colonne), en gras : support d'un équilibre de Nash</span>
+        <span style="margin-left:auto;display:flex;gap:6px" aria-label="Exporter le résultat">
+          <a class="gt-btn" id="gt-export-json" href="#" download>JSON</a>
+          <a class="gt-btn" id="gt-export-csv" href="#" download>CSV</a>
+          <a class="gt-btn" id="gt-export-latex" href="#" download>LaTeX</a>
+        </span>
+      </h3>
+      <div id="gt-matrix" class="mono">—</div>
+    </div>
+
+    <!-- Sensibilité du minimax robuste à alpha -->
+    <div class="glass-panel gt-a11y" id="gt-alpha-panel">
+      <h3>MINIMAX ROBUSTE — SENSIBILITÉ À α</h3>
+      <label for="gt-alpha" style="display:flex;align-items:center;gap:8px">
+        <span>α = <output id="gt-alpha-out" for="gt-alpha">0.5</output></span>
+        <input id="gt-alpha" type="range" min="0" max="1" step="0.1" value="0.5" style="flex:1"
+               aria-describedby="gt-alpha-help" oninput="QuantLab.renderGTAlpha()">
+      </label>
+      <div id="gt-alpha-help" class="gt-help">0 : pessimiste (bornes basses) · 1 : optimiste (bornes hautes). Calcul sur la composante à somme nulle (A − B)/2, intervalles élargis par l'ignorance.</div>
+      <div id="gt-alpha-result" class="mono">—</div>
+    </div>
+
+    <!-- Provenance des entrées -->
+    <div class="glass-panel gt-a11y" id="gt-provenance-panel">
+      <h3>PROVENANCE DES ENTRÉES</h3>
+      <div id="gt-provenance" class="mono">—</div>
+    </div>
+
+    <!-- Alliance Graph -->
+    <div class="glass-panel" id="gt-alliances-panel" style="grid-column:span 2;border-top:2px solid rgba(139,92,246,.3);margin-top:8px">
+      <h3>ALLIANCES GÉOPOLITIQUES</h3>
+      <div id="gt-alliances" style="display:flex;gap:20px;min-height:100px">
+        <div class="mono dim" style="font-size:12px">Chargement...</div>
+      </div>
+    </div>
+
+    <!-- Coalition Balance -->
+    <div class="glass-panel" id="gt-coalition-panel">
+      <h3>COALITIONS</h3>
+      <div id="gt-coalition" class="mono dim" style="font-size:12px">—</div>
+    </div>
+
+    <!-- Economic Coupling -->
+    <div class="glass-panel" id="gt-coupling-panel">
+      <h3>COUPLAGE ÉCONOMIQUE</h3>
+      <div id="gt-coupling" class="mono dim" style="font-size:12px">—</div>
+    </div>
+
+    <!-- Conditional Rules -->
+    <div class="glass-panel" id="gt-conditionals-panel" style="grid-column:span 2">
+      <h3 style="display:flex;align-items:center;gap:8px">
+        RÈGLES CONDITIONNELLES
+        {% if is_superadmin %}<button onclick="QuantLab.openConditionalModal()" style="background:#22c55e;color:#000;border:none;border-radius:3px;width:20px;height:20px;cursor:pointer;font-size:14px;font-weight:bold;line-height:1" title="Ajouter une règle">+</button>{% endif %}
+      </h3>
+      <div id="gt-conditionals" class="mono dim" style="font-size:12px">—</div>
+    </div>
+
+    <!-- Bac à sable (lot 3 de l'audit du module) -->
+    <div class="glass-panel gt-a11y" id="gt-sandbox-panel" style="grid-column:span 2;border-top:2px solid rgba(179,136,255,.4);margin-top:8px">
+      <h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        BAC À SABLE — JEUX À DEUX JOUEURS
+        <span class="src" style="font-weight:normal">saisie libre ou jeu classique ; rien n'est enregistré</span>
+      </h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+        <label for="gt-sb-preset">Jeu classique
+          <select id="gt-sb-preset" class="gt-input" onchange="QuantLab.loadSandboxPreset()"></select>
+        </label>
+        <label for="gt-sb-rows">Lignes <input id="gt-sb-rows" class="gt-input" type="number" min="2" max="6" value="2" style="width:48px" onchange="QuantLab.resizeSandbox()"></label>
+        <label for="gt-sb-cols">Colonnes <input id="gt-sb-cols" class="gt-input" type="number" min="2" max="6" value="2" style="width:48px" onchange="QuantLab.resizeSandbox()"></label>
+        <button type="button" class="gt-btn" onclick="QuantLab.solveSandbox()">Résoudre</button>
+      </div>
+      <div id="gt-sb-lesson" class="gt-help"></div>
+      <div id="gt-sb-grid" style="overflow-x:auto"></div>
+      <div id="gt-sb-result" class="mono" role="region" aria-live="polite"></div>
+    </div>
+
+    <!-- Glossaire -->
+    <details class="glass-panel gt-a11y" id="gt-glossary" style="grid-column:span 2">
+      <summary style="cursor:pointer;font-weight:bold">GLOSSAIRE ET RÉFÉRENCES</summary>
+      <dl class="gt-glossary">
+        <dt>Équilibre de Nash</dt><dd>Profil de stratégies (pures ou mixtes) où aucun joueur ne gagne à changer seul de stratégie (Nash, 1950). Un jeu peut en avoir plusieurs ; l'équilibre principal publié est celui de plus forte somme des gains.</dd>
+        <dt>Stratégie mixte</dt><dd>Loi de probabilité sur les stratégies pures d'un joueur.</dd>
+        <dt>Minimax (von Neumann, 1928)</dt><dd>Dans un jeu à somme nulle, stratégie qui maximise le gain garanti contre le pire adversaire ; la valeur du jeu est ce gain garanti.</dd>
+        <dt>Composante à somme nulle</dt><dd>(A − B)/2 : la part purement conflictuelle d'un jeu à deux joueurs, sur laquelle le minimax robuste est calculé.</dd>
+        <dt>Critère de Hurwicz (α)</dt><dd>Moyenne pondérée des bornes basse (α = 0, pessimiste) et haute (α = 1, optimiste) d'un gain incertain.</dd>
+        <dt>Croyance (Bel) et plausibilité (Pl)</dt><dd>En théorie de Dempster-Shafer, Bel(H) est la masse qui soutient certainement H, Pl(H) celle qui ne la contredit pas ; Bel ≤ Pl.</dd>
+        <dt>Ignorance</dt><dd>Pl − Bel : ce que les preuves ne permettent pas de trancher. Au-delà de 0,5, aucun niveau de risque n'est publié.</dd>
+        <dt>Signal Delta (√JSD)</dt><dd>Distance de Jensen-Shannon entre la stratégie d'équilibre et le comportement observé estimé d'un acteur ; absent si ce comportement n'est pas observé.</dd>
+        <dt>Stratégie strictement dominée</dt><dd>Stratégie qui rapporte moins qu'une autre quoi que fasse l'adversaire ; un joueur rationnel ne la joue pas.</dd>
+        <dt>Optimum de Pareto</dt><dd>Issue qu'aucune autre n'améliore pour un joueur sans dégrader l'autre.</dd>
+      </dl>
+      <div class="gt-help">Références : J. von Neumann, « Zur Theorie der Gesellschaftsspiele », 1928 ; J. Nash, « Equilibrium points in n-person games », PNAS, 1950 ; A. P. Dempster, 1967 ; G. Shafer, A Mathematical Theory of Evidence, 1976 ; L. Hurwicz, 1951 ; J. Lin, « Divergence measures based on the Shannon entropy », 1991. Méthode complète : <a href="/methodology#monitoring-gametheory">méthodologie, § 5.3</a>.</div>
+    </details>
+
+    <style>
+      .gt-a11y { font-size: 12px; }
+      .gt-a11y .src { font-size: 11px; color: var(--dim); }
+      .gt-help { font-size: 11px; color: var(--dim); line-height: 1.5; margin: 4px 0 8px; }
+      .gt-btn { background: rgba(179,136,255,.15); border: 1px solid rgba(179,136,255,.5); color: var(--text); border-radius: 4px; padding: 3px 10px; font-size: 12px; cursor: pointer; text-decoration: none; }
+      .gt-btn:hover, .gt-btn:focus-visible { background: rgba(179,136,255,.3); outline: 2px solid #b388ff; outline-offset: 1px; }
+      .gt-input { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.2); border-radius: 4px; color: var(--text); padding: 3px 6px; font-size: 12px; font-family: inherit; }
+      .gt-input:focus-visible { outline: 2px solid #b388ff; }
+      .gt-table { border-collapse: collapse; font-size: 12px; margin: 4px 0; }
+      .gt-table th, .gt-table td { border: 1px solid rgba(255,255,255,.12); padding: 4px 8px; text-align: center; }
+      .gt-table th[scope=row] { text-align: left; }
+      .gt-table caption { caption-side: top; text-align: left; font-size: 11px; color: var(--dim); padding-bottom: 4px; }
+      .gt-glossary dt { font-weight: bold; margin-top: 6px; color: #b388ff; }
+      .gt-glossary dd { margin: 2px 0 0 12px; line-height: 1.5; }
+    </style>
+
+    <!-- Modal Custom Scenario -->
+    <div id="gt-scenario-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);align-items:center;justify-content:center">
+      <div style="background:rgba(15,15,25,.95);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:24px;width:min(700px,90vw);max-height:85vh;overflow-y:auto">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <h3 style="margin:0;font-size:14px">NOUVEAU SCENARIO</h3>
+          <button onclick="QuantLab.closeScenarioModal()" style="background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer">&times;</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:10px">
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">ID (slug)</label>
+              <input id="gs-id" type="text" placeholder="trade_war" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px;font-family:inherit">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Label</label>
+              <input id="gs-label" type="text" placeholder="US-CN Trade War" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px;font-family:inherit">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Acteur A — Nom</label>
+              <input id="gs-a-name" type="text" placeholder="China" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Acteur A — Strategies (virgule)</label>
+              <input id="gs-a-strats" type="text" placeholder="tariff, negotiate, retaliate" oninput="QuantLab.rebuildPayoffGrid()" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px">
+            </div>
+          </div>
+          <div style="display:flex;gap:10px">
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Acteur B — Nom</label>
+              <input id="gs-b-name" type="text" placeholder="US" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px">
+            </div>
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Acteur B — Strategies (virgule)</label>
+              <input id="gs-b-strats" type="text" placeholder="tariff, negotiate, sanction" oninput="QuantLab.rebuildPayoffGrid()" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px">
+            </div>
+          </div>
+          <div style="display:flex;gap:16px">
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:4px">Payoff Acteur A</label>
+              <div id="gs-payoff-a" style="font-size:10px"></div>
+            </div>
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:4px">Payoff Acteur B</label>
+              <div id="gs-payoff-b" style="font-size:10px"></div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:12px">
+            <button onclick="QuantLab.closeScenarioModal()" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 16px;color:var(--dim);font-size:11px;cursor:pointer">Annuler</button>
+            <button onclick="QuantLab.saveCustomScenario()" style="background:#22c55e;border:none;border-radius:4px;padding:6px 16px;color:#000;font-size:11px;font-weight:bold;cursor:pointer">Creer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal CRUD Conditional Rules -->
+    <div id="gt-conditional-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center">
+      <div style="background:rgba(15,15,25,.95);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:24px;width:min(600px,90vw);max-height:85vh;overflow-y:auto">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <h3 id="gt-cond-modal-title" style="margin:0;font-size:14px">NOUVELLE RÈGLE CONDITIONNELLE</h3>
+          <button onclick="QuantLab.closeConditionalModal()" style="background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer">&times;</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:10px">
+            <div style="flex:1">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">ID (slug)</label>
+              <input id="gt-cond-id" type="text" placeholder="ma_regle" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px;font-family:inherit">
+            </div>
+            <div style="width:80px">
+              <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Priorité</label>
+              <select id="gt-cond-priority" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px;color:var(--text);font-size:11px">
+                <option value="1">1 (max)</option><option value="2">2</option><option value="3">3</option>
+                <option value="4">4</option><option value="5" selected>5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Déclencheur (description)</label>
+            <input id="gt-cond-trigger" type="text" placeholder="Un événement géopolitique..." style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px;font-family:inherit">
+          </div>
+          <div>
+            <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Mots-clés déclencheurs (séparés par virgule)</label>
+            <input id="gt-cond-keywords" type="text" placeholder="iran, israel, attack, missile" style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px;font-family:inherit">
+          </div>
+          <div>
+            <label style="font-size:9px;color:var(--dim);display:block;margin-bottom:2px">Notes</label>
+            <textarea id="gt-cond-notes" rows="2" placeholder="Contexte..." style="width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 8px;color:var(--text);font-size:11px;font-family:inherit;resize:vertical"></textarea>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <label style="font-size:9px;color:var(--dim)">Conséquences sur le graphe d'alliances</label>
+              <button onclick="QuantLab.addConsequenceRow()" style="background:#3b82f6;color:white;border:none;border-radius:3px;padding:2px 8px;font-size:9px;cursor:pointer">+ Ajouter</button>
+            </div>
+            <div id="gt-cond-consequences" style="display:flex;flex-direction:column;gap:4px"></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:12px">
+            <button onclick="QuantLab.closeConditionalModal()" style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:6px 16px;color:var(--dim);font-size:11px;cursor:pointer">Annuler</button>
+            <button onclick="QuantLab.saveConditional()" style="background:#22c55e;border:none;border-radius:4px;padding:6px 16px;color:#000;font-size:11px;font-weight:bold;cursor:pointer">Sauvegarder</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ICR — Indice du Coût Réel -->
+  <div class="ql-grid" id="ql-icr" style="display:none">
+
+    <!-- ICR Gauge + Score -->
+    <div class="ql-panel ql-full" id="panel-icr-gauge">
+      <div class="ql-panel-title">INDICE DU COÛT RÉEL <span class="src">7 COMPOSANTES · MULTI-PAYS</span></div>
+      <div class="cpi-gauge-wrap">
+        <svg class="cpi-gauge-svg" viewBox="0 0 200 110" id="icr-gauge">
+          <defs>
+            <linearGradient id="icr-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" style="stop-color:#22c55e"/>
+              <stop offset="35%" style="stop-color:#4ade80"/>
+              <stop offset="55%" style="stop-color:#eab308"/>
+              <stop offset="75%" style="stop-color:#f97316"/>
+              <stop offset="100%" style="stop-color:#ef4444"/>
+            </linearGradient>
+          </defs>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M 20 95 A 80 80 0 0 1 180 95" fill="none" stroke="url(#icr-grad)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="251.3" stroke-dashoffset="251.3" id="icr-arc"/>
+          <line x1="100" y1="95" x2="100" y2="30" stroke="var(--text)" stroke-width="2" stroke-linecap="round" id="icr-needle"
+                transform="rotate(-90, 100, 95)"/>
+          <circle cx="100" cy="95" r="4" fill="var(--accent)"/>
+        </svg>
+        <div class="cpi-meta">
+          <div class="cpi-score" id="icr-score">--</div>
+          <div class="cpi-level" id="icr-level">LOADING</div>
+          <div style="font-size:10px;font-family:var(--mono);color:var(--dim);margin-top:4px">
+            IPC officiel : <span id="icr-cpi-official">--</span>
+            · Divergence : <span id="icr-divergence" style="font-weight:700">--</span>
+          </div>
+          <div style="font-size:10px;font-family:var(--mono);color:var(--dim);margin-top:2px">
+            Engel : <span id="icr-engel">--</span>
+            · Confiance : <span id="icr-confidence">--</span>%
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Country Selector -->
+    <div class="ql-panel ql-full" id="panel-icr-countries" style="padding:6px 12px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="mono" style="font-size:10px;color:var(--dim)">PAYS :</span>
+        <div id="icr-country-btns"></div>
+      </div>
+    </div>
+
+    <!-- P8: Profil menage -->
+    <div class="ql-panel ql-full" id="panel-icr-profiles" style="padding:6px 12px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="mono" style="font-size:10px;color:var(--dim)">PROFIL :</span>
+        <div id="icr-profile-btns"></div>
+      </div>
+    </div>
+
+    <!-- P8: Taux d'effort par quintile de revenu -->
+    <div class="ql-panel ql-full" id="panel-icr-effort">
+      <div class="ql-panel-title">TAUX D'EFFORT PAR QUINTILE DE REVENU <span class="src">DÉPENSES CONTRAINTES / REVENU · HBS + EU-SILC</span></div>
+      <div id="icr-effort-bars" class="mono" style="font-size:10px">—</div>
+      <div id="icr-effort-signals" class="mono dim" style="font-size:10px;margin-top:6px"></div>
+    </div>
+
+    <!-- Composantes ICR (barres) -->
+    <div class="ql-panel" id="panel-icr-components">
+      <div class="ql-panel-title">COMPOSANTES <span class="src">PONDÉRÉES BUDGET RÉEL</span></div>
+      <div id="icr-components" class="cpi-components"></div>
+    </div>
+
+    <!-- Divergence CPI -->
+    <div class="ql-panel" id="panel-icr-divergence">
+      <div class="ql-panel-title">DIVERGENCE ICR / IPC OFFICIEL</div>
+      <div id="icr-divergence-detail" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Signaux actifs -->
+    <div class="ql-panel ql-full" id="panel-icr-signals">
+      <div class="ql-panel-title">SIGNAUX ACTIFS</div>
+      <div id="icr-signals" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Comparaison multi-pays -->
+    <div class="ql-panel ql-full" id="panel-icr-comparison">
+      <div class="ql-panel-title">COMPARAISON MULTI-PAYS <span class="src">OCDE</span></div>
+      <table class="rate-table" id="icr-comparison-table">
+        <thead>
+          <tr><th>Pays</th><th>ICR</th><th>IPC</th><th>Divergence</th><th>Engel</th><th>Niveau</th></tr>
+        </thead>
+        <tbody id="icr-comparison-body"></tbody>
+      </table>
+      <div id="icr-oecd-avg" class="mono" style="font-size:10px;color:var(--dim);margin-top:6px"></div>
+    </div>
+
+    <!-- Historique chart -->
+    <div class="ql-panel ql-full" id="panel-icr-history">
+      <div class="ql-panel-title">HISTORIQUE ICR (90j)</div>
+      <div style="height:180px"><canvas id="icr-history-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- Bond-Equity Divergence content -->
+  <div class="ql-grid" id="ql-bed" style="display:none">
+
+    <!-- Score jauge -->
+    <div class="ql-panel ql-full" id="panel-bed-gauge">
+      <div class="ql-panel-title">DIVERGENCE OBLIGATIONS / ACTIONS <span class="src">BONDS vs EQUITIES</span></div>
+      <div style="display:flex;align-items:center;gap:24px;padding:12px">
+        <div style="text-align:center">
+          <div id="bed-score" class="mono" style="font-size:48px;font-weight:800">--</div>
+          <div id="bed-level" class="mono" style="font-size:12px;color:var(--dim)">—</div>
+        </div>
+        <div class="mono" style="font-size:10px;color:var(--dim);line-height:1.6">
+          <div>VIX : <span id="bed-vix">—</span></div>
+          <div>Spread 10Y-2Y : <span id="bed-curve">—</span></div>
+          <div>Spread OAT-Bund : <span id="bed-oat-bund">—</span> bps</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Composantes du score -->
+    <div class="ql-panel ql-full" id="panel-bed-components">
+      <div class="ql-panel-title">COMPOSANTES DU SCORE</div>
+      <div id="bed-components" class="mono" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Yields absolus -->
+    <div class="ql-panel" id="panel-bed-yields">
+      <div class="ql-panel-title">RENDEMENTS SOUVERAINS</div>
+      <div id="bed-yields" class="mono" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Signaux -->
+    <div class="ql-panel" id="panel-bed-signals">
+      <div class="ql-panel-title">SIGNAUX ACTIFS</div>
+      <div id="bed-signals" class="mono dim" style="font-size:10px">—</div>
+    </div>
+
+    <!-- Historique -->
+    <div class="ql-panel ql-full" id="panel-bed-history">
+      <div class="ql-panel-title">HISTORIQUE DIVERGENCE (90j)</div>
+      <div style="height:180px"><canvas id="bed-history-chart"></canvas></div>
+    </div>
+
+  </div>
+
+  <!-- Maslow Souverain content -->
+  <div class="ql-grid" id="ql-maslow" style="display:none">
+    <div class="ql-panel ql-full" style="min-height:400px;">
+      <div class="ql-panel-title" style="display:flex;align-items:center;gap:12px;">
+        PYRAMIDE MASLOW SOUVERAIN
+        <div style="display:flex;gap:4px;">
+          <button id="maslow-btn-FR" class="btn-emma maslow-country-btn active"
+                  onclick="QuantLab.switchMaslowCountry('FR')"
+                  style="padding:3px 10px;font-size:9px;background:rgba(251,191,36,.2);border-color:rgba(251,191,36,.5);color:#fbbf24;">
+            FR
+          </button>
+          <button id="maslow-btn-US" class="btn-emma maslow-country-btn"
+                  onclick="QuantLab.switchMaslowCountry('US')"
+                  style="padding:3px 10px;font-size:9px;background:rgba(251,191,36,.05);border-color:rgba(251,191,36,.2);color:#888;">
+            US
+          </button>
+          <button id="maslow-btn-JP" class="btn-emma maslow-country-btn"
+                  onclick="QuantLab.switchMaslowCountry('JP')"
+                  style="padding:3px 10px;font-size:9px;background:rgba(251,191,36,.05);border-color:rgba(251,191,36,.2);color:#888;">
+            JP
+          </button>
+          <button id="maslow-btn-DE" class="btn-emma maslow-country-btn"
+                  onclick="QuantLab.switchMaslowCountry('DE')"
+                  style="padding:3px 10px;font-size:9px;background:rgba(251,191,36,.05);border-color:rgba(251,191,36,.2);color:#888;">
+            DE
+          </button>
+          <button id="maslow-btn-CN" class="btn-emma maslow-country-btn"
+                  onclick="QuantLab.switchMaslowCountry('CN')"
+                  style="padding:3px 10px;font-size:9px;background:rgba(251,191,36,.05);border-color:rgba(251,191,36,.2);color:#888;">
+            CN
+          </button>
+        </div>
+        <span class="src" id="maslow-country-label">FRANCE - 5 NIVEAUX HIERARCHIQUES</span>
+        <button onclick="document.getElementById('maslow-method').style.display=document.getElementById('maslow-method').style.display==='none'?'':'none'"
+                class="btn-emma" style="margin-left:auto;padding:3px 10px;font-size:9px;background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.3);color:#fbbf24;">
+          <i class="fas fa-book"></i> METHODOLOGIE
+        </button>
+      </div>
+      <!-- Panneau methodologie (masque par defaut) -->
+      <div id="maslow-method" style="display:none;background:#0d1117;border:1px solid rgba(251,191,36,.15);border-radius:6px;padding:14px;margin:8px 0;font-size:10px;line-height:1.7;color:#ccc;">
+        <div style="color:#fbbf24;font-weight:bold;margin-bottom:8px;">PRINCIPES ET SOURCES</div>
+        <p>La pyramide de Maslow appliquee aux nations mesure la <strong>cohesion interne sous contrainte</strong>.
+        Chaque niveau est un composite pondere de sources publiques ouvertes, normalise sur une echelle 0-100 (100 = conditions optimales pour la population).</p>
+
+        <div id="maslow-method-fr">
+          <div style="margin-top:8px;"><strong style="color:var(--accent);">Niveau 1 - SUBSISTANCE</strong> : ICR (indice cout reel), prix alimentaires (FAO/CBOT), carburants (data.economie.gouv.fr), chomage (Eurostat).</div>
+          <div><strong style="color:var(--accent);">Niveau 2 - SECURITE</strong> : Prix immobilier (BIS), credit menages (BIS), ICR.</div>
+          <div><strong style="color:var(--accent);">Niveau 3 - APPARTENANCE</strong> : Sentiment social FR (XLM-RoBERTa), tone GDELT France, volume RSS themes sociaux.</div>
+          <div><strong style="color:var(--accent);">Niveau 4 - ESTIME</strong> : Gini (Eurostat), dette/PIB (FMI), credit gap (BRI).</div>
+          <div><strong style="color:var(--accent);">Niveau 5 - REALISATION</strong> : Rating souverain, CAC40 52 sem., balance courante.</div>
+        </div>
+        <div id="maslow-method-us" style="display:none;">
+          <div style="margin-top:8px;"><strong style="color:var(--accent);">Niveau 1 - SUBSISTANCE</strong> : ICR US, chomage (FRED UNRATE), confiance consommateur (UMCSENT), alimentation (FAO/CBOT).</div>
+          <div><strong style="color:var(--accent);">Niveau 2 - SECURITE</strong> : Case-Shiller immobilier (CSUSHPINSA), credit menages (BIS), dette/PIB (GFDEGDQ188S), ICR US.</div>
+          <div><strong style="color:var(--accent);">Niveau 3 - APPARTENANCE</strong> : Tone GDELT US, sentiment social (Reddit/Bluesky/YouTube/Gab), confiance consommateur.</div>
+          <div><strong style="color:var(--accent);">Niveau 4 - ESTIME</strong> : Dette/PIB, credit gap BRI, credit revolving (REVOLSL).</div>
+          <div><strong style="color:var(--accent);">Niveau 5 - REALISATION</strong> : S&amp;P500, balance commerciale (BOPGSTB), rating souverain, dette/PIB.</div>
+        </div>
+
+        <div id="maslow-method-jp" style="display:none;">
+          <div style="margin-top:8px;"><strong style="color:var(--accent);">Niveau 1 - SUBSISTANCE</strong> : TANKAN manufacturier + non-manufacturier (BOJ), PPI (BOJ), alimentation (FAO/CBOT), taux directeur BOJ.</div>
+          <div><strong style="color:var(--accent);">Niveau 2 - SECURITE</strong> : NEER/REER (BOJ), balance courante (BOJ BOP), masse monetaire M2 (BOJ), credit menages (BIS).</div>
+          <div><strong style="color:var(--accent);">Niveau 3 - APPARTENANCE</strong> : Tone GDELT Japon, TANKAN non-manufacturier, rating souverain.</div>
+          <div><strong style="color:var(--accent);">Niveau 4 - ESTIME</strong> : PPI (BOJ), REER (BOJ), credit gap (BRI), USD/JPY.</div>
+          <div><strong style="color:var(--accent);">Niveau 5 - REALISATION</strong> : Nikkei 225, rating souverain, balance courante (BOJ), NEER.</div>
+        </div>
+        <div id="maslow-method-de" style="display:none;">
+          <div style="margin-top:8px;"><strong style="color:var(--accent);">Niveau 1 - SUBSISTANCE</strong> : ICR Allemagne, prix alimentaires (FAO/CBOT), chomage (FMI WEO), prix immobilier (BIS).</div>
+          <div><strong style="color:var(--accent);">Niveau 2 - SECURITE</strong> : Prix immobilier (BIS), credit menages (BIS), ICR, dette/PIB (FMI WEO).</div>
+          <div><strong style="color:var(--accent);">Niveau 3 - APPARTENANCE</strong> : Tone GDELT Allemagne, sentiment social, rating souverain AAA.</div>
+          <div><strong style="color:var(--accent);">Niveau 4 - ESTIME</strong> : Dette/PIB (FMI), credit gap (BRI), credit menages (BIS).</div>
+          <div><strong style="color:var(--accent);">Niveau 5 - REALISATION</strong> : DAX, rating souverain AAA, balance courante (FMI), dette/PIB.</div>
+        </div>
+        <div id="maslow-method-cn" style="display:none;">
+          <div style="margin-top:8px;"><strong style="color:var(--accent);">Niveau 1 - SUBSISTANCE</strong> : Prix alimentaires (FAO/CBOT), chomage (FMI WEO), prix immobilier (BIS), ICR Chine.</div>
+          <div><strong style="color:var(--accent);">Niveau 2 - SECURITE</strong> : Prix immobilier (BIS), credit menages (BIS ~280% PIB), dette/PIB (FMI), ICR.</div>
+          <div><strong style="color:var(--accent);">Niveau 3 - APPARTENANCE</strong> : Tone GDELT Chine, sentiment social, rating souverain A+.</div>
+          <div><strong style="color:var(--accent);">Niveau 4 - ESTIME</strong> : Credit gap (BRI), dette/PIB (FMI), credit menages (BIS).</div>
+          <div><strong style="color:var(--accent);">Niveau 5 - REALISATION</strong> : Shanghai Composite, rating souverain, excedent commercial (FMI), dette/PIB.</div>
+        </div>
+        <div style="margin-top:10px;border-top:1px solid #333;padding-top:8px;">
+          <strong style="color:#ff9800;">EFFET CISEAU</strong> : Gap = Score Niveau 5 - Score Niveau 1. Un gap positif croissant signifie que le sommet gagne pendant que la base souffre.
+        </div>
+      </div>
+      <div id="maslow-content"><div class="loading-spinner"></div></div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/globe.gl@2.33.0/dist/globe.gl.min.js" crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='economic/market-analogues.js') }}?v=20261017a"></script>
+<script src="{{ url_for('static', filename='economic/quant-lab.js') }}?v=20261213a"></script>
+<script>document.addEventListener('DOMContentLoaded', () => QuantLab.init());</script>
+{% endblock %}

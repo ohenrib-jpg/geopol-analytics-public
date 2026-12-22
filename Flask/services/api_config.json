@@ -1,0 +1,8 @@
+{
+"provider": "openai",
+"api_key": "",
+"endpoint": "https://openrouter.ai/api/v1",
+"model": "stepfun/step-3.5-flash:free",
+"temperature": 0.7,
+"max_tokens": 4096
+}

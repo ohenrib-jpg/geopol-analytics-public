@@ -1,0 +1,205 @@
+# ============================================
+# GEOPOL ANALYTICS - REQUIREMENTS (STABLE)
+# Version 0.6PP - Corrected for compatibility
+# ============================================
+#
+# NOTES ON CHANGES:
+# - numpy: Pinned to 1.26.2 to solve conflict with opencv-python (a sub-dependency).
+# - urllib3: Downgraded to 1.26.18 to solve conflict with pyppeteer (sub-dependency of akshare) and google-api-python-client.
+# - shapely: Upgraded to 2.0.1 to meet geopandas requirement.
+# - aiohttp: Pinned to 3.9.5 for wider compatibility.
+# - psutil: Pinned to 5.9.5, a widely used stable version.
+# Other versions are kept from the original file where no conflict was detected.
+
+# Core Flask Framework
+flask==3.0.0
+flask-cors==4.0.0
+flask-login==0.6.3
+werkzeug==3.0.1
+aiohttp==3.9.5
+cryptg==0.5.2
+
+# Base de données
+# sqlite3 is part of Python standard library
+
+# Traitement de données
+pandas==2.1.4
+numpy==1.26.2
+
+# Requêtes HTTP
+requests==2.31.0
+urllib3==1.26.18
+
+# Validation JSON Schema (utilisé par Flask/modules/satellite/schemas.py)
+jsonschema>=4.0.0
+
+# Variables d'environnement
+python-dotenv==1.0.0
+D3==0.1.0
+D3graph==2.6.1
+
+# RSS & Web Scraping
+feedparser==6.0.10
+beautifulsoup4==4.12.2
+lxml==4.9.3
+
+# ============================================
+# MODULE INDICATEURS ÉCONOMIQUES
+# ============================================
+
+# Données financières
+yfinance==0.2.40
+websockets==10.4
+akshare==1.9.21
+alpha-vantage==2.3.1
+
+# Pour scraping avancé
+scrapy==2.11.0  
+
+# ============================================
+# ANALYSE DE SENTIMENT & IA
+# ============================================
+
+# NLP & Analyse de sentiment
+transformers==4.36.1
+torch==2.1.2
+sentencepiece==0.1.99
+
+# Extraction d'entités géopolitiques
+spacy==3.7.2
+geopandas==0.14.0
+shapely==2.0.1  # Updated to satisfy geopandas
+folium==0.14.0
+
+# Installer le modèle français : 
+# python -m spacy download fr_core_news_lg
+
+# ============================================
+# VISUALISATION & GRAPHIQUES
+# ============================================
+
+matplotlib==3.8.2
+seaborn==0.13.0
+openpyxl==3.1.2
+fpdf==1.7.2
+
+# Lecture des documents officiels de l'ONU (résolutions et comptes rendus du Conseil de sécurité, lot 6b-4) : Python pur
+pypdf>=5.0,<7
+
+# ============================================
+# UTILITAIRES SYSTÈME
+# ============================================
+
+psutil==5.9.5
+schedule==1.2.0
+python-dateutil==2.8.2
+
+
+# ============================================
+# MONITORING & METRIQUES
+# ============================================
+
+prometheus-client==0.21.0
+
+# ============================================
+# RAG & EMBEDDINGS
+# ============================================
+
+sentence-transformers>=5.2.3
+onnxruntime>=1.18.0
+optimum>=1.19.0
+faiss-cpu>=1.13.2
+scikit-learn>=1.4.0
+
+# ============================================
+# SCHEDULERS & TASK QUEUE
+# ============================================
+
+APScheduler>=3.10.4
+celery[redis]>=5.3.0
+
+# ============================================
+# TRAITEMENT SIGNAL & MATHS
+# ============================================
+
+scipy>=1.13.0
+# Lecture partielle des produits radar NISAR (HDF5), mesure des ports (protocols/nisar_ports.md, S30)
+h5py==3.11.0
+
+# ============================================
+# FORMATS & PARSING
+# ============================================
+
+PyYAML>=6.0.1
+markdown>=3.5.2
+weasyprint==63.1             # export PDF des rapports (/rapport/<id>.pdf) ; bibliothèques système : voir Flask/modules/ia/AUDIT_REPORT_GENERATION_2026-10.md §7.4
+
+# ============================================
+# NLP COMPLÉMENTAIRE
+# ============================================
+
+textblob>=0.17.1
+nltk>=3.8.1
+
+# ============================================
+# APIS EXTERNES
+# ============================================
+
+openai>=1.3.9
+tweepy>=4.14.0
+telethon>=1.34.0
+sgp4>=2.24
+
+# ============================================
+# VISUALISATION INTERACTIVE
+# ============================================
+
+plotly>=5.18.0
+
+# ============================================
+# DÉPENDANCES OPTIONNELLES (Mode RÉEL)
+# ============================================
+
+pyrtlsdr==0.2.93
+numpy-quaternion==2022.4.3
+pytz==2023.0
+redis==4.5.0
+aiofiles==23.0.0
+fredapi==0.5.1
+google-api-python-client==2.108.0
+langdetect==1.0.9
+# Morphologie du russe (décision de l'auteur du 23/11/2026, addendum 115) : formes de base des mots russes
+pymorphy3==2.0.6
+pymorphy3-dicts-ru==2.4.417150.4580142
+
+# ============================================
+# IMPORTÉES PAR LE CODE MAINTENU, DÉCLARÉES LE 11/12/2026
+# ============================================
+# Relevé des imports du code maintenu (analyse syntaxique, 11/12/2026) : ces paquets étaient importés sans être
+# déclarés. Versions : celles du serveur, relevées par l'auteur le 11/12/2026 (pip show). PostgreSQL : ne jamais
+# installer psycopg2 ET psycopg2-binary (les deux fournissent le même paquet `psycopg2`) ; le serveur a la variante
+# binaire.
+
+psycopg2-binary==2.9.11      # PostgreSQL (une quarantaine de fichiers : DS_Agent, Oracle, archives, Trade-Bot…)
+Pillow==12.3.0               # images : moteur des ports, WorldCover, zones de la vue des ports, contrôle NISAR
+cryptography==46.0.5         # chiffrement Fernet des clés d'API (api_keys_manager, ia_config_manager)
+cloudscraper==1.2.71         # indice de concentration des marchés (Slickcharts, tâche planifiée)
+itsdangerous==2.2.0          # jetons de compte (auth/tokens.py) ; installé avec Flask 3.0
+
+# Optionnelles : sans elles, le code se replie ou échoue en le disant.
+# eccodes                    vents GFS de la carte (et bibliothèque système libeccodes) ; repli déclaré : Open-Meteo
+# rapidfuzz                  corroboration ; repli : difflib
+# pdfplumber                 ingestion PDF de l'Archiviste ; repli : pypdf
+# datasets                   ingestion HuggingFace : échec déclaré « datasets package missing »
+# ultralytics huggingface_hub  détection YOLO du module satellite
+
+# ============================================
+# DÉVELOPPEMENT & TESTS
+# ============================================
+
+pytest==7.4.3
+pytest-flask==1.3.0
+pytest-cov==4.1.0
+pylint==3.0.3
+black==23.12.1
+flake8==6.1.0

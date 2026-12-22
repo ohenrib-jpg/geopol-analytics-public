@@ -1,0 +1,1630 @@
+{% extends 'base_emma.html' %}
+{% block title %}Sécurité & Gouvernance — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+.eco-mini-card { display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-radius:6px; margin-bottom:4px; background:rgba(255,255,255,.04); border:1px solid var(--border); }
+.eco-mini-name { font-size:10px; font-family:var(--mono); color:var(--dim); white-space:nowrap; }
+.eco-mini-val  { font-size:11px; font-family:var(--mono); font-weight:600; color:var(--text); white-space:nowrap; }
+
+/* bridge historique */
+.sec-hist-btn{font-family:var(--mono);font-size:7.5px;letter-spacing:.06em;padding:2px 7px;
+  background:rgba(189,164,255,.1);border:1px solid rgba(189,164,255,.3);border-radius:2px;
+  color:#bda4ff;cursor:pointer;transition:all .15s;vertical-align:middle}
+.sec-hist-btn:hover{background:rgba(189,164,255,.2)}
+.sec-hist-row{display:none;background:rgba(0,0,0,.2);border-left:2px solid rgba(189,164,255,.3)}
+.sec-hist-row.open{display:table-row}
+.sec-hist-cell{padding:8px 12px;font-size:10px;color:var(--text);line-height:1.5}
+.sec-hist-doc{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.sec-hist-doc:last-child{border:none}
+.sec-hist-doc-title{font-size:10px;color:var(--text)}
+.sec-hist-doc-meta{font-family:var(--mono);font-size:8px;color:var(--dim);margin-top:1px}
+.sec-hist-stats{display:inline-flex;gap:6px;font-family:var(--mono);font-size:8px;margin-bottom:4px}
+
+/* signaux faibles : le niveau se lit par la forme (▲ ▼) et le texte, jamais par la couleur seule */
+.sig-intro{font-size:11px;line-height:1.55;color:var(--text);margin:0 0 6px}
+.sig-intro a{color:var(--accent,#6fe3c1)}
+.sig-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}
+.sig-kpi{padding:8px 10px;border:1px solid var(--border);border-radius:6px;background:rgba(255,255,255,.04)}
+.sig-kpi-v{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--text)}
+.sig-kpi-small{font-size:11px;padding-top:6px}
+.sig-kpi-l{font-size:9px;color:var(--dim);letter-spacing:.04em;margin-top:2px}
+.sig-opts{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:var(--dim);margin:0 0 8px}
+.sig-tablewrap{overflow-x:auto;max-height:460px;overflow-y:auto}
+.sig-table{width:100%;border-collapse:collapse;font-size:10px}
+.sig-table th{text-align:left;font-weight:600;color:var(--dim);font-size:9px;letter-spacing:.04em;padding:4px 8px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg,#0b0f17)}
+.sig-table td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.05);vertical-align:top}
+.sig-row{cursor:pointer}
+.sig-row:hover,.sig-row:focus{background:rgba(255,255,255,.05);outline:none}
+.sig-row:focus-visible{outline:1px solid var(--accent,#6fe3c1)}
+.sig-badge{display:inline-block;font-family:var(--mono);font-size:9px;padding:1px 6px;border:1px solid currentColor;border-radius:3px;white-space:nowrap}
+.sig-lvl-watch{color:#9aa4b8}
+.sig-lvl-active{color:#ffb454}
+.sig-lvl-extreme{color:#ff6b6b;font-weight:700}
+.sig-lvl-none{color:var(--dim);border-color:transparent}
+.sig-tag{font-family:var(--mono);font-size:9px;color:var(--dim);border:1px dotted var(--dim);border-radius:3px;padding:0 3px;cursor:help}
+.sig-card{padding:10px 12px;background:rgba(0,0,0,.18);border-left:2px solid var(--border)}
+.sig-card-head{font-size:11px;margin-bottom:8px}
+.sig-card-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+.sig-card-line{display:grid;grid-template-columns:110px 1fr;gap:8px;font-size:10px;line-height:1.5;margin-bottom:4px}
+.sig-card-k{color:var(--dim)}
+.sig-limits{margin:0;padding-left:14px}
+.sig-card-actions{margin-top:8px}
+.sig-chart{position:relative;height:200px}
+.sig-chart-title{font-size:9px;color:var(--dim);margin-bottom:4px}
+.sig-table progress{width:70px;height:6px;vertical-align:middle}
+@media (max-width:760px){.sig-card-grid{grid-template-columns:1fr}.sig-card-line{grid-template-columns:90px 1fr}}
+@media (prefers-reduced-motion:reduce){.sig-table *{transition:none!important}}
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="module-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1 data-i18n="security.title">SÉCURITÉ & GOUVERNANCE</h1>
+    <div class="mod-desc" data-i18n="security.subtitle">Sanctions · Menaces · Corruption · Incidents · OCHA</div>
+  </div>
+
+  <!-- Onglets principaux -->
+  <div style="display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap">
+    <button class="btn-emma active" onclick="showTab('sanctions',this)" data-i18n="security.tab_sanctions">SANCTIONS</button>
+    <button class="btn-emma" onclick="showTab('incidents',this)" data-i18n="security.tab_incidents">INCIDENTS RSS</button>
+    <button class="btn-emma" onclick="showTab('menaces',this)" data-i18n="security.tab_cyber">MENACES CYBER</button>
+    <button class="btn-emma" onclick="showTab('corruption',this)" data-i18n="security.tab_corruption">CORRUPTION</button>
+    <button class="btn-emma" onclick="showTab('ocha',this)">CRISES/CATASTROPHES</button>
+    <button class="btn-emma" onclick="showTab('asn',this)" data-i18n="security.tab_asn">ASN LOOKUP</button>
+    <button class="btn-emma" onclick="showTab('trends',this)" data-i18n="security.tab_trends">TRENDS</button>
+    <button class="btn-emma" id="btn-tab-signals" onclick="showTab('signals',this)" data-i18n="security.tab_signals">SIGNAUX FAIBLES</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB SANCTIONS                                           -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="tab-sanctions" class="sg-tab">
+    <div style="display:flex;gap:4px;margin-bottom:12px">
+      <button class="btn-emma active" onclick="showSanctionsSubTab('main',this)">SANCTIONS</button>
+      <button class="btn-emma" onclick="showSanctionsSubTab('icc',this)">ICC / CPI</button>
+    </div>
+    <div id="sanctions-main">
+      <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+        <input type="text" id="sanctions-search" class="emma-input" placeholder="Nom, pays, entité…" data-i18n-placeholder="security.sanctions_search" style="max-width:300px" oninput="searchSanctions()">
+        <select id="sanctions-source" class="emma-select" onchange="searchSanctions()">
+          <option value="" data-i18n="security.sanctions_all_sources">Toutes sources</option>
+          <option value="OFAC">OFAC (US)</option>
+          <option value="UE">Union Européenne</option>
+          <option value="France">France (DG Trésor)</option>
+          <option value="ONU">ONU</option>
+        </select>
+        <span id="sanctions-count" class="badge badge-danger" style="flex-shrink:0">—</span>
+      </div>
+      <div style="display:grid;grid-template-columns:280px 1fr;gap:10px;margin-bottom:10px">
+        <section class="glass-panel" style="padding:12px">
+          <div style="font-size:9px;color:var(--dim);margin-bottom:6px" data-i18n="security.sanctions_by_source">RÉPARTITION PAR SOURCE</div>
+          <div style="position:relative;height:220px"><canvas id="sanctionsChart"></canvas></div>
+        </section>
+        <section class="glass-panel">
+          <h3><span data-i18n="security.sanctions_list">LISTE DES SANCTIONS</span> <span class="panel-action" onclick="loadSanctions()">↺</span></h3>
+          <div id="sanctions-list"><div class="empty-state"><span class="spinner"></span></div></div>
+        </section>
+      </div>
+    </div>
+    <div id="sanctions-icc" style="display:none">
+      <div style="display:grid;grid-template-columns:300px 1fr;gap:10px;margin-bottom:10px">
+        <section class="glass-panel" style="padding:12px">
+          <div style="font-size:9px;color:var(--dim);margin-bottom:8px">STATISTIQUES CPI</div>
+          <div id="icc-stats"><div class="empty-state"><span class="spinner"></span></div></div>
+        </section>
+        <section class="glass-panel">
+          <h3>FUGITIFS RECHERCHES <span class="panel-action" onclick="loadICC()">↺</span></h3>
+          <div id="icc-fugitives" style="max-height: 400px; overflow-y: auto;"><div class="empty-state"><span class="spinner"></span></div></div>
+        </section>
+      </div>
+      <section class="glass-panel">
+        <h3>SITUATIONS SOUS ENQUETE</h3>
+        <div id="icc-situations"><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB INCIDENTS RSS                                       -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="tab-incidents" class="sg-tab" style="display:none">
+
+    <!-- ── Indice de Risque Global ────────────────────────────── -->
+    <section class="glass-panel" style="margin-bottom:12px">
+      <h3><span data-i18n="security.risk_index">INDICE DE RISQUE GLOBAL</span> <span class="panel-action" onclick="loadRiskScore()">↺</span></h3>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <!-- Jauge demi-cercle -->
+        <div style="flex-shrink:0;text-align:center;min-width:110px">
+          <div style="position:relative;height:60px;width:110px;margin:auto">
+            <canvas id="riskGaugeCanvas" width="110" height="60"></canvas>
+          </div>
+          <div id="risk-score-value"
+               style="font-size:30px;font-family:var(--mono);color:var(--dim);line-height:1;margin-top:4px">—</div>
+          <div style="font-size:9px;color:var(--dim);margin-top:2px">/ 100</div>
+          <div id="risk-score-label"
+               style="font-size:9px;letter-spacing:.1em;margin-top:3px;color:var(--dim)" data-i18n="security.risk_label">RISQUE GLOBAL</div>
+        </div>
+        <!-- Statut des modules -->
+        <div id="risk-modules"
+             style="flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;min-width:0">
+          <div class="empty-state" style="grid-column:1/-1"><span class="spinner"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px">
+      <div class="glass-panel" style="padding:10px;text-align:center">
+        <div class="mono" style="font-size:18px;color:var(--danger)" id="inc-total">—</div>
+        <div style="font-size:9px;color:var(--dim);margin-top:2px" data-i18n="security.kpi_zones">ZONES DÉTECTÉES</div>
+      </div>
+      <div class="glass-panel" style="padding:10px;text-align:center">
+        <div class="mono" style="font-size:18px;color:#ff6b35" id="inc-battles">—</div>
+        <div style="font-size:9px;color:var(--dim);margin-top:2px" data-i18n="security.kpi_battles">BATAILLES</div>
+      </div>
+      <div class="glass-panel" style="padding:10px;text-align:center">
+        <div class="mono" style="font-size:18px;color:#ffb84c" id="inc-riots">—</div>
+        <div style="font-size:9px;color:var(--dim);margin-top:2px" data-i18n="security.kpi_riots">ÉMEUTES/PROTESTS</div>
+      </div>
+      <div class="glass-panel" style="padding:10px;text-align:center">
+        <div class="mono" style="font-size:18px;color:#44ccff" id="inc-political">—</div>
+        <div style="font-size:9px;color:var(--dim);margin-top:2px" data-i18n="security.kpi_political">CRISES POLITIQUES</div>
+      </div>
+      <div class="glass-panel" style="padding:10px;text-align:center">
+        <div class="mono" style="font-size:18px;color:var(--dim)" id="inc-articles">—</div>
+        <div style="font-size:9px;color:var(--dim);margin-top:2px" data-i18n="security.kpi_articles">ARTICLES ANALYSÉS</div>
+      </div>
+    </div>
+
+    <!-- Décès mentionnés -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px">
+      <div class="glass-panel" style="padding:8px 10px;display:flex;align-items:center;gap:10px">
+        <div>
+          <div class="mono" style="font-size:20px;color:var(--danger)" id="deaths-day">—</div>
+          <div style="font-size:9px;color:var(--dim)" data-i18n="security.deaths_24h">DÉCÈS (24H)</div>
+        </div>
+        <div style="font-size:9px;color:var(--dim);margin-left:auto" id="deaths-day-articles"></div>
+      </div>
+      <div class="glass-panel" style="padding:8px 10px;display:flex;align-items:center;gap:10px">
+        <div>
+          <div class="mono" style="font-size:20px;color:#ff6b35" id="deaths-week">—</div>
+          <div style="font-size:9px;color:var(--dim)" data-i18n="security.deaths_week">DÉCÈS (SEMAINE)</div>
+        </div>
+        <div style="font-size:9px;color:var(--dim);margin-left:auto" id="deaths-week-articles"></div>
+      </div>
+      <div class="glass-panel" style="padding:8px 10px;display:flex;align-items:center;gap:10px">
+        <div>
+          <div class="mono" style="font-size:20px;color:#ffb84c" id="deaths-month">—</div>
+          <div style="font-size:9px;color:var(--dim)" data-i18n="security.deaths_month">DÉCÈS (MOIS CIVIL)</div>
+        </div>
+        <div style="font-size:9px;color:var(--dim);margin-left:auto" id="deaths-month-articles"></div>
+      </div>
+    </div>
+    <div style="font-size:9px;color:var(--dim);margin-bottom:8px;padding:4px 8px;border-left:2px solid var(--border);max-width:600px" title="Les nombres sont extraits automatiquement des titres et contenus d'articles RSS par analyse de motifs. Un même événement peut être compté plusieurs fois s'il est rapporté par plusieurs sources. Chiffres non vérifiés par des sources officielles (ACLED, UCDP, OCHA)." data-i18n="security.deaths_disclaimer">
+      Décompte approximatif de décès liés aux guerres, conflits armés, répressions, crimes, catastrophes et épidémies dans le monde — estimation par analyse de flux RSS, chiffres non vérifiés.
+    </div>
+
+    <!-- Timeline conflits 30 jours -->
+    <section class="glass-panel" style="margin-bottom:12px">
+      <h3><span data-i18n="security.timeline_title">TIMELINE CONFLITS — 30 JOURS</span> <span class="panel-action" onclick="loadConflictTimeline()">↺</span></h3>
+      <div style="position:relative;height:140px">
+        <canvas id="conflictTimelineCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Hotspots RSS (primary) -->
+    <section class="glass-panel" style="margin-bottom:10px">
+      <h3><span data-i18n="security.hotspots_title">HOTSPOTS CONFLITS — ANALYSE RSS</span> <small style="color:var(--dim);font-size:9px;margin-left:8px">SpaCy NER + RoBERTa</small>
+        <span class="panel-action" onclick="loadIncidents()">↺</span>
+      </h3>
+      <div id="incidents-hotspots"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+
+    <!-- Événements GDELT (secondary) -->
+    <section class="glass-panel">
+      <h3><span data-i18n="security.gdelt_title">ÉVÉNEMENTS RÉCENTS — GDELT + RSS</span> <span class="panel-action" onclick="loadIncidentsGdelt()">↺</span></h3>
+      <div id="incidents-gdelt"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB MENACES CYBER                                       -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="tab-menaces" class="sg-tab" style="display:none">
+
+    <!-- Sous-onglets -->
+    <div style="display:flex;gap:4px;margin-bottom:10px">
+      <button class="btn-emma active" id="cyber-tab-apt" onclick="showCyberTab('apt',this)" data-i18n="security.cyber_apt">APT GROUPS</button>
+      <button class="btn-emma" id="cyber-tab-cve" onclick="showCyberTab('cve',this)" data-i18n="security.cyber_cve">CVE CRITIQUES</button>
+      <button class="btn-emma" id="cyber-tab-ioc" onclick="showCyberTab('ioc',this)" data-i18n="security.cyber_ioc">INDICATEURS (IOC)</button>
+      <button class="btn-emma" id="cyber-tab-malware" onclick="showCyberTab('malware',this)">MALWARE</button>
+    </div>
+
+    <!-- APT -->
+    <div id="cyber-apt">
+      <div style="display:grid;grid-template-columns:260px 1fr;gap:10px;margin-bottom:10px">
+        <section class="glass-panel" style="padding:12px">
+          <div style="font-size:9px;color:var(--dim);margin-bottom:6px" data-i18n="security.apt_by_evidence">GROUPES PAR INDICE DATÉ</div>
+          <div style="position:relative;height:220px"><canvas id="threatsSevChart"></canvas></div>
+        </section>
+        <section class="glass-panel">
+          <h3><span data-i18n="security.apt_groups_attack">GROUPES APT (MITRE ATT&amp;CK)</span> <span class="panel-action" onclick="loadAPT()">↺</span></h3>
+          <div id="apt-list"><div class="empty-state"><span class="spinner"></span></div></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- CVE -->
+    <div id="cyber-cve" style="display:none">
+      <section class="glass-panel">
+        <h3><span data-i18n="security.cve_title">VULNÉRABILITÉS CRITIQUES — CISA KEV / NVD</span> <span class="panel-action" onclick="loadCVE()">↺</span></h3>
+        <div id="cve-list"><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
+    </div>
+
+    <!-- IOC -->
+    <div id="cyber-ioc" style="display:none">
+      <section class="glass-panel">
+        <h3><span data-i18n="security.ioc_title">INDICATEURS DE COMPROMISSION</span> <span class="panel-action" onclick="loadIOC()">↺</span></h3>
+        <div id="ioc-list"><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
+    </div>
+
+    <!-- MALWARE (abuse.ch) -->
+    <div id="cyber-malware" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+        <section class="glass-panel">
+          <h3>MALWARE ACTIFS <span style="font-size:8px;color:var(--dim);margin-left:6px">abuse.ch</span> <span class="panel-action" onclick="loadMalware()">↺</span></h3>
+          <div id="malware-families"><div class="empty-state"><span class="spinner"></span></div></div>
+        </section>
+        <section class="glass-panel">
+          <h3>URLs MALVEILLANTES <span style="font-size:8px;color:var(--dim);margin-left:6px">URLhaus</span></h3>
+          <div id="malware-urls"><div class="empty-state"><span class="spinner"></span></div></div>
+        </section>
+      </div>
+      <section class="glass-panel">
+        <h3>GROUPES APT DETECTES <span style="font-size:8px;color:var(--dim);margin-left:6px">ThreatFox + MalwareBazaar</span></h3>
+        <div id="malware-apt-groups"><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB CORRUPTION                                          -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="tab-corruption" class="sg-tab" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <section class="glass-panel" style="padding:12px">
+        <div style="font-size:9px;color:var(--dim);margin-bottom:6px" data-i18n="security.corruption_dist">DISTRIBUTION DES SCORES CPI</div>
+        <div style="position:relative;height:200px"><canvas id="corruptionDistChart"></canvas></div>
+      </section>
+      <section class="glass-panel" style="padding:12px">
+        <div style="font-size:9px;color:var(--dim);margin-bottom:6px" data-i18n="security.corruption_top10">TOP 10 — PAYS LES PLUS CORROMPUS</div>
+        <div style="position:relative;height:200px"><canvas id="corruptionTopChart"></canvas></div>
+      </section>
+    </div>
+    <section class="glass-panel">
+      <h3><span data-i18n="security.corruption_title">INDICES DE CORRUPTION</span> <span class="panel-action" onclick="loadCorruption()">↺</span></h3>
+      <div id="corruption-list" style="max-height: 400px; overflow-y: auto;"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB OCHA                                                -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="tab-ocha" class="sg-tab" style="display:none">
+    <div style="display:flex;gap:4px;margin-bottom:12px">
+      <button class="btn-emma active" onclick="showCrisesSubTab('ocha',this)">OCHA</button>
+      <button class="btn-emma" onclick="showCrisesSubTab('gdacs',this)">CATASTROPHES</button>
+    </div>
+    <div id="crises-ocha">
+      <section class="glass-panel">
+        <h3><span data-i18n="security.ocha_title">CRISES HUMANITAIRES — OCHA/HDX</span> <span class="panel-action" onclick="loadOCHA()">↺</span></h3>
+        <div id="ocha-list"><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
+    </div>
+    <div id="crises-gdacs" style="display:none">
+      <div style="display:grid;grid-template-columns:280px 1fr;gap:10px;margin-bottom:10px">
+        <section class="glass-panel" style="padding:12px">
+          <div style="font-size:9px;color:var(--dim);margin-bottom:8px">BILAN GDACS</div>
+          <div id="gdacs-stats"><div class="empty-state"><span class="spinner"></span></div></div>
+        </section>
+        <section class="glass-panel">
+          <h3>ALERTES ACTIVES <span style="font-size:8px;color:var(--dim);margin-left:6px">GDACS / ONU</span> <span class="panel-action" onclick="loadGDACS()">↺</span></h3>
+          <div id="gdacs-events" style="max-height: 400px; overflow-y: auto;"><div class="empty-state"><span class="spinner"></span></div></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB ASN LOOKUP                                          -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="tab-asn" class="sg-tab" style="display:none">
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+      <input type="text" id="asn-query" class="emma-input" placeholder="IP, domaine ou ASN (ex: 8.8.8.8, google.com, AS15169)" data-i18n-placeholder="security.asn_placeholder" style="max-width:360px"
+             onkeydown="if(event.key==='Enter')doAsnLookup()">
+      <button class="btn-emma" onclick="doAsnLookup()" style="padding:5px 12px" data-i18n="security.asn_search">RECHERCHER</button>
+      <span id="asn-status" class="mono dim" style="font-size:10px"></span>
+    </div>
+    <section class="glass-panel">
+      <h3 data-i18n="security.asn_result_title">RÉSULTAT ASN LOOKUP</h3>
+      <div id="asn-result"><div class="empty-state" data-i18n="security.asn_empty">Entrez une IP, un domaine ou un numéro ASN pour lancer la recherche</div></div>
+    </section>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB GOOGLE TRENDS                                       -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="tab-trends" class="sg-tab" style="display:none">
+    <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+      <select id="trends-country" class="emma-input" style="max-width:220px">
+        <option value="FR">🇫🇷 France</option>
+        <option value="US">🇺🇸 États-Unis</option>
+        <option value="GB">🇬🇧 Royaume-Uni</option>
+        <option value="DE">🇩🇪 Allemagne</option>
+        <option value="ES">🇪🇸 Espagne</option>
+        <option value="IT">🇮🇹 Italie</option>
+        <option value="RU">🇷🇺 Russie</option>
+        <option value="CN">🇨🇳 Chine</option>
+        <option value="JP">🇯🇵 Japon</option>
+        <option value="IN">🇮🇳 Inde</option>
+        <option value="BR">🇧🇷 Brésil</option>
+        <option value="TR">🇹🇷 Turquie</option>
+        <option value="UA">🇺🇦 Ukraine</option>
+        <option value="PL">🇵🇱 Pologne</option>
+        <option value="CA">🇨🇦 Canada</option>
+        <option value="AU">🇦🇺 Australie</option>
+        <option value="MX">🇲🇽 Mexique</option>
+        <option value="KR">🇰🇷 Corée du Sud</option>
+        <option value="IL">🇮🇱 Israël</option>
+        <option value="IR">🇮🇷 Iran</option>
+        <option value="EG">🇪🇬 Égypte</option>
+        <option value="SA">🇸🇦 Arabie Saoudite</option>
+        <option value="ZA">🇿🇦 Afrique du Sud</option>
+        <option value="NG">🇳🇬 Nigeria</option>
+        <option value="TW">🇹🇼 Taïwan</option>
+        <option value="DZ">🇩🇿 Algérie</option>
+        <option value="MA">🇲🇦 Maroc</option>
+        <option value="TN">🇹🇳 Tunisie</option>
+        <option value="AR">🇦🇷 Argentine</option>
+        <option value="CO">🇨🇴 Colombie</option>
+        <option value="NL">🇳🇱 Pays-Bas</option>
+        <option value="BE">🇧🇪 Belgique</option>
+        <option value="CH">🇨🇭 Suisse</option>
+        <option value="SE">🇸🇪 Suède</option>
+        <option value="NO">🇳🇴 Norvège</option>
+        <option value="DK">🇩🇰 Danemark</option>
+        <option value="FI">🇫🇮 Finlande</option>
+        <option value="AT">🇦🇹 Autriche</option>
+        <option value="PT">🇵🇹 Portugal</option>
+        <option value="GR">🇬🇷 Grèce</option>
+        <option value="RO">🇷🇴 Roumanie</option>
+        <option value="HU">🇭🇺 Hongrie</option>
+        <option value="CZ">🇨🇿 Tchéquie</option>
+        <option value="IQ">🇮🇶 Irak</option>
+        <option value="SY">🇸🇾 Syrie</option>
+      </select>
+      <button class="btn-emma" onclick="loadGoogleTrends()" style="padding:5px 12px" data-i18n="security.trends_search">RECHERCHER</button>
+      <span id="trends-status" class="mono dim" style="font-size:10px"></span>
+    </div>
+    <section class="glass-panel">
+      <h3><span data-i18n="security.trends_title">RECHERCHES GOOGLE TENDANCE</span> <span class="panel-action" onclick="loadGoogleTrends()">↺</span></h3>
+      <div id="trends-result"><div class="empty-state" data-i18n="security.trends_empty">Sélectionnez un pays et cliquez RECHERCHER</div></div>
+    </section>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- TAB SIGNAUX FAIBLES                                     -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="tab-signals" class="sg-tab" style="display:none">
+    <section class="glass-panel" style="padding:12px;margin-bottom:10px">
+      <p class="sig-intro" data-i18n="signals.ui.intro">Un signal faible est ici l'écart chiffré d'une mesure à sa propre référence : daté, rattaché à un sujet, avec ses limites. Ce n'est ni une prévision ni un score de risque ; sa valeur prédictive n'est pas établie.</p>
+      <a class="sig-intro" href="/methodology#weak-signals" style="font-size:10px" data-i18n="signals.ui.method_link">Méthode et limites</a>
+    </section>
+    <div id="sig-kpis" class="sig-kpis"></div>
+    <section class="glass-panel" style="margin-bottom:10px">
+      <h3><span data-i18n="signals.ui.events_title">ÉCARTS DÉTECTÉS</span> <span class="panel-action" onclick="SignalsTab.load()" title="↺">↺</span></h3>
+      <div class="sig-opts"><label><input type="checkbox" id="sig-show-watch" checked> <span data-i18n="signals.ui.show_watch">Afficher « à surveiller »</span></label></div>
+      <div id="sig-events"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+    <section class="glass-panel" style="margin-bottom:10px">
+      <h3 data-i18n="signals.ui.rel_title">RELATIONS ET DÉCISIONS</h3>
+      <p class="sig-intro" data-i18n="signals.ui.rel_intro">Faits datés lus dans la base des mesures d'État et des décisions de l'ONU. Ce ne sont pas des écarts à une référence : ils n'ont ni niveau ni z. Un vote du Conseil de sécurité n'est publié que 2 à 3 semaines après la séance, et seuls les votes qui dissonent (voix contre, veto, rejet) sont listés.</p>
+      <div id="sig-dated"><div class="empty-state"><span class="spinner"></span></div></div>
+    </section>
+    <section class="glass-panel" style="margin-bottom:10px">
+      <h3 data-i18n="signals.ui.series_title">SÉRIES SUIVIES</h3>
+      <div class="sig-opts"><label><input type="checkbox" id="sig-show-building" checked> <span data-i18n="signals.ui.show_building">Afficher les séries en constitution</span></label></div>
+      <div id="sig-series"></div>
+    </section>
+    <section class="glass-panel">
+      <h3 data-i18n="signals.ui.recorders_title">ÉTAT DES ENREGISTREURS</h3>
+      <div id="sig-recorders"></div>
+    </section>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/signals_tab.js') }}?v=20261016" defer></script>
+<script>
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+
+function _t(key, fallback) {
+  if (window.i18n && window.i18n.t) {
+    const v = window.i18n.t(key);
+    return (v && v !== key) ? v : (fallback || key);
+  }
+  return fallback || key;
+}
+
+// ── Navigation onglets ────────────────────────────────────────
+function showTab(tab, btn) {
+  document.querySelectorAll('.sg-tab').forEach(el => el.style.display='none');
+  document.querySelectorAll('.btn-emma[onclick^="showTab"]').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+tab).style.display = 'block';
+  btn.classList.add('active');
+  if (tab==='sanctions')  loadSanctions();
+  if (tab==='incidents')  { loadIncidents(); loadIncidentsGdelt(); loadDeathStats(); loadRiskScore(); loadConflictTimeline(); }
+  if (tab==='menaces')    loadAPT();
+  if (tab==='corruption') loadCorruption();
+  if (tab==='ocha')       loadOCHA();
+  if (tab==='signals' && window.SignalsTab) window.SignalsTab.load();
+  /* asn, trends: pas de chargement auto — recherche manuelle */
+  try {
+    if (tab==='signals') history.replaceState(null, '', '#signaux');
+    else if (location.hash === '#signaux') history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) { /* adresse non modifiable : sans importance */ }
+}
+
+/* /security-governance#signaux ouvre directement l'onglet (l'ancienne adresse /weak-indicators/ y renvoie) */
+document.addEventListener('DOMContentLoaded', function () {
+  if (location.hash === '#signaux') {
+    var b = document.getElementById('btn-tab-signals');
+    if (b) showTab('signals', b);
+  }
+});
+
+function showSanctionsSubTab(sub, btn) {
+  ['main','icc'].forEach(s => {
+    var el = document.getElementById('sanctions-'+s);
+    if (el) el.style.display = 'none';
+  });
+  document.querySelectorAll('#tab-sanctions .btn-emma').forEach(b => b.classList.remove('active'));
+  var panel = document.getElementById('sanctions-'+sub);
+  if (panel) panel.style.display = 'block';
+  btn.classList.add('active');
+  if (sub==='main') loadSanctions();
+  if (sub==='icc') loadICC();
+}
+
+function showCrisesSubTab(sub, btn) {
+  ['ocha','gdacs'].forEach(s => {
+    var el = document.getElementById('crises-'+s);
+    if (el) el.style.display = 'none';
+  });
+  document.querySelectorAll('#tab-ocha .btn-emma').forEach(b => b.classList.remove('active'));
+  var panel = document.getElementById('crises-'+sub);
+  if (panel) panel.style.display = 'block';
+  btn.classList.add('active');
+  if (sub==='ocha') loadOCHA();
+  if (sub==='gdacs') loadGDACS();
+}
+
+function showCyberTab(sub, btn) {
+  ['apt','cve','ioc','malware'].forEach(s => {
+    var el = document.getElementById('cyber-'+s);
+    if (el) el.style.display = 'none';
+  });
+  document.querySelectorAll('[id^="cyber-tab-"]').forEach(b => b.classList.remove('active'));
+  var panel = document.getElementById('cyber-'+sub);
+  if (panel) panel.style.display = 'block';
+  btn.classList.add('active');
+  if (sub==='apt') loadAPT();
+  if (sub==='cve') loadCVE();
+  if (sub==='ioc') loadIOC();
+  if (sub==='malware') loadMalware();
+}
+
+// ── Chart helpers ────────────────────────────────────────────
+const SG_COLORS = {
+  red: '#ef4444', orange: '#ff6b35', amber: '#ffb84c', green: '#10b981',
+  blue: '#3b82f6', purple: '#8b5cf6', cyan: '#44ccff', dim: '#6b7280',
+  bg: 'rgba(255,255,255,0.06)'
+};
+
+function sgDonut(canvasId, labels, data, colors) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return null;
+  if (ctx._chart) ctx._chart.destroy();
+  ctx._chart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#9ca3af', font: { size: 10 }, padding: 8 } } } }
+  });
+  return ctx._chart;
+}
+
+function sgBar(canvasId, labels, data, color) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return null;
+  if (ctx._chart) ctx._chart.destroy();
+  ctx._chart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: color || SG_COLORS.blue, borderRadius: 3, barPercentage: 0.7 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#9ca3af', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.04)' } }, y: { ticks: { color: '#9ca3af', font: { size: 9 } }, grid: { display: false } } }
+    }
+  });
+  return ctx._chart;
+}
+
+function sgBarV(canvasId, labels, data, colors) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return null;
+  if (ctx._chart) ctx._chart.destroy();
+  ctx._chart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 3, barPercentage: 0.6 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#9ca3af', font: { size: 9 } }, grid: { display: false } }, y: { ticks: { color: '#9ca3af', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.04)' } } }
+    }
+  });
+  return ctx._chart;
+}
+
+function sgLine(canvasId, labels, datasets) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return null;
+  if (ctx._chart) ctx._chart.destroy();
+  ctx._chart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#9ca3af', font: { size: 9 }, boxWidth: 10 } } },
+      scales: {
+        x: { ticks: { color: '#9ca3af', font: { size: 8 }, maxTicksLimit: 10 }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#9ca3af', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+      }
+    }
+  });
+  return ctx._chart;
+}
+
+// ── Sanctions ────────────────────────────────────────────────
+let allSanctions = [];
+
+function loadSanctions() {
+  fetch('/security-governance/api/sanctions?limit=200')
+    .then(r => r.json())
+    .then(data => {
+      allSanctions = data.sanctions || data.entries || data.data || (Array.isArray(data) ? data : []);
+      document.getElementById('sanctions-count').textContent = allSanctions.length.toLocaleString('fr-FR');
+      renderSanctions(allSanctions.slice(0,50));
+      renderSanctionsChart(allSanctions);
+    })
+    .catch(e => {
+      console.warn('[sanctions]', e);
+      document.getElementById('sanctions-list').innerHTML='<div class="empty-state">'+_t('security.sanctions_unavailable','MODULE SANCTIONS NON DISPONIBLE')+'</div>';
+    });
+}
+
+function searchSanctions() {
+  const q = document.getElementById('sanctions-search').value.toLowerCase();
+  const src = document.getElementById('sanctions-source').value;
+  let filtered = allSanctions;
+  if (q)   filtered = filtered.filter(s => JSON.stringify(s).toLowerCase().includes(q));
+  if (src) filtered = filtered.filter(s => (s.source||'').includes(src));
+  renderSanctions(filtered.slice(0,80));
+}
+
+function renderSanctions(sanctions) {
+  const el = document.getElementById('sanctions-list');
+  if (!sanctions.length) { el.innerHTML='<div class="empty-state">'+_t('security.sanctions_no_result','AUCUN RÉSULTAT')+'</div>'; return; }
+  el.innerHTML = `<table class="emma-table">
+    <thead><tr><th>${_t('security.sanctions_col_name','NOM')}</th><th>${_t('security.sanctions_col_type','TYPE')}</th><th>${_t('security.sanctions_col_nationality','NATIONALITÉ')}</th><th>${_t('security.sanctions_col_source','SOURCE')}</th><th>${_t('security.sanctions_col_program','PROGRAMME')}</th></tr></thead>
+    <tbody>${sanctions.slice(0,60).map(s => `<tr>
+      <td style="max-width:180px"><div class="truncate">${escHtml(s.name||s.entity_name||s.nom||'—')}</div></td>
+      <td><span class="badge badge-info" style="font-size:9px">${escHtml(s.type||s.entity_type||'—')}</span></td>
+      <td class="mono dim" style="font-size:10px">${escHtml(s.nationality||s.country||s.pays_cible||'—')}</td>
+      <td><span class="badge ${(s.source||'').includes('OFAC')?'badge-danger':(s.source||'').includes('UE')?'badge-warn':'badge-info'}" style="font-size:9px">${escHtml(s.source||'—')}</span></td>
+      <td class="mono dim" style="font-size:10px;max-width:140px"><div class="truncate">${escHtml(s.program||s.reason||s.sanction_type||'—')}</div></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+function renderSanctionsChart(items) {
+  const counts = { OFAC: 0, UE: 0, France: 0, ONU: 0 };
+  items.forEach(s => {
+    const src = s.source || '';
+    if (src === 'OFAC') counts.OFAC++;
+    else if (src === 'UE') counts.UE++;
+    else if (src === 'France') counts.France++;
+    else if (src === 'ONU') counts.ONU++;
+    else if (src.includes('OFAC')) counts.OFAC++;
+    else if (src.includes('UE') || src.includes('EU')) counts.UE++;
+  });
+  sgDonut('sanctionsChart',
+    ['OFAC', 'UE', 'France', 'ONU'],
+    [counts.OFAC, counts.UE, counts.France, counts.ONU],
+    [SG_COLORS.red, SG_COLORS.blue, SG_COLORS.purple, SG_COLORS.cyan]
+  );
+}
+
+// ── Incidents RSS (hotspots ConflictDetector) ─────────────────
+function loadIncidents() {
+  fetch('/api/signals/local-conflicts/geojson')
+    .then(r => r.json())
+    .then(data => {
+      const features = (data.geojson||data).features || [];
+      // KPIs — classification FR+EN
+      const BATTLE_KW = ['battle','armed','bombing','airstrike','frappe','bombardement','tir','missile',
+        'offensive','assaut','milice','combat','guerre','war','sniper','drone','roquette','obus',
+        'attaque','attack','bombe','explosion','mort','killed','dead','shoot','shooting'];
+      const RIOT_KW   = ['riot','protest','manifestation','émeute','emeute','mouvement social',
+        'grève','greve','strike','demonstration','cortège','sit-in','blocage','barricade',
+        'résistance','contestation','soulèvement','coup','overthrow','putsch'];
+      let battles=0, riots=0, political=0;
+      features.forEach(f => {
+        const p = f.properties;
+        // Agréger tous les textes disponibles pour la zone
+        const textSrc = [
+          ...(p.events||[]),
+          p.event_type||'',
+          ...(p.sample_articles||[]).map(a=>a.title||''),
+          p.location||''
+        ].join(' ').toLowerCase();
+        if (BATTLE_KW.some(k => textSrc.includes(k))) battles++;
+        else if (RIOT_KW.some(k => textSrc.includes(k))) riots++;
+        else political++;
+      });
+      document.getElementById('inc-total').textContent = features.length;
+      document.getElementById('inc-battles').textContent = battles;
+      document.getElementById('inc-riots').textContent = riots;
+      document.getElementById('inc-political').textContent = political;
+      document.getElementById('inc-articles').textContent = (data.articles_analyzed||data.count||'—').toLocaleString('fr-FR');
+      // Deaths : géré par loadDeathStats() (source légitime avec fenêtres calendaires)
+
+      const el = document.getElementById('incidents-hotspots');
+      if (!features.length) { el.innerHTML='<div class="empty-state">'+_t('security.hotspots_none','AUCUN HOTSPOT RSS DÉTECTÉ')+'</div>'; return; }
+
+      // Tri par tension_score décroissant
+      const sorted = [...features].sort((a,b)=>(b.properties.tension_score||0)-(a.properties.tension_score||0));
+      el.innerHTML = `<table class="emma-table">
+        <thead><tr><th>${_t('security.hotspots_col_zone','ZONE')}</th><th>${_t('security.hotspots_col_score','SCORE')}</th><th>${_t('security.hotspots_col_severity','SÉVÉRITÉ')}</th><th>${_t('security.hotspots_col_articles','ARTICLES')}</th><th>${_t('security.hotspots_col_sentiment','SENTIMENT')}</th><th>${_t('security.hotspots_col_actors','ACTEURS')}</th><th>${_t('security.hotspots_col_events','ÉVÉNEMENTS')}</th><th>HIST.</th></tr></thead>
+        <tbody>${sorted.slice(0,30).map((f,idx) => {
+          const p = f.properties;
+          const score = Math.round(p.tension_score||0);
+          const sev = p.severity||'low';
+          const sevColor = sev==='critical'?'#ff0000':sev==='high'?'#ff6b35':sev==='medium'?'#ffb84c':'var(--dim)';
+          const sent = parseFloat(p.avg_sentiment||0).toFixed(2);
+          const sentColor = sent < -0.3 ? 'var(--danger)' : sent < -0.1 ? '#ffb84c' : 'var(--dim)';
+          const actors = (p.actors||[]).slice(0,2).map(a=>escHtml(a)).join(', ');
+          const events = (p.events||[]).slice(0,2).map(e=>escHtml(e)).join(', ');
+          const loc = escHtml(p.location||'—');
+          const evtType = escHtml((p.events||[])[0]||'conflit');
+          return `<tr>
+            <td style="font-weight:500">${loc}</td>
+            <td><span class="mono" style="color:${sevColor}">${score}</span></td>
+            <td><span class="badge" style="font-size:9px;background:${sevColor}22;color:${sevColor};border:1px solid ${sevColor}44">${escHtml(sev.toUpperCase())}</span></td>
+            <td class="mono dim" style="font-size:10px">${p.article_count||0}</td>
+            <td class="mono" style="font-size:10px;color:${sentColor}">${sent}</td>
+            <td class="mono dim" style="font-size:10px;max-width:140px"><div class="truncate">${actors||'—'}</div></td>
+            <td class="mono dim" style="font-size:10px;max-width:140px"><div class="truncate">${events||'—'}</div></td>
+            <td><button class="sec-hist-btn" onclick="loadSecHist('${loc.replace(/'/g,"\\'")}','${evtType.replace(/'/g,"\\'")}',${idx},this)">&#128218;</button></td>
+          </tr>
+          <tr class="sec-hist-row" id="sec-hist-${idx}"><td colspan="8" class="sec-hist-cell"></td></tr>`;
+        }).join('')}</tbody></table>`;
+    })
+    .catch(e => {
+      console.warn('[incidents-rss]', e);
+      document.getElementById('incidents-hotspots').innerHTML='<div class="empty-state">'+_t('security.hotspots_unavailable','ANALYSEUR RSS NON DISPONIBLE')+'</div>';
+    });
+}
+
+function loadIncidentsGdelt() {
+  fetch('/security-governance/api/acled/recent-news?hours=48&limit=40')
+    .then(r => r.json())
+    .then(data => {
+      const events = data.events || data.incidents || [];
+      const el = document.getElementById('incidents-gdelt');
+      if (!events.length) { el.innerHTML='<div class="empty-state">'+_t('security.gdelt_none','AUCUN ÉVÉNEMENT RÉCENT (GDELT/RSS)')+'</div>'; return; }
+      el.innerHTML = `<table class="emma-table">
+        <thead><tr><th>${_t('security.gdelt_col_desc','DESCRIPTION')}</th><th>${_t('security.gdelt_col_country','PAYS')}</th><th>${_t('security.gdelt_col_type','TYPE')}</th><th>${_t('security.gdelt_col_source','SOURCE')}</th><th>${_t('security.gdelt_col_date','DATE')}</th></tr></thead>
+        <tbody>${events.slice(0,30).map(e => {
+          const src = e.data_source||e.source_name||'—';
+          const srcColor = src==='GDELT'?'badge-warn':'badge-info';
+          return `<tr>
+            <td style="max-width:240px"><div class="truncate">${escHtml(e.description||e.title||e.event||'—')}</div></td>
+            <td class="mono dim" style="font-size:10px">${escHtml(e.country||e.region||'—')}</td>
+            <td><span class="badge badge-danger" style="font-size:9px">${escHtml(e.event_type||e.type||'—')}</span></td>
+            <td><span class="badge ${srcColor}" style="font-size:9px">${escHtml(src)}</span></td>
+            <td class="mono dim" style="font-size:10px">${escHtml((e.date||e.timestamp||'').slice(0,10))}</td>
+          </tr>`;
+        }).join('')}</tbody></table>`;
+    })
+    .catch(() => {
+      document.getElementById('incidents-gdelt').innerHTML='<div class="empty-state">'+_t('security.gdelt_unavailable','GDELT NON DISPONIBLE')+'</div>';
+    });
+}
+
+function _renderDeathKpi(elValue, elArticles, data) {
+  if (data.success === false) return;
+  const deaths = data.total_deaths_mentioned || 0;
+  const arts   = data.articles_with_deaths  || 0;
+  const period = data.period_days || 0;
+  // Description de la période (si le backend envoie period_label, l'utiliser)
+  const periodLabel = data.period_label || (period === 1 ? '24h' : `${period}j glissants`);
+  const tooltip = `Décompte approximatif de décès liés aux guerres, conflits armés, répressions, crimes, catastrophes et épidémies dans le monde — ` +
+    `période : ${periodLabel}, extraction automatique de flux RSS, chiffres non vérifiés. ` +
+    `Un même événement peut apparaître dans plusieurs articles.`;
+  elValue.title = tooltip;
+  if (elArticles) elArticles.title = tooltip;
+  // Si les regex n'ont pas extrait de chiffre, afficher le nb d'articles avec mention
+  if (deaths > 0) {
+    elValue.textContent = deaths.toLocaleString('fr-FR');
+    elArticles.textContent = arts + ' art. avec mention';
+  } else if (arts > 0) {
+    elValue.textContent = '~' + arts;
+    elArticles.textContent = 'articles mentionnant des décès';
+    elValue.title = 'Nombre d\'articles ≈ décès (chiffres exacts non extraits)';
+  } else {
+    elValue.textContent = '0';
+    elArticles.textContent = 'aucune mention trouvée';
+  }
+}
+
+function loadDeathStats() {
+  // Jour (fenêtre glissante 24h)
+  fetch('/api/signals/death-stats?days=1')
+    .then(r => r.json())
+    .then(data => _renderDeathKpi(
+      document.getElementById('deaths-day'),
+      document.getElementById('deaths-day-articles'),
+      data
+    )).catch(()=>{});
+
+  // Semaine CIVILE (lundi → dimanche courant, se remet à zéro lundi)
+  fetch('/api/signals/death-stats?calendar=1&period=week')
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        _renderDeathKpi(
+          document.getElementById('deaths-week'),
+          document.getElementById('deaths-week-articles'),
+          data
+        );
+      } else {
+        // Fallback glissant si le mode calendaire échoue
+        fetch('/api/signals/death-stats?days=7')
+          .then(r => r.json())
+          .then(d => _renderDeathKpi(
+            document.getElementById('deaths-week'),
+            document.getElementById('deaths-week-articles'),
+            d
+          )).catch(()=>{});
+      }
+    }).catch(()=>{
+      fetch('/api/signals/death-stats?days=7')
+        .then(r => r.json())
+        .then(d => _renderDeathKpi(
+          document.getElementById('deaths-week'),
+          document.getElementById('deaths-week-articles'),
+          d
+        )).catch(()=>{});
+    });
+
+  // Mois CIVIL (1er → fin du mois, se remet à zéro le 1er)
+  fetch('/api/signals/death-stats?calendar=1&period=month')
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        _renderDeathKpi(
+          document.getElementById('deaths-month'),
+          document.getElementById('deaths-month-articles'),
+          data
+        );
+      } else {
+        fetch('/api/signals/death-stats?days=30')
+          .then(r => r.json())
+          .then(d => _renderDeathKpi(
+            document.getElementById('deaths-month'),
+            document.getElementById('deaths-month-articles'),
+            d
+          )).catch(()=>{});
+      }
+    }).catch(()=>{
+      fetch('/api/signals/death-stats?days=30')
+        .then(r => r.json())
+        .then(d => _renderDeathKpi(
+          document.getElementById('deaths-month'),
+          document.getElementById('deaths-month-articles'),
+          d
+        )).catch(()=>{});
+    });
+}
+
+// ── Menaces Cyber — APT ───────────────────────────────────────
+// Groupes d'après MITRE ATT&CK (lot 8, 20/12/2026) : techniques et campagnes publiées par MITRE, rapports OTX si une
+// clé existe, mentions dans la presse collectée (comptées comme mentions, pas comme activité). Aucune sévérité publiée.
+const APT_SHOWN = 40;
+function loadAPT() {
+  fetch('/security-governance/api/threats/apt')
+    .then(r => r.json())
+    .then(data => {
+      const apts = data.data || data.apt_groups || (Array.isArray(data) ? data : []);
+      renderThreatsChart(apts, data);
+      const el = document.getElementById('apt-list');
+      if (!apts.length) { el.innerHTML='<div class="empty-state">'+_t('security.apt_none','AUCUN GROUPE APT')+'</div>'; return; }
+      const shown = apts.slice(0, APT_SHOWN);
+      const head = `<div class="mono dim" style="font-size:9px;margin-bottom:6px">${escHtml(data.source||'')}`+
+        ` · ${shown.length} / ${apts.length} groupes, triés par indice daté le plus récent`+
+        (data.press_error ? ` · ${escHtml(data.press_error)}` : '')+`</div>`;
+      el.innerHTML = head + `<table class="emma-table">
+        <thead><tr><th>${_t('security.apt_col_group','GROUPE')}</th><th>${_t('security.apt_col_attribution','ATTRIBUTION (MITRE)')}</th><th>${_t('security.apt_col_techniques','TECHNIQUES')}</th><th>${_t('security.apt_col_activity','DERNIÈRE ACTIVITÉ DOCUMENTÉE')}</th><th>${_t('security.apt_col_press','MENTIONS PRESSE 30 J')}</th></tr></thead>
+        <tbody>${shown.map(a => {
+          const name = a.menace||a.name||'—';
+          const link = a.url ? `<a href="${escHtml(a.url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none" title="MITRE ATT&CK ${escHtml(a.attack_id||'')}">${escHtml(name)}</a>` : `<span style="color:var(--accent)">${escHtml(name)}</span>`;
+          const act = a.derniere_activite ? `${escHtml(a.derniere_activite)} <span style="font-size:9px">${escHtml(a.derniere_activite_source||'')}</span>` : '—';
+          const press = a.mentions_presse_30j==null ? '—' : `${a.mentions_presse_30j}${a.derniere_mention_presse ? ' · '+escHtml(a.derniere_mention_presse) : ''}`;
+          return `<tr>
+            <td style="font-weight:500">${link}</td>
+            <td class="dim" style="font-size:10px;max-width:260px" title="${escHtml(a.attribution||'')}"><div class="truncate">${escHtml(a.attribution||'—')}</div></td>
+            <td class="mono" style="font-size:10px">${a.techniques==null?'—':a.techniques}</td>
+            <td class="mono dim" style="font-size:10px">${act}</td>
+            <td class="mono" style="font-size:10px;color:var(--warn)">${press}</td>
+          </tr>`;
+        }).join('')}</tbody></table>`;
+    })
+    .catch(() => { document.getElementById('apt-list').innerHTML='<div class="empty-state">'+_t('security.unavailable','NON DISPONIBLE')+'</div>'; });
+}
+
+function renderThreatsChart(apts, data) {
+  // Répartition des groupes par indice daté (pas de sévérité : aucune source n'en publie par groupe)
+  const now = Date.now(), day = 86400000;
+  let active = 0, mentioned = 0, other = 0;
+  apts.forEach(a => {
+    const t = a.derniere_activite ? Date.parse(a.derniere_activite) : NaN;
+    if (!isNaN(t) && now - t <= 90*day) active++;
+    else if (a.mentions_presse_30j) mentioned++;
+    else other++;
+  });
+  sgDonut('threatsSevChart',
+    ['Activité documentée < 90 j', 'Cités dans la presse (30 j)', 'Autres groupes ATT&CK'],
+    [active, mentioned, other],
+    [SG_COLORS.red, SG_COLORS.amber, SG_COLORS.dim]
+  );
+}
+
+// ── Menaces Cyber — CVE ───────────────────────────────────────
+function loadCVE() {
+  fetch('/security-governance/api/threats/cve')
+    .then(r => r.json())
+    .then(data => {
+      const cves = data.data || data.cves || (Array.isArray(data) ? data : []);
+      const el = document.getElementById('cve-list');
+      if (!cves.length) { el.innerHTML='<div class="empty-state">'+_t('security.cve_none','AUCUNE CVE')+'</div>'; return; }
+      el.innerHTML = `<table class="emma-table">
+        <thead><tr><th>${_t('security.cve_col_cve','CVE')}</th><th>${_t('security.cve_col_cvss','CVSS')}</th><th>${_t('security.cve_col_severity','SÉVÉRITÉ')}</th><th>${_t('security.cve_col_desc','DESCRIPTION')}</th><th>${_t('security.cve_col_software','LOGICIELS / CIBLES')}</th><th>${_t('security.cve_col_date','DATE')}</th></tr></thead>
+        <tbody>${cves.map(c => {
+          const sev = (c.severity||c.severite||'').toLowerCase().replace('cvss','').trim();
+          const sevNorm = sev.startsWith('crit')?'critical':sev.startsWith('high')?'high':sev.startsWith('med')?'medium':sev.startsWith('low')?'low':'unknown';
+          const sevColor = sevNorm==='critical'?'var(--danger)':sevNorm==='high'?'#ff6b35':sevNorm==='medium'?'#ffb84c':'var(--dim)';
+          const score = parseFloat(c.cvss||c.cvss_score||0);
+          const scoreLabel = score > 0 ? score.toFixed(1) : '—';
+          const software = Array.isArray(c.affected_software) ? c.affected_software.slice(0,2).join(', ') : (c.cibles||c.affected_software||'—');
+          const cveId = c.cve_id||c.menace||'—';
+          const pubDate = (c.publication_date||c.premiere_observation||c.date||'').slice(0,10);
+          const nvdUrl = cveId.startsWith('CVE-') ? 'https://nvd.nist.gov/vuln/detail/'+encodeURIComponent(cveId) : '';
+          const descFull = c.description||'';
+          return `<tr>
+            <td style="font-weight:500;white-space:nowrap">${nvdUrl ? `<a href="${nvdUrl}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none" title="Voir sur NVD">${escHtml(cveId)}</a>` : escHtml(cveId)}</td>
+            <td><span class="mono" style="color:${sevColor}">${scoreLabel}</span></td>
+            <td><span class="badge" style="font-size:9px;color:${sevColor};border-color:${sevColor}44">${escHtml(sevNorm.toUpperCase())}</span></td>
+            <td style="font-size:10px;max-width:280px" title="${escHtml(descFull)}"><div class="truncate">${escHtml(descFull||'—')}</div></td>
+            <td class="mono dim" style="font-size:10px;max-width:120px"><div class="truncate">${escHtml(software)}</div></td>
+            <td class="mono dim" style="font-size:10px;white-space:nowrap">${escHtml(pubDate||'—')}</td>
+          </tr>`;
+        }).join('')}</tbody></table>`;
+    })
+    .catch(() => { document.getElementById('cve-list').innerHTML='<div class="empty-state">'+_t('security.unavailable','NON DISPONIBLE')+'</div>'; });
+}
+
+// ── Menaces Cyber — IOC ───────────────────────────────────────
+function loadIOC() {
+  fetch('/security-governance/api/threats/iocs')
+    .then(r => r.json())
+    .then(data => {
+      const iocs = data.data || data.iocs || (Array.isArray(data) ? data : []);
+      const el = document.getElementById('ioc-list');
+      const total = data.total_iocs || iocs.reduce((s,i)=>s+(i.iocs_count||0),0);
+      if (!iocs.length) { el.innerHTML='<div class="empty-state">'+_t('security.ioc_none','AUCUN IOC')+'</div>'; return; }
+      el.innerHTML = `<div class="mono dim" style="font-size:10px;margin-bottom:8px">${_t('security.ioc_total','TOTAL IOCs TRACKÉS :')} <span style="color:var(--accent)">${total.toLocaleString('fr-FR')}</span></div>
+        <table class="emma-table">
+        <thead><tr><th>${_t('security.ioc_col_source','SOURCE / GROUPE')}</th><th>${_t('security.ioc_col_severity','SÉVÉRITÉ')}</th><th>${_t('security.ioc_col_type','TYPE')}</th><th>${_t('security.ioc_col_count','IOCs')}</th><th>${_t('security.ioc_col_origin','ORIGINE')}</th></tr></thead>
+        <tbody>${iocs.map(i => {
+          const sev = (i.severite||i.severity||'').toLowerCase();
+          const sevColor = sev==='critical'?'var(--danger)':sev==='high'?'#ff6b35':sev==='medium'?'#ffb84c':'var(--dim)';
+          const iocName = i.menace||i.name||'—';
+          const mitreSlug = iocName.match(/^(APT\d+|Lazarus|Sandworm|Kimsuky|Volt Typhoon)/i);
+          const mitreUrl = mitreSlug ? 'https://attack.mitre.org/groups/' : '';
+          return `<tr>
+            <td style="font-weight:500">${mitreUrl ? `<a href="${mitreUrl}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none" title="MITRE ATT&CK">${escHtml(iocName)}</a>` : escHtml(iocName)}</td>
+            <td><span class="badge" style="font-size:9px;color:${sevColor};border-color:${sevColor}44">${escHtml((sev||'—').toUpperCase())}</span></td>
+            <td class="mono dim" style="font-size:10px">${escHtml(i.type||'APT')}</td>
+            <td class="mono" style="color:var(--warn)">${(i.iocs_count||0).toLocaleString('fr-FR')}</td>
+            <td class="mono dim" style="font-size:9px">${escHtml(i.source||'MITRE')}</td>
+          </tr>`;
+        }).join('')}</tbody></table>
+        <div style="font-size:9px;color:var(--dim);margin-top:8px">${escHtml(data.note||'IOCs incluent : IPs, domaines, hashes, patterns réseau')}</div>`;
+    })
+    .catch(() => { document.getElementById('ioc-list').innerHTML='<div class="empty-state">'+_t('security.unavailable','NON DISPONIBLE')+'</div>'; });
+}
+
+// ── Menaces Cyber — MALWARE (abuse.ch) ──────────────────────
+function loadMalware() {
+  fetch('/security-governance/api/threats/abuse-ch')
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'warming' || !data.success) {
+        ['malware-families','malware-urls','malware-apt-groups'].forEach(id => {
+          var el = document.getElementById(id);
+          if (el) el.innerHTML = '<div class="empty-state">Donnees en cours de chargement (cycle 24h)...</div>';
+        });
+        return;
+      }
+      // Familles malware — ThreatFox (top_malware) + MalwareBazaar (top_families)
+      var famEl = document.getElementById('malware-families');
+      var tf = data.threatfox || {};
+      var mb = data.malware_bazaar || {};
+      var families = (tf.top_malware || []).map(function(m) { return {name: m.name, count: m.ioc_count || 0, source: 'ThreatFox'}; });
+      (mb.top_families || []).forEach(function(f) { families.push({name: f.name, count: f.sample_count || f.count || 0, source: 'MalwareBazaar'}); });
+      if (families.length) {
+        famEl.innerHTML = '<div class="mono dim" style="font-size:9px;margin-bottom:6px">' + (tf.count || 0).toLocaleString('fr-FR') + ' IOCs (3 jours) — ' + (mb.count || 0) + ' echantillons recents</div>' +
+          '<table class="emma-table"><thead><tr><th>MALWARE</th><th>IOCs</th><th>SOURCE</th></tr></thead><tbody>' +
+          families.slice(0, 15).map(function(f) {
+            return '<tr><td style="font-weight:500;color:var(--warn)">' + escHtml(f.name || '?') + '</td>' +
+              '<td class="mono">' + (f.count || 0).toLocaleString('fr-FR') + '</td>' +
+              '<td class="mono dim" style="font-size:9px">' + escHtml(f.source) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      } else {
+        famEl.innerHTML = '<div class="empty-state">Aucune famille detectee</div>';
+      }
+      // URLs malveillantes
+      var urlEl = document.getElementById('malware-urls');
+      var uh = data.urlhaus || {};
+      var urlCount = uh.count || 0;
+      var urlOnline = uh.online_count || uh.online || 0;
+      var urlTags = uh.top_tags || [];
+      urlEl.innerHTML = '<div style="display:flex;gap:16px;margin-bottom:8px">' +
+        '<div><span class="mono" style="font-size:20px;color:var(--danger)">' + urlCount + '</span><div class="dim" style="font-size:9px">URLs detectees</div></div>' +
+        '<div><span class="mono" style="font-size:20px;color:var(--warn)">' + urlOnline + '</span><div class="dim" style="font-size:9px">Encore en ligne</div></div></div>' +
+        (urlTags.length ? '<div style="font-size:9px;color:var(--dim)">Tags : ' + urlTags.slice(0, 8).map(function(t) { return '<span class="badge" style="font-size:7px;margin:1px">' + escHtml(typeof t === 'string' ? t : t.tag || '?') + '</span>'; }).join('') + '</div>' : '');
+      // Groupes APT detectes
+      var aptEl = document.getElementById('malware-apt-groups');
+      var groups = data.active_apt_groups || [];
+      if (groups.length) {
+        aptEl.innerHTML = '<table class="emma-table"><thead><tr><th>GROUPE</th><th>PAYS</th><th>CIBLES</th><th>IOCs</th></tr></thead><tbody>' +
+          groups.map(function(g) {
+            var targets = (g.targets || []).slice(0, 3).join(', ');
+            var sevColor = g.country === 'RUS' || g.country === 'CHN' ? 'var(--danger)' : 'var(--warn)';
+            return '<tr><td style="font-weight:500;color:' + sevColor + '">' + escHtml(g.name || '?') + '</td>' +
+              '<td class="mono dim">' + escHtml(g.country || '?') + '</td>' +
+              '<td class="dim" style="font-size:10px">' + escHtml(targets) + '</td>' +
+              '<td class="mono">' + (g.ioc_count || 0) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      } else {
+        aptEl.innerHTML = '<div class="empty-state">Aucun groupe APT detecte dans les IOCs recents</div>';
+      }
+    })
+    .catch(function() {
+      ['malware-families','malware-urls','malware-apt-groups'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+      });
+    });
+}
+
+// ── ICC / CPI ───────────────────────────────────────────────
+function loadICC() {
+  fetch('/security-governance/api/threats/icc')
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'warming' || !data.success) {
+        ['icc-stats','icc-fugitives','icc-situations'].forEach(id => {
+          var el = document.getElementById(id);
+          if (el) el.innerHTML = '<div class="empty-state">Donnees en cours de chargement...</div>';
+        });
+        return;
+      }
+      var stats = data.stats || {};
+      // Stats panel
+      var statsEl = document.getElementById('icc-stats');
+      statsEl.innerHTML =
+        '<div style="display:flex;flex-direction:column;gap:10px">' +
+        '<div><span class="mono" style="font-size:22px;color:var(--accent)">' + (stats.active_situations || 0) + '</span><div class="dim" style="font-size:9px">SITUATIONS ACTIVES</div></div>' +
+        '<div><span class="mono" style="font-size:22px;color:var(--danger)">' + (stats.at_large || 0) + '</span><div class="dim" style="font-size:9px">FUGITIFS RECHERCHES</div></div>' +
+        '<div><span class="mono" style="font-size:22px;color:var(--warn)">' + (stats.total_warrants || 0) + '</span><div class="dim" style="font-size:9px">MANDATS EMIS</div></div>' +
+        '<div><span class="mono" style="font-size:22px;color:var(--dim)">' + (stats.in_custody || 0) + '</span><div class="dim" style="font-size:9px">EN DETENTION</div></div>' +
+        '<div><span class="mono" style="font-size:14px;color:var(--dim)">' + (stats.countries_involved || 0) + ' pays concernes</span></div>' +
+        '</div>' +
+        '<div style="margin-top:10px;font-size:8px;color:var(--dim)">Source : ' + escHtml(data.source || 'ICC/CPI') + '<br>Dataset : ' + escHtml(data.dataset_date || '?') + '</div>';
+      // Crimes types
+      var crimes = data.crime_types || {};
+      var crimeHtml = Object.keys(crimes).map(function(code) {
+        var c = crimes[code];
+        return '<span class="badge" style="font-size:8px;margin:2px">' + escHtml(c.label || code) + ' : ' + (c.count || 0) + '</span>';
+      }).join('');
+      if (crimeHtml) statsEl.innerHTML += '<div style="margin-top:8px">' + crimeHtml + '</div>';
+      // Fugitives
+      var fugEl = document.getElementById('icc-fugitives');
+      var fugitives = data.fugitives || [];
+      if (fugitives.length) {
+        fugEl.innerHTML = '<table class="emma-table"><thead><tr><th>NOM</th><th>PAYS</th><th>CRIMES</th><th>CHARGES</th><th>MANDAT</th></tr></thead><tbody>' +
+          fugitives.map(function(f) {
+            var crimes = (f.crimes || []).join(', ');
+            return '<tr><td style="font-weight:500;color:var(--danger)">' + escHtml(f.name) + '</td>' +
+              '<td class="mono">' + escHtml(f.country || f.situation || '?') + '</td>' +
+              '<td class="dim" style="font-size:10px">' + escHtml(crimes) + '</td>' +
+              '<td class="dim" style="font-size:9px;max-width:200px"><div class="truncate">' + escHtml(f.charges || '') + '</div></td>' +
+              '<td class="mono dim" style="font-size:10px">' + escHtml((f.warrant_date || '').slice(0, 10)) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      } else {
+        fugEl.innerHTML = '<div class="empty-state">Aucun fugitif</div>';
+      }
+      // Situations
+      var sitEl = document.getElementById('icc-situations');
+      var situations = data.situations || [];
+      if (situations.length) {
+        sitEl.innerHTML = '<table class="emma-table"><thead><tr><th>PAYS</th><th>OUVERTURE</th><th>STATUT</th><th>AFFAIRES</th></tr></thead><tbody>' +
+          situations.map(function(s) {
+            var statusColor = s.status === 'active' ? 'var(--warn)' : 'var(--dim)';
+            return '<tr><td style="font-weight:500">' + escHtml(s.name || s.iso3) + '</td>' +
+              '<td class="mono dim" style="font-size:10px">' + escHtml((s.opened || '').slice(0, 10)) + '</td>' +
+              '<td><span class="badge" style="font-size:8px;color:' + statusColor + '">' + escHtml((s.status || '?').toUpperCase()) + '</span></td>' +
+              '<td class="mono">' + (s.cases || 0) + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      } else {
+        sitEl.innerHTML = '<div class="empty-state">Aucune situation</div>';
+      }
+    })
+    .catch(function() {
+      ['icc-stats','icc-fugitives','icc-situations'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.innerHTML = '<div class="empty-state">NON DISPONIBLE</div>';
+      });
+    });
+}
+
+// ── Corruption ───────────────────────────────────────────────
+function loadCorruption() {
+  fetch('/security-governance/api/corruption')
+    .then(r => r.json())
+    .then(data => {
+      const countries = data.countries || data.data || (Array.isArray(data) ? data : []);
+      const el = document.getElementById('corruption-list');
+      if (!Array.isArray(countries) || !countries.length) {
+        el.innerHTML='<div class="empty-state">'+_t('security.corruption_none','DONNÉES CORRUPTION NON DISPONIBLES')+'</div>'; return;
+      }
+      renderCorruptionCharts(countries);
+      // L'en-tête nomme la source réelle du score : CPI (Transparency International) ou WGI (Banque mondiale, 0–100)
+      // (audit en ligne du 21/12/2026, S4 : « SCORE CPI » sur des valeurs WGI)
+      const isWgi = String((countries[0] || {}).type_corruption || '').indexOf('WGI') >= 0;
+      const scoreHead = isWgi ? _t('security.corruption_col_score_wgi','SCORE WGI (0–100)') : _t('security.corruption_col_score','SCORE CPI');
+      el.innerHTML = `<table class="emma-table">
+        <thead><tr><th>${_t('security.corruption_col_country','PAYS')}</th><th>${scoreHead}</th><th>${_t('security.corruption_col_rank','RANG')}</th><th>${_t('security.corruption_col_trend','ÉVOLUTION')}</th></tr></thead>
+        <tbody>${countries.slice(0,40).map(c => {
+          const score = parseFloat(c.cpi_score||c.score||c.score_corruption||0);
+          const color = score > 60 ? 'var(--safe)' : score > 40 ? 'var(--warn)' : 'var(--danger)';
+          const trend = String(c.trend||c.tendance||'—');
+          const tColor = trend.includes('+')||trend.toLowerCase().includes('amél') ? 'var(--safe)' : 'var(--dim)';
+          return `<tr>
+            <td>${escHtml(c.country||c.name||c.pays||'—')}</td>
+            <td><span class="mono" style="color:${color}">${score||'—'}</span></td>
+            <td class="mono dim" style="font-size:10px">${escHtml(String(c.rank||c.classement_mondial||'—'))}</td>
+            <td class="mono" style="font-size:10px;color:${tColor}">${escHtml(trend)}</td>
+          </tr>`;
+        }).join('')}</tbody></table>`;
+    })
+    .catch(() => { document.getElementById('corruption-list').innerHTML='<div class="empty-state">'+_t('security.unavailable','NON DISPONIBLE')+'</div>'; });
+}
+
+function renderCorruptionCharts(countries) {
+  // Distribution scores
+  let excellent=0, good=0, moderate=0, poor=0, veryPoor=0;
+  countries.forEach(c => {
+    const s = parseFloat(c.score_corruption||c.cpi_score||c.score||0);
+    if (s >= 80) excellent++;
+    else if (s >= 60) good++;
+    else if (s >= 40) moderate++;
+    else if (s >= 20) poor++;
+    else veryPoor++;
+  });
+  sgBarV('corruptionDistChart',
+    [_t('security.corruption_excellent','Excellent'), _t('security.corruption_good','Bon'), _t('security.corruption_moderate','Modéré'), _t('security.corruption_poor','Mauvais'), _t('security.corruption_very_poor','Très mauvais')],
+    [excellent, good, moderate, poor, veryPoor],
+    [SG_COLORS.green, '#34d399', SG_COLORS.amber, SG_COLORS.orange, SG_COLORS.red]
+  );
+
+  // Top 10 pays les plus corrompus (score le plus bas = plus corrompu)
+  const sorted = [...countries]
+    .filter(c => parseFloat(c.score_corruption||c.cpi_score||c.score||0) > 0)
+    .sort((a,b) => parseFloat(a.score_corruption||a.cpi_score||a.score||0) - parseFloat(b.score_corruption||b.cpi_score||b.score||0))
+    .slice(0, 10);
+  sgBar('corruptionTopChart',
+    sorted.map(c => c.pays||c.country||c.name||'?'),
+    sorted.map(c => parseFloat(c.score_corruption||c.cpi_score||c.score||0)),
+    SG_COLORS.red
+  );
+}
+
+// ── OCHA ─────────────────────────────────────────────────────
+function loadOCHA() {
+  fetch('/security-governance/api/ocha/summary')
+    .then(r => r.json())
+    .then(data => {
+      const crises = data.crises || data.emergencies || data.latest_updates || (Array.isArray(data) ? data : []);
+      const el = document.getElementById('ocha-list');
+      if (!Array.isArray(crises) || !crises.length) {
+        el.innerHTML='<div class="empty-state">'+_t('security.ocha_none','AUCUNE CRISE HUMANITAIRE ACTIVE')+'</div>'; return;
+      }
+      el.innerHTML = crises.slice(0,20).map(c => {
+        const url = c.url || c.source_url || c.hdx_url || '';
+        const linkHtml = url ? ` <a href="${escHtml(url)}" target="_blank" rel="noopener" style="color:var(--accent);font-size:9px;text-decoration:underline">${_t('security.ocha_source','SOURCE')}</a>` : '';
+        return `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:3px">
+          <span class="badge badge-danger" style="font-size:9px">${escHtml(c.type||(c.dataset_date?'HDX':'CRISE'))}</span>
+          <strong style="font-size:12px">${escHtml(c.name||c.title||'—')}</strong>
+          ${linkHtml}
+        </div>
+        <div style="font-size:11px;color:var(--dim)">
+          ${escHtml(c.country||c.region||c.organization||'—')} — ${escHtml((c.description||c.summary||c.notes||'').slice(0,120))}
+        </div>
+      </div>`;
+      }).join('');
+    })
+    .catch(() => { document.getElementById('ocha-list').innerHTML='<div class="empty-state">'+_t('security.unavailable','NON DISPONIBLE')+'</div>'; });
+}
+
+// ── Risque Global (gauge demi-cercle) ─────────────────────────
+function loadRiskScore() {
+  // Collecte de données multi-sources pour le calcul du risque
+  const promises = {
+    sanctions:  fetch('/security-governance/api/sanctions?limit=1').then(r=>r.json()).catch(()=>null),
+    conflicts:  fetch('/api/signals/local-conflicts/geojson').then(r=>r.json()).catch(()=>null),
+    deaths24h:  fetch('/api/signals/death-stats?days=1').then(r=>r.json()).catch(()=>null),
+    deaths7d:   fetch('/api/signals/death-stats?days=7').then(r=>r.json()).catch(()=>null),
+    cyber:      fetch('/security-governance/api/threats/apt').then(r=>r.json()).catch(()=>null),
+    corruption: fetch('/security-governance/api/corruption').then(r=>r.json()).catch(()=>null),
+  };
+
+  Promise.all(Object.values(promises)).then(([sanctions, conflicts, deaths24h, deaths7d, cyber, corruption]) => {
+    const scores = [];
+
+    // 1) CONFLITS : évalués max tension_score ET gravité (severity=critical/high)
+    if (conflicts && conflicts.features) {
+      const features = conflicts.features;
+      // Proportion de zones à tension élevée (score > 70) + sévérité
+      const criticalCount = features.filter(f => (f.properties.severity||'') === 'critical').length;
+      const highCount     = features.filter(f => (f.properties.severity||'') === 'high').length;
+      const maxTension    = features.reduce((max,f) => Math.max(max, f.properties.tension_score||0), 0);
+      const totalZones     = features.length;
+
+      // Score composite : zones critiques + haute tension
+      if (criticalCount >= 3 || maxTension > 85) {
+        scores.push({ label: 'Conflits', level: 2, color: '#ff3860', detail: `${criticalCount} zones critiques` });
+      } else if (criticalCount > 0 || highCount >= 2 || maxTension > 60) {
+        scores.push({ label: 'Conflits', level: 1, color: '#ffc107', detail: `${highCount} zones élevées` });
+      } else if (totalZones > 0) {
+        scores.push({ label: 'Conflits', level: 0.5, color: '#2ecc71', detail: `${totalZones} zones` });
+      } else {
+        scores.push({ label: 'Conflits', level: 0, color: '#4b5563' });
+      }
+    } else {
+      scores.push({ label: 'Conflits', level: 0, color: '#4b5563' });
+    }
+
+    // 2) DÉCÈS (24h + 7j) — indicateur d'intensité en temps quasi-réel
+    if (deaths24h && !deaths24h.success === false) {
+      const d24 = deaths24h.total_deaths_mentioned || 0;
+      const d7  = (deaths7d && !deaths7d.success === false) ? (deaths7d.total_deaths_mentioned || 0) : 0;
+      if (d24 > 5000) {
+        scores.push({ label: 'Décès 24h', level: 2, color: '#ff3860', detail: `~${d24.toLocaleString('fr-FR')} décès/24h` });
+      } else if (d24 > 1000) {
+        scores.push({ label: 'Décès 24h', level: 1, color: '#ffc107', detail: `~${d24.toLocaleString('fr-FR')} décès/24h` });
+      } else if (d24 > 100) {
+        scores.push({ label: 'Décès 24h', level: 0.5, color: '#2ecc71', detail: `~${d24.toLocaleString('fr-FR')} décès/24h` });
+      } else {
+        scores.push({ label: 'Décès 24h', level: 0, color: '#4b5563' });
+      }
+    } else {
+      scores.push({ label: 'Décès 24h', level: 0, color: '#4b5563' });
+    }
+
+    // 3) CYBER (APT groups) : groupes ATT&CK cités dans la presse collectée sur 30 jours (lot 8 ; avant : nombre de
+    //    groupes « critiques » selon une sévérité écrite dans le code). Sans comptage de presse : non mesuré.
+    //    Aucun seuil n'est calibré pour qualifier ce nombre : il est publié tel quel, en gris (mesuré, non qualifié).
+    if (cyber && cyber.groups_mentioned_30d != null) {
+      const n = cyber.groups_mentioned_30d;
+      scores.push({ label: 'Cyber', level: 0.5, color: '#9ca3af', detail: `${n} groupes APT cités (30 j), non qualifié` });
+    } else {
+      scores.push({ label: 'Cyber', level: 0, color: '#4b5563' });
+    }
+
+    // 4) SANCTIONS (volume + entités récentes)
+    if (sanctions) {
+      const total = sanctions.total || sanctions.count || sanctions.total_entities || 0;
+      const recent = sanctions.recent || sanctions.new_last_month || 0;
+      if (total > 30000 || recent > 500) {
+        scores.push({ label: 'Sanctions', level: 2, color: '#ff3860', detail: `${total.toLocaleString('fr-FR')} entités` });
+      } else if (total > 10000 || recent > 100) {
+        scores.push({ label: 'Sanctions', level: 1, color: '#ffc107', detail: `${total.toLocaleString('fr-FR')} entités` });
+      } else if (total > 0) {
+        scores.push({ label: 'Sanctions', level: 0.5, color: '#2ecc71', detail: `${total.toLocaleString('fr-FR')} entités` });
+      } else {
+        scores.push({ label: 'Sanctions', level: 0, color: '#4b5563' });
+      }
+    } else {
+      scores.push({ label: 'Sanctions', level: 0, color: '#4b5563' });
+    }
+
+    // 5) CORRUPTION (CPI inversé : score bas = corruption élevée = risque élevé)
+    if (corruption) {
+      const countries = corruption.countries || corruption.data || (Array.isArray(corruption) ? corruption : []);
+      if (Array.isArray(countries) && countries.length > 0) {
+        const avgScore = countries.reduce((s,c) => s + parseFloat(c.cpi_score||c.score_corruption||c.score||0), 0) / countries.length;
+        // CPI mondial moyen ≈ 43/100 (Transparency International 2024)
+        if (avgScore < 35) {
+          scores.push({ label: 'Corruption', level: 2, color: '#ff3860', detail: `CPI moyen ${avgScore.toFixed(0)}` });
+        } else if (avgScore < 50) {
+          scores.push({ label: 'Corruption', level: 1, color: '#ffc107', detail: `CPI moyen ${avgScore.toFixed(0)}` });
+        } else if (avgScore < 65) {
+          scores.push({ label: 'Corruption', level: 0.5, color: '#2ecc71', detail: `CPI moyen ${avgScore.toFixed(0)}` });
+        } else {
+          scores.push({ label: 'Corruption', level: 0, color: '#4b5563' });
+        }
+      } else {
+        scores.push({ label: 'Corruption', level: 0, color: '#4b5563' });
+      }
+    } else {
+      scores.push({ label: 'Corruption', level: 0, color: '#4b5563' });
+    }
+
+    // Score global 0–100 (0=faible risque, 100=critique)
+    // Pondération : conflits et décès pèsent double (indicateurs directs de tension)
+    const weights = [2, 2, 1, 1, 1]; // conflits, décès, cyber, sanctions, corruption
+    const total = scores.reduce((s, m, i) => s + m.level * (weights[i]||1), 0);
+    const maxScore = weights.reduce((s,w) => s + w * 2, 0); // max pondéré = 14
+    const score = Math.round((total / maxScore) * 100);
+
+    // Mise à jour affichage textuel
+    const scoreEl = document.getElementById('risk-score-value');
+    const labelEl = document.getElementById('risk-score-label');
+    if (scoreEl) scoreEl.textContent = score;
+    if (labelEl) {
+      const [txt, col] = score >= 70 ? [_t('security.risk_critical','CRITIQUE'), '#ff3860'] : score >= 40 ? [_t('security.risk_high','ÉLEVÉ'), '#ffc107'] : [_t('security.risk_moderate','MODÉRÉ'), '#2ecc71'];
+      labelEl.textContent = txt;
+      labelEl.style.color = col;
+    }
+
+    // Jauge demi-cercle
+    const gaugeEl = document.getElementById('riskGaugeCanvas');
+    if (gaugeEl) {
+      if (gaugeEl._chart) gaugeEl._chart.destroy();
+      const gaugeColor = score >= 70 ? '#ff3860' : score >= 40 ? '#ffc107' : '#2ecc71';
+      gaugeEl._chart = new Chart(gaugeEl, {
+        type: 'doughnut',
+        data: {
+          datasets: [{
+            data: [score, 100 - score],
+            backgroundColor: [gaugeColor, 'rgba(255,255,255,0.06)'],
+            borderWidth: 0,
+            circumference: 180,
+            rotation: -90
+          }]
+        },
+        options: {
+          responsive: false,
+          cutout: '75%',
+          plugins: { legend: { display: false }, tooltip: { enabled: false } }
+        }
+      });
+    }
+
+    // Badges modules avec détails
+    const modsEl = document.getElementById('risk-modules');
+    if (modsEl) {
+      modsEl.innerHTML = scores.map(m => `
+        <div style="display:flex;align-items:center;gap:6px;font-size:10px" title="${m.detail || ''}">
+          <span style="width:8px;height:8px;border-radius:50%;background:${m.color};flex-shrink:0"></span>
+          <span style="color:#d1d5db">${m.label}</span>
+          <span style="color:#6b7280;font-size:9px">${m.detail || ''}</span>
+        </div>`).join('');
+    }
+  });
+}
+
+// ── Timeline conflits 30 jours ────────────────────────────────
+function loadConflictTimeline() {
+  fetch('/api/signals/death-stats?days=30')
+    .then(r => r.json())
+    .then(data => {
+      // Génère les 30 derniers jours (ISO) comme clés et labels FR
+      const now = new Date();
+      const isoKeys = [];
+      const labels = [];
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(now); d.setDate(d.getDate() - i);
+        isoKeys.push(d.toISOString().slice(0, 10));
+        labels.push(d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }));
+      }
+
+      // data.daily = { "2026-03-21": 150, ... } — décès mentionnés par jour
+      const daily = data.daily || {};
+      const values = isoKeys.map(k => daily[k] || 0);
+      const hasData = values.some(v => v > 0);
+
+      sgLine('conflictTimelineCanvas', labels, [{
+        label: 'Décès mentionnés / jour',
+        data: hasData ? values : isoKeys.map(() => 0),
+        borderColor: '#ff6b35',
+        backgroundColor: 'rgba(255,107,53,0.12)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 1.5
+      }]);
+    })
+    .catch(() => {
+      // Fallback : courbe vide si endpoint indisponible
+      const labels = Array.from({ length: 30 }, (_, i) => {
+        const dt = new Date(); dt.setDate(dt.getDate() - (29 - i));
+        return dt.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+      });
+      sgLine('conflictTimelineCanvas', labels, [{
+        label: 'Décès mentionnés / jour',
+        data: labels.map(() => 0),
+        borderColor: '#ff6b35',
+        backgroundColor: 'rgba(255,107,53,0.12)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0,
+        borderWidth: 1.5
+      }]);
+    });
+}
+
+// ── ASN Lookup ──────────────────────────────────────────────
+function doAsnLookup() {
+  const q = document.getElementById('asn-query').value.trim();
+  if (!q) return;
+  const el = document.getElementById('asn-result');
+  const st = document.getElementById('asn-status');
+  el.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+  st.textContent = '';
+  fetch('/security-governance/api/asn/lookup?q=' + encodeURIComponent(q))
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) {
+        el.innerHTML = '<div class="empty-state">' + escHtml(data.error||'Erreur') + '</div>';
+        return;
+      }
+      st.textContent = data.ip || '';
+      const cc = (data.country_code||'').toLowerCase();
+      const flagImg = cc ? '<img src="https://flagcdn.com/20x15/' + cc + '.png" alt="" style="height:12px;vertical-align:middle;margin-right:4px">' : '';
+      const proxyBadge = data.is_proxy ? '<span class="badge badge-danger" style="font-size:8px;margin-left:6px">PROXY</span>' : '';
+      const hostingBadge = data.is_hosting ? '<span class="badge" style="font-size:8px;margin-left:4px;color:#ffb84c;border-color:#ffb84c44">HOSTING</span>' : '';
+      const mobileBadge = data.is_mobile ? '<span class="badge badge-info" style="font-size:8px;margin-left:4px">MOBILE</span>' : '';
+
+      el.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+        '<div>' +
+          '<div style="font-size:9px;color:var(--dim);letter-spacing:.08em;margin-bottom:6px">'+_t('security.asn_network','RÉSEAU')+'</div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">ASN</span><span class="eco-mini-val">' + escHtml(data.as_number||'—') + '</span></div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">NOM ASN</span><span class="eco-mini-val" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="' + escHtml(data.as_name) + '">' + escHtml(data.as_name||'—') + '</span></div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">ISP</span><span class="eco-mini-val" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="' + escHtml(data.isp) + '">' + escHtml(data.isp||'—') + '</span></div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">ORGANISATION</span><span class="eco-mini-val" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="' + escHtml(data.org) + '">' + escHtml(data.org||'—') + '</span></div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">REVERSE DNS</span><span class="eco-mini-val" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="' + escHtml(data.reverse) + '">' + escHtml(data.reverse||'—') + '</span></div>' +
+        '</div>' +
+        '<div>' +
+          '<div style="font-size:9px;color:var(--dim);letter-spacing:.08em;margin-bottom:6px">'+_t('security.asn_geolocation','GÉOLOCALISATION')+'</div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">PAYS</span><span class="eco-mini-val">' + flagImg + escHtml(data.country||'—') + ' (' + escHtml(data.country_code||'') + ')</span></div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">RÉGION</span><span class="eco-mini-val">' + escHtml(data.region||'—') + '</span></div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">VILLE</span><span class="eco-mini-val">' + escHtml(data.city||'—') + '</span></div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">COORDONNÉES</span><span class="eco-mini-val">' + (data.lat!=null ? data.lat.toFixed(4)+', '+data.lon.toFixed(4) : '—') + '</span></div>' +
+          '<div class="eco-mini-card"><span class="eco-mini-name">TIMEZONE</span><span class="eco-mini-val">' + escHtml(data.timezone||'—') + '</span></div>' +
+          '<div style="margin-top:4px">' + proxyBadge + hostingBadge + mobileBadge + '</div>' +
+        '</div>' +
+      '</div>';
+    })
+    .catch(() => { el.innerHTML = '<div class="empty-state">'+_t('security.asn_error','ERREUR DE CONNEXION')+'</div>'; });
+}
+
+// ── Google Trends ──────────────────────────────────────────────
+function loadGoogleTrends() {
+  const country = document.getElementById('trends-country').value;
+  const el = document.getElementById('trends-result');
+  const status = document.getElementById('trends-status');
+  el.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+  status.textContent = '';
+
+  fetch('/security-governance/api/google-trends?country=' + encodeURIComponent(country))
+    .then(r => r.json())
+    .then(data => {
+      if (!data.success) {
+        el.innerHTML = '<div class="empty-state">' + escHtml(data.error || 'Erreur') + '</div>';
+        return;
+      }
+      const trends = data.trends || [];
+      if (!trends.length) {
+        el.innerHTML = '<div class="empty-state">' + _t('security.trends_none', 'Aucune tendance trouvée pour ce pays') + '</div>';
+        return;
+      }
+      status.textContent = (data.from_cache ? '(cache) ' : '') + data.count + ' tendances · ' + (data.timestamp || '').slice(0, 16);
+
+      // Affichage en tableau dense avec trafic et contexte
+      let html = '<table class="emma-table"><thead><tr>' +
+        '<th style="width:30px">#</th>' +
+        '<th>' + _t('security.trends_col_query', 'RECHERCHE') + '</th>' +
+        '<th style="width:90px">' + _t('security.trends_col_traffic', 'TRAFIC') + '</th>' +
+        '<th>' + _t('security.trends_col_context', 'CONTEXTE') + '</th>' +
+      '</tr></thead><tbody>';
+      trends.forEach(t => {
+        const rankColor = t.rank <= 5 ? 'var(--danger)' : t.rank <= 15 ? '#ff6b35' : 'var(--dim)';
+        html += '<tr>' +
+          '<td class="mono" style="color:' + rankColor + '">' + t.rank + '</td>' +
+          '<td style="font-weight:600">' + escHtml(t.query) + '</td>' +
+          '<td class="mono dim" style="font-size:10px">' + escHtml(t.traffic || '') + '</td>' +
+          '<td class="dim" style="font-size:10px;max-width:300px"><div class="truncate">' + escHtml(t.context || '') + '</div></td>' +
+        '</tr>';
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    })
+    .catch(() => {
+      el.innerHTML = '<div class="empty-state">' + _t('security.trends_error', 'Erreur de connexion') + '</div>';
+    });
+}
+
+// ── Bridge Archiviste V5 — Contexte Historique Sécurité ──────
+var _secHistCache = {};
+function loadSecHist(location, eventType, idx, btn) {
+  var row = document.getElementById('sec-hist-'+idx);
+  if (!row) return;
+  if (row.classList.contains('open')) { row.classList.remove('open'); return; }
+  if (_secHistCache[idx]) {
+    row.querySelector('.sec-hist-cell').innerHTML = _secHistCache[idx];
+    row.classList.add('open'); return;
+  }
+  btn.disabled = true;
+  btn.textContent = '...';
+  var query = location + ' ' + eventType + ' conflit tensions';
+  fetch('/archiviste-v4/api/temporal-query', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({query: query, days: 90, limit: 6, domains: ['rss','conflict'], with_sentiment: true})
+  })
+  .then(r => r.json())
+  .then(d => {
+    btn.disabled = false; btn.innerHTML = '&#128218;';
+    var html = '';
+    if (d.sentiment_stats && d.sentiment_stats.total > 0) {
+      var s = d.sentiment_stats;
+      html += '<div class="sec-hist-stats">';
+      html += '<span style="color:#64f0c8">+ '+s.positive+'</span>';
+      html += '<span style="color:var(--dim)">~ '+(s.neutral||0)+'</span>';
+      html += '<span style="color:#ff5f63">&minus; '+s.negative+'</span>';
+      html += '</div>';
+    }
+    (d.results && d.results.rss || []).forEach(a => {
+      var sentDot = a.sentiment_type==='negative'?'<span style="color:#ff5f63">&bull;</span> ':a.sentiment_type==='positive'?'<span style="color:#64f0c8">&bull;</span> ':'';
+      html += '<div class="sec-hist-doc">'+
+        '<div class="sec-hist-doc-title">'+sentDot+escHtml(a.title)+'</div>'+
+        '<div class="sec-hist-doc-meta">RSS &middot; '+(a.date||'').split('T')[0]+'</div></div>';
+    });
+    (d.results && d.results.rag || []).slice(0,3).forEach(a => {
+      html += '<div class="sec-hist-doc">'+
+        '<div class="sec-hist-doc-title">'+escHtml(a.title)+'</div>'+
+        '<div class="sec-hist-doc-meta">RAG &middot; '+escHtml(a.domain||'')+ ' &middot; '+a.relevance+'</div></div>';
+    });
+    if (!html) html = '<div style="color:var(--dim);font-size:10px">Aucun contexte historique pour '+escHtml(location)+'</div>';
+    _secHistCache[idx] = html;
+    row.querySelector('.sec-hist-cell').innerHTML = html;
+    row.classList.add('open');
+  })
+  .catch(e => {
+    btn.disabled = false; btn.innerHTML = '&#128218;';
+    row.querySelector('.sec-hist-cell').innerHTML = '<span style="color:#ff5f63">Erreur: '+escHtml(e.message)+'</span>';
+    row.classList.add('open');
+  });
+}
+
+// ── GDACS — Catastrophes naturelles ────────────────────────────
+function loadGDACS() {
+  var statsEl = document.getElementById('gdacs-stats');
+  var eventsEl = document.getElementById('gdacs-events');
+  if (statsEl) statsEl.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+  if (eventsEl) eventsEl.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
+
+  fetch('/security-governance/api/threats/gdacs')
+    .then(r => r.json())
+    .then(data => {
+      if (data.status === 'warming' || !data.success) {
+        if (statsEl) statsEl.innerHTML = '<div class="empty-state">Donnees en cours de chargement...</div>';
+        if (eventsEl) eventsEl.innerHTML = '';
+        return;
+      }
+      var stats = data.stats || {};
+      var byAlert = stats.by_alert || {};
+      var byType = stats.by_type || {};
+
+      // Stats panel
+      if (statsEl) {
+        var typeHtml = Object.keys(byType).map(function(k) {
+          var t = byType[k];
+          return '<div><span class="mono" style="font-size:14px">' + (t.count||0) + '</span> <span class="dim" style="font-size:9px">' + escHtml(t.label||k) + '</span></div>';
+        }).join('');
+
+        statsEl.innerHTML =
+          '<div style="display:flex;flex-direction:column;gap:8px">' +
+          '<div><span class="mono" style="font-size:22px;color:var(--accent)">' + (data.total_events||0) + '</span><div class="dim" style="font-size:9px">EVENEMENTS ACTIFS</div></div>' +
+          '<div><span class="mono" style="font-size:18px;color:#ef4444">' + (byAlert.Red||0) + '</span> <span class="dim" style="font-size:9px">ROUGES</span> ' +
+          '<span class="mono" style="font-size:18px;color:#ff6b35">' + (byAlert.Orange||0) + '</span> <span class="dim" style="font-size:9px">ORANGE</span> ' +
+          '<span class="mono" style="font-size:18px;color:#10b981">' + (byAlert.Green||0) + '</span> <span class="dim" style="font-size:9px">VERTS</span></div>' +
+          '<div><span class="mono" style="font-size:14px;color:var(--dim)">' + (stats.countries_affected||0) + ' pays</span></div>' +
+          '<hr style="border-color:var(--glass-border);margin:6px 0">' +
+          typeHtml +
+          '</div>' +
+          '<div style="margin-top:10px;font-size:8px;color:var(--dim)">Source : GDACS (ONU/JRC)<br>MAJ : ' + escHtml(data.fetched_at||'?').substring(0,16) + '</div>';
+      }
+
+      // Events table
+      var events = data.recent_events || [];
+      if (eventsEl) {
+        if (!events.length) {
+          eventsEl.innerHTML = '<div class="empty-state">Aucun evenement actif</div>';
+          return;
+        }
+        var alertColors = {Red:'#ef4444', Orange:'#ff6b35', Green:'#10b981'};
+        var typeIcons = {EQ:'fas fa-house-crack', FL:'fas fa-water', TC:'fas fa-wind', WF:'fas fa-fire', VO:'fas fa-mountain', DR:'fas fa-sun', TS:'fas fa-water'};
+        var html = '<table class="emma-table"><thead><tr><th></th><th>EVENEMENT</th><th>PAYS</th><th>SEVERITE</th><th>ALERTE</th><th>DATE</th></tr></thead><tbody>';
+        events.forEach(function(ev) {
+          var color = alertColors[ev.alert_level] || 'var(--dim)';
+          var icon = typeIcons[ev.event_type] || 'fas fa-exclamation-triangle';
+          var dateStr = (ev.date||'').substring(0,10);
+          html += '<tr>' +
+            '<td><i class="' + icon + '" style="color:' + color + '"></i></td>' +
+            '<td style="max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + escHtml(ev.title||'') + '">' + escHtml(ev.title||'—') + '</td>' +
+            '<td>' + escHtml(ev.country||ev.iso3||'—') + '</td>' +
+            '<td class="mono" style="font-size:10px">' + escHtml(ev.severity_text||'—') + '</td>' +
+            '<td><span style="color:' + color + ';font-weight:bold;font-size:10px">' + escHtml(ev.alert_level||'?') + '</span></td>' +
+            '<td class="mono dim" style="font-size:9px">' + dateStr + '</td>' +
+            '</tr>';
+        });
+        html += '</tbody></table>';
+        eventsEl.innerHTML = html;
+      }
+    })
+    .catch(e => {
+      if (statsEl) statsEl.innerHTML = '<div class="empty-state dim">Erreur: ' + e.message + '</div>';
+    });
+}
+
+// Init
+loadSanctions();
+// Pré-charger le risque global (visible dans l'onglet incidents)
+setTimeout(() => { loadRiskScore(); loadConflictTimeline(); loadDeathStats(); loadIncidents(); }, 800);
+</script>
+{% endblock %}

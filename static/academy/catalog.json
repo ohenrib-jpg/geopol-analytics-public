@@ -1,0 +1,288 @@
+{
+  "langs": ["fr", "en", "es", "zh", "ru"],
+  "categories": [
+    {
+      "id": "tutoriels",
+      "icon": "fa-graduation-cap",
+      "color": "#b388ff",
+      "label": { "fr": "Tutoriels Plateforme", "en": "Platform Tutorials", "es": "Tutoriales de la Plataforma", "zh": "平台教程", "ru": "Руководства по платформе" },
+      "multilang_content": false,
+      "courses": [
+        {
+          "id": "tut-001",
+          "title": { "fr": "Le Dashboard EMMA : Cockpit d'Intelligence", "en": "The EMMA Dashboard: Intelligence Cockpit" },
+          "level": "debutant",
+          "difficulty_stars": 2,
+          "duration_min": 20,
+          "content_file": "tutoriels/tut-001",
+          "available_langs": ["fr", "en"],
+          "related_module": "/dashboard",
+          "campaign": "onboarding",
+          "campaign_order": 1
+        },
+        {
+          "id": "tut-002",
+          "title": { "fr": "Naviguer sur la carte geopolitique", "en": "Navigating the Geopolitical Map" },
+          "level": "debutant",
+          "difficulty_stars": 1,
+          "duration_min": 20,
+          "content_file": "tutoriels/tut-002",
+          "available_langs": ["fr", "en"],
+          "related_module": "/map",
+          "campaign": "onboarding",
+          "campaign_order": 2
+        },
+        {
+          "id": "tut-003",
+          "title": { "fr": "Comprendre le module OMEGA", "en": "Understanding the OMEGA Module" },
+          "level": "intermediaire",
+          "difficulty_stars": 2,
+          "duration_min": 25,
+          "content_file": "tutoriels/tut-003",
+          "available_langs": ["fr", "en", "es", "zh", "ru"],
+          "related_module": "/omega/network",
+          "campaign": "onboarding",
+          "campaign_order": 3
+        }
+      ]
+    },
+    {
+      "id": "economie",
+      "icon": "fa-chart-line",
+      "color": "#69f0ae",
+      "label": { "fr": "Economie", "en": "Economics", "es": "Economia", "zh": "经济学", "ru": "Экономика" },
+      "multilang_content": true,
+      "courses": [
+        {
+          "id": "eco-001",
+          "title": { "fr": "PIB et croissance economique", "en": "GDP and Economic Growth", "es": "PIB y crecimiento economico", "zh": "GDP与经济增长", "ru": "ВВП и экономический рост" },
+          "level": "debutant",
+          "difficulty_stars": 1,
+          "duration_min": 15,
+          "content_file": "economie/eco-001",
+          "available_langs": ["fr"],
+          "campaign": "macro-fondamentaux",
+          "campaign_order": 1
+        },
+        {
+          "id": "eco-002",
+          "title": { "fr": "Inflation et pouvoir d'achat", "en": "Inflation and Purchasing Power", "es": "Inflacion y poder adquisitivo", "zh": "通货膨胀与购买力", "ru": "Инфляция и покупательная способность" },
+          "level": "debutant",
+          "difficulty_stars": 1,
+          "duration_min": 20,
+          "content_file": "economie/eco-002",
+          "available_langs": ["fr"],
+          "campaign": "macro-fondamentaux",
+          "campaign_order": 2
+        },
+        {
+          "id": "eco-003",
+          "title": { "fr": "Politique monetaire et banques centrales", "en": "Monetary Policy and Central Banks", "es": "Politica monetaria y bancos centrales", "zh": "货币政策与中央银行", "ru": "Денежно-кредитная политика и центральные банки" },
+          "level": "intermediaire",
+          "difficulty_stars": 2,
+          "duration_min": 30,
+          "content_file": "economie/eco-003",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "eco-004",
+          "title": { "fr": "Balance commerciale et changes", "en": "Trade Balance and Exchange Rates", "es": "Balanza comercial y tipos de cambio", "zh": "贸易平衡与汇率", "ru": "Торговый баланс и валютные курсы" },
+          "level": "intermediaire",
+          "difficulty_stars": 2,
+          "duration_min": 25,
+          "content_file": "economie/eco-004",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "eco-005",
+          "title": { "fr": "Modeles macroeconomiques (IS-LM, DSGE)", "en": "Macroeconomic Models (IS-LM, DSGE)", "es": "Modelos macroeconomicos (IS-LM, DSGE)", "zh": "宏观经济模型 (IS-LM, DSGE)", "ru": "Макроэкономические модели (IS-LM, DSGE)" },
+          "level": "avance",
+          "difficulty_stars": 3,
+          "duration_min": 45,
+          "content_file": "economie/eco-005",
+          "available_langs": ["fr"]
+        }
+      ]
+    },
+    {
+      "id": "cliodynamique",
+      "icon": "fa-clock-rotate-left",
+      "color": "#ffb74d",
+      "label": { "fr": "Cliodynamique", "en": "Cliodynamics", "es": "Cliodinamica", "zh": "历史动力学", "ru": "Клиодинамика" },
+      "multilang_content": true,
+      "courses": [
+        {
+          "id": "clio-001",
+          "title": { "fr": "Introduction a la cliodynamique", "en": "Introduction to Cliodynamics", "es": "Introduccion a la cliodinamica", "zh": "历史动力学导论", "ru": "Введение в клиодинамику" },
+          "level": "debutant",
+          "difficulty_stars": 1,
+          "duration_min": 20,
+          "content_file": "cliodynamique/clio-001",
+          "available_langs": ["fr"],
+          "campaign": "clio-fondamentaux",
+          "campaign_order": 1
+        },
+        {
+          "id": "clio-002",
+          "title": { "fr": "Cycles seculaires et dynamiques d'elites", "en": "Secular Cycles and Elite Dynamics", "es": "Ciclos seculares y dinamicas de elites", "zh": "世纪周期与精英动态", "ru": "Вековые циклы и динамика элит" },
+          "level": "intermediaire",
+          "difficulty_stars": 2,
+          "duration_min": 35,
+          "content_file": "cliodynamique/clio-002",
+          "available_langs": ["fr"],
+          "campaign": "clio-fondamentaux",
+          "campaign_order": 2
+        },
+        {
+          "id": "clio-003",
+          "title": { "fr": "Modeles mathematiques de Turchin", "en": "Turchin's Mathematical Models", "es": "Modelos matematicos de Turchin", "zh": "图尔钦数学模型", "ru": "Математические модели Турчина" },
+          "level": "avance",
+          "difficulty_stars": 3,
+          "duration_min": 40,
+          "content_file": "cliodynamique/clio-003",
+          "available_langs": ["fr"]
+        }
+      ]
+    },
+    {
+      "id": "sociologie",
+      "icon": "fa-users",
+      "color": "#ef5350",
+      "label": { "fr": "Sociologie", "en": "Sociology", "es": "Sociologia", "zh": "社会学", "ru": "Социология" },
+      "multilang_content": true,
+      "courses": [
+        {
+          "id": "soc-001",
+          "title": { "fr": "Structures sociales et stratification", "en": "Social Structures and Stratification", "es": "Estructuras sociales y estratificacion", "zh": "社会结构与分层", "ru": "Социальные структуры и стратификация" },
+          "level": "debutant",
+          "difficulty_stars": 1,
+          "duration_min": 20,
+          "content_file": "sociologie/soc-001",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "soc-002",
+          "title": { "fr": "Mouvements sociaux et mobilisation", "en": "Social Movements and Mobilization", "es": "Movimientos sociales y movilizacion", "zh": "社会运动与动员", "ru": "Социальные движения и мобилизация" },
+          "level": "intermediaire",
+          "difficulty_stars": 2,
+          "duration_min": 30,
+          "content_file": "sociologie/soc-002",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "soc-003",
+          "title": { "fr": "Analyse des reseaux sociaux (SNA)", "en": "Social Network Analysis (SNA)", "es": "Analisis de redes sociales (SNA)", "zh": "社交网络分析 (SNA)", "ru": "Анализ социальных сетей (SNA)" },
+          "level": "avance",
+          "difficulty_stars": 3,
+          "duration_min": 35,
+          "content_file": "sociologie/soc-003",
+          "available_langs": ["fr"]
+        }
+      ]
+    },
+    {
+      "id": "sciences",
+      "icon": "fa-satellite-dish",
+      "color": "#4dd0e1",
+      "label": { "fr": "Sciences", "en": "Sciences", "es": "Ciencias", "zh": "科学", "ru": "Науки" },
+      "multilang_content": true,
+      "courses": [
+        {
+          "id": "sci-001",
+          "title": { "fr": "Propagation des ondes radio", "en": "Radio Wave Propagation", "es": "Propagacion de ondas de radio", "zh": "无线电波传播", "ru": "Распространение радиоволн" },
+          "level": "debutant",
+          "difficulty_stars": 1,
+          "duration_min": 20,
+          "content_file": "sciences/sci-001",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "sci-002",
+          "title": { "fr": "Meteorologie spatiale et eruptions solaires", "en": "Space Weather and Solar Flares", "es": "Meteorologia espacial y erupciones solares", "zh": "空间天气与太阳耀斑", "ru": "Космическая погода и солнечные вспышки" },
+          "level": "intermediaire",
+          "difficulty_stars": 2,
+          "duration_min": 30,
+          "content_file": "sciences/sci-002",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "sci-003",
+          "title": { "fr": "Imagerie satellite et teledetection", "en": "Satellite Imagery and Remote Sensing", "es": "Imagenes satelitales y teledeteccion", "zh": "卫星影像与遥感", "ru": "Спутниковые снимки и дистанционное зондирование" },
+          "level": "avance",
+          "difficulty_stars": 3,
+          "duration_min": 40,
+          "content_file": "sciences/sci-003",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "sci-004",
+          "title": { "fr": "Theorie de Dempster-Shafer et fusion d'evidence", "en": "Dempster-Shafer Theory and Evidence Fusion", "es": "Teoria de Dempster-Shafer y fusion de evidencia", "zh": "Dempster-Shafer理论与证据融合", "ru": "Теория Демпстера-Шейфера и синтез доказательств" },
+          "level": "intermediaire",
+          "difficulty_stars": 2,
+          "duration_min": 30,
+          "content_file": "sciences/sci-004",
+          "available_langs": ["fr"]
+        }
+      ]
+    },
+    {
+      "id": "conflits",
+      "icon": "fa-crosshairs",
+      "color": "#ff7043",
+      "label": { "fr": "Conflits", "en": "Conflicts", "es": "Conflictos", "zh": "冲突", "ru": "Конфликты" },
+      "multilang_content": true,
+      "courses": [
+        {
+          "id": "conf-001",
+          "title": { "fr": "Typologie des conflits armes", "en": "Typology of Armed Conflicts", "es": "Tipologia de conflictos armados", "zh": "武装冲突类型学", "ru": "Типология вооружённых конфликтов" },
+          "level": "debutant",
+          "difficulty_stars": 1,
+          "duration_min": 20,
+          "content_file": "conflits/conf-001",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "conf-002",
+          "title": { "fr": "Theorie des jeux appliquee aux conflits", "en": "Game Theory Applied to Conflicts", "es": "Teoria de juegos aplicada a conflictos", "zh": "博弈论在冲突中的应用", "ru": "Теория игр в конфликтах" },
+          "level": "intermediaire",
+          "difficulty_stars": 2,
+          "duration_min": 30,
+          "content_file": "conflits/conf-002",
+          "available_langs": ["fr"]
+        },
+        {
+          "id": "conf-003",
+          "title": { "fr": "Analyse de conflits avec ACLED et UCDP", "en": "Conflict Analysis with ACLED and UCDP", "es": "Analisis de conflictos con ACLED y UCDP", "zh": "使用ACLED和UCDP的冲突分析", "ru": "Анализ конфликтов с помощью ACLED и UCDP" },
+          "level": "avance",
+          "difficulty_stars": 3,
+          "duration_min": 35,
+          "content_file": "conflits/conf-003",
+          "available_langs": ["fr"]
+        }
+      ]
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "onboarding",
+      "title": { "fr": "Prise en main GEOPOL", "en": "Getting Started with GEOPOL", "es": "Primeros pasos con GEOPOL", "zh": "GEOPOL 入门", "ru": "Начало работы с GEOPOL" },
+      "icon": "fa-rocket",
+      "color": "#b388ff",
+      "course_ids": ["tut-001", "tut-002", "tut-003"]
+    },
+    {
+      "id": "macro-fondamentaux",
+      "title": { "fr": "Fondamentaux macroeconomiques", "en": "Macroeconomic Fundamentals", "es": "Fundamentos macroeconomicos", "zh": "宏观经济基础", "ru": "Основы макроэкономики" },
+      "icon": "fa-chart-bar",
+      "color": "#69f0ae",
+      "course_ids": ["eco-001", "eco-002"]
+    },
+    {
+      "id": "clio-fondamentaux",
+      "title": { "fr": "Decouvrir la cliodynamique", "en": "Discovering Cliodynamics", "es": "Descubrir la cliodinamica", "zh": "探索历史动力学", "ru": "Открытие клиодинамики" },
+      "icon": "fa-hourglass-half",
+      "color": "#ffb74d",
+      "course_ids": ["clio-001", "clio-002"]
+    }
+  ]
+}

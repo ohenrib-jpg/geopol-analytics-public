@@ -1,0 +1,142 @@
+{% extends "base_emma.html" %}
+{% block title %}Tendances Structurelles — GEOPOL{% endblock %}
+
+{% block head %}
+<style>
+.struct-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  padding:12px 16px; overflow-y:auto; flex:1;
+}
+@media(max-width:900px){ .struct-grid { grid-template-columns:1fr; } }
+
+.struct-panel {
+  background:var(--glass, rgba(255,255,255,.03)); border:1px solid var(--border);
+  border-radius:var(--radius2, 8px); padding:10px 12px;
+}
+.struct-panel-title {
+  font-size:10px; font-family:var(--mono); letter-spacing:.1em;
+  color:var(--dim); margin-bottom:8px; text-transform:uppercase;
+}
+.struct-panel-title .src { font-size:9px; color:var(--accent); margin-left:6px; opacity:.7; }
+.struct-full { grid-column:1/-1; }
+
+/* Yield curve */
+.yield-curve-container { height:180px; position:relative; }
+.yield-curve-container canvas { width:100%!important; height:180px!important; }
+
+/* KPI cards */
+.struct-kpi-row { display:flex; flex-wrap:wrap; gap:6px; }
+.struct-kpi {
+  flex:1; min-width:100px; padding:6px 8px; border-radius:6px;
+  background:rgba(255,255,255,.04); border:1px solid var(--border); text-align:center;
+}
+.struct-kpi-label { font-size:8px; color:var(--dim); font-family:var(--mono); letter-spacing:.05em; }
+.struct-kpi-val { font-size:14px; font-weight:700; color:var(--text); font-family:var(--mono); margin-top:2px; }
+.struct-kpi-sub { font-size:8px; color:var(--dim); font-family:var(--mono); }
+
+/* Data table */
+.struct-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:11px; }
+.struct-table th { text-align:left; color:var(--dim); font-size:9px; letter-spacing:.08em;
+  padding:4px 6px; border-bottom:1px solid var(--border); font-weight:600; }
+.struct-table td { padding:5px 6px; color:var(--text); border-bottom:1px solid rgba(255,255,255,.04); }
+.struct-table tr:hover td { background:rgba(100,240,200,.03); }
+
+/* Sparkline */
+.spark-sm { height:35px; margin-top:4px; }
+.spark-sm canvas { width:100%!important; height:35px!important; }
+
+/* Risk bar */
+.risk-bar { height:6px; border-radius:3px; background:rgba(255,255,255,.06); overflow:hidden; }
+.risk-fill { height:100%; border-radius:3px; transition:width .3s; }
+
+/* Skeleton */
+.eco-skel { height:32px; border-radius:5px; margin-bottom:3px;
+  background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.08) 50%,rgba(255,255,255,.04) 75%);
+  background-size:200% 100%; animation:shimmer 1.4s infinite; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+.no-data { color:var(--dim); font-size:10px; font-family:var(--mono); font-style:italic; padding:8px; }
+
+/* Tab bar */
+.eco-tab { padding:3px 9px; font-size:9px; font-family:var(--mono); letter-spacing:.06em;
+  border-radius:3px; border:1px solid transparent; color:var(--dim); text-decoration:none; cursor:pointer; }
+.eco-tab:hover { color:var(--text); border-color:var(--border); }
+.eco-tab.active { color:var(--accent); border-color:rgba(100,240,200,.3); background:rgba(100,240,200,.08); }
+.dot-ok { display:inline-block; width:6px; height:6px; border-radius:50%; background:#4ade80; margin-right:6px; }
+</style>
+{% endblock %}
+
+{% block body %}
+<div style="display:flex;flex-direction:column;height:calc(100vh - 44px - 24px)">
+
+  <!-- Header -->
+  <div class="module-page-header" style="display:flex;align-items:center;gap:6px;padding:6px 12px;border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap">
+    <span class="dot-ok"></span>
+    <h1 style="font-size:12px;font-family:var(--mono);color:var(--text);margin:0;letter-spacing:.08em">TENDANCES STRUCTURELLES</h1>
+    <div style="display:flex;gap:3px;flex-wrap:wrap;margin-left:10px">
+      <a href="/economic/"           class="eco-tab">DASH</a>
+      <a href="/economic/france"     class="eco-tab">FRANCE</a>
+      <a href="/economic/international" class="eco-tab">INTL</a>
+      <a href="/economic/markets"    class="eco-tab">MARCH.</a>
+      <a href="/economic/commodities" class="eco-tab">COMMO</a>
+      <a href="/economic/crypto"     class="eco-tab">CRYPTO</a>
+      <a href="/economic/strategic-metals" class="eco-tab">METAUX</a>
+      <a href="/economic/structural" class="eco-tab active">STRUCT</a>
+      <a href="/economic/quant"      class="eco-tab" data-i18n="eco.tab.quant">QUANT</a>
+      <a href="/economic/alerts"     class="eco-tab">ALERTES</a>
+      <a href="/economic/watchlist"  class="eco-tab">WATCHLIST</a>
+    </div>
+    <div style="margin-left:auto;display:flex;gap:4px;align-items:center">
+      <button onclick="StructPage.refresh()" class="btn-emma" style="padding:3px 8px;font-size:9px">&#x21ba;</button>
+      <a href="/dashboard" class="btn-emma" style="padding:3px 8px;font-size:9px">&larr; DASH</a>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="struct-grid" id="struct-content">
+
+    <!-- Yield Curve -->
+    <div class="struct-panel struct-full" id="panel-yield">
+      <div class="struct-panel-title">COURBE DES TAUX US TREASURY <span class="src">FRED</span></div>
+      <div class="yield-curve-container"><canvas id="yield-chart"></canvas></div>
+    </div>
+
+    <!-- Debt & Labor -->
+    <div class="struct-panel" id="panel-debt">
+      <div class="struct-panel-title">DETTE & EMPLOI US <span class="src">FRED</span></div>
+      <div id="debt-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Bankrate -->
+    <div class="struct-panel" id="panel-bankrate">
+      <div class="struct-panel-title">TAUX BANCAIRES <span class="src">FRED BANKRATE</span></div>
+      <div id="bankrate-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Trade Balance -->
+    <div class="struct-panel" id="panel-trade">
+      <div class="struct-panel-title">BALANCE COMMERCIALE US <span class="src">FRED</span></div>
+      <div id="trade-content"><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Property Prices -->
+    <div class="struct-panel" id="panel-property">
+      <div class="struct-panel-title">IMMOBILIER RESIDENTIEL <span class="src">BIS</span></div>
+      <div id="property-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+    <!-- Strategic Materials Risk -->
+    <div class="struct-panel struct-full" id="panel-materials">
+      <div class="struct-panel-title">DEPENDANCES STRATEGIQUES <span class="src">FLUX STRATEGIQUES / COMTRADE</span></div>
+      <div id="materials-content"><div class="eco-skel"></div><div class="eco-skel"></div></div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='economic/structural.js') }}?v=20260626b"></script>
+<script>document.addEventListener('DOMContentLoaded', () => StructPage.refresh());</script>
+{% endblock %}

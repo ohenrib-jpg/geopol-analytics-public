@@ -1,0 +1,284 @@
+{% extends 'base_emma.html' %}
+{% block title %}Veille Sociale — GEOPOL{% endblock %}
+
+{% block body %}
+<div class="module-page">
+  <div class="module-page-header">
+    <span class="dot-ok animate-glow"></span>
+    <h1>VEILLE SOCIALE</h1>
+    <div style="display:flex;gap:7px;align-items:center;margin-left:12px">
+      <select id="platform-filter" class="emma-select" onchange="loadPosts()">
+        <option value="">Toutes plateformes</option>
+        <option value="twitter">Twitter/X</option>
+        <option value="reddit">Reddit</option>
+        <option value="telegram">Telegram</option>
+        <option value="bluesky">Bluesky</option>
+      </select>
+      <select id="days-filter" class="emma-select" onchange="loadPosts()">
+        <option value="1">24h</option>
+        <option value="3" selected>3 jours</option>
+        <option value="7">7 jours</option>
+      </select>
+      <button class="btn-emma" onclick="triggerFetch()" style="padding:4px 12px">⬇ FETCH</button>
+      <a href="/osome" class="btn-emma" style="padding:4px 10px;text-decoration:none;font-size:9px">⊞ OSoME</a>
+      <a href="/" class="btn-emma" style="padding:4px 10px;text-decoration:none;font-size:9px">⌂ EMMA</a>
+    </div>
+    <div class="mod-desc"></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 270px;gap:10px">
+
+    <!-- Posts feed -->
+    <div style="display:flex;flex-direction:column;gap:8px">
+
+      <!-- Stats rapides -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px">
+        <div class="glass-panel" style="text-align:center;padding:10px">
+          <div class="stat-num" id="s-total">—</div>
+          <div class="stat-label">POSTS TOTAL</div>
+        </div>
+        <div class="glass-panel" style="text-align:center;padding:10px">
+          <div class="stat-num" id="s-neg" style="color:var(--danger)">—</div>
+          <div class="stat-label">SENTIMENT NEG.</div>
+        </div>
+        <div class="glass-panel" style="text-align:center;padding:10px">
+          <div class="stat-num" id="s-prop">—</div>
+          <div class="stat-label">PROPAGATIONS</div>
+        </div>
+        <div class="glass-panel" style="text-align:center;padding:10px">
+          <div class="stat-num" id="s-vir" style="color:var(--warn)">—</div>
+          <div class="stat-label">VIRAUX</div>
+        </div>
+      </div>
+
+      <!-- Liste posts -->
+      <section class="glass-panel" style="flex:1">
+        <h3>POSTS RÉCENTS <span id="post-count" class="badge badge-info" style="margin-left:4px">—</span></h3>
+        <div id="posts-list">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Panneau droit -->
+    <div style="display:flex;flex-direction:column;gap:8px">
+
+      <section class="glass-panel">
+        <h3>SENTIMENT</h3>
+        <div id="sentiment-bars">
+          <div class="signal-metric">
+            <label>Positif <span class="signal-val safe" id="sent-pos">—%</span></label>
+            <div class="sm"><div class="smb" id="sb-pos" style="width:0%;background:var(--safe)"></div></div>
+          </div>
+          <div class="signal-metric">
+            <label>Neutre <span class="signal-val" id="sent-neu">—%</span></label>
+            <div class="sm"><div class="smb" id="sb-neu" style="width:0%;background:var(--dim)"></div></div>
+          </div>
+          <div class="signal-metric">
+            <label>Négatif <span class="signal-val danger" id="sent-neg">—%</span></label>
+            <div class="sm"><div class="smb danger" id="sb-neg" style="width:0%"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-panel">
+        <h3>TOP SOURCES</h3>
+        <div id="top-sources"><div class="empty-state">—</div></div>
+      </section>
+
+      <section class="glass-panel" style="flex:1;overflow-y:auto">
+        <h3>TENDANCES</h3>
+        <div id="trends-list"><div class="empty-state">—</div></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s ?? '');
+  return d.innerHTML;
+}
+function relTime(iso) {
+  if (!iso) return '—';
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  return m < 60 ? m + 'min' : Math.round(m/60) + 'h';
+}
+
+const PLATFORM_COLOR = {
+  twitter:'#44ccff', x:'#44ccff', reddit:'#ff5f63',
+  telegram:'#64f0c8', news:'#ffb84c', bluesky:'#b388ff', default:'#6a8a82'
+};
+
+function loadPosts() {
+  const platform = document.getElementById('platform-filter').value;
+  const days     = document.getElementById('days-filter').value;
+  let url = `/api/social/posts?days=${days}&limit=40`;
+  if (platform) url += '&platform=' + platform;
+
+  fetch(url)
+    .then(r => r.json())
+    .then(data => {
+      const posts = data.posts || data || [];
+      document.getElementById('post-count').textContent = posts.length;
+      document.getElementById('s-total').textContent = posts.length;
+      renderPosts(posts);
+      renderSentiment(posts);
+      renderTopSources(posts);
+      renderTrends(posts);
+      renderViraux(posts);
+    })
+    .catch(() => {
+      // Fallback: essaie l'endpoint OSoME
+      fetch('/api/osome/stats')
+        .then(r => r.json())
+        .then(d => {
+          document.getElementById('s-prop').textContent = d.stats?.total_propagations || '—';
+        }).catch(()=>{});
+      document.getElementById('posts-list').innerHTML =
+        '<div class="empty-state">MODULE SOCIAL — vérifiez social_aggregator.py</div>';
+    });
+}
+
+function renderPosts(posts) {
+  const el = document.getElementById('posts-list');
+  if (!posts.length) {
+    el.innerHTML = '<div class="empty-state">AUCUN POST</div>';
+    return;
+  }
+  el.innerHTML = posts.slice(0,30).map(p => {
+    const sent = parseFloat(p.sentiment_score || p.sentiment || 0);
+    const color = sent < -0.2 ? 'var(--danger)' : sent > 0.2 ? 'var(--safe)' : 'var(--dim)';
+    const platColor = PLATFORM_COLOR[(p.platform||'').toLowerCase()] || PLATFORM_COLOR.default;
+    return `<div style="padding:7px 0;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:flex-start">
+      <span style="width:6px;height:6px;border-radius:50%;background:${platColor};flex-shrink:0;margin-top:5px"></span>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:12px;margin-bottom:2px">${escHtml((p.content||p.text||'—').slice(0,180))}</div>
+        <div style="font-size:10px;font-family:var(--mono);color:var(--dim);display:flex;gap:10px">
+          <span>${escHtml(p.author||'—')}</span>
+          <span>${escHtml(p.platform||'—')}</span>
+          <span>${relTime(p.timestamp||p.created_at)}</span>
+          <span style="color:${color};margin-left:auto">${sent.toFixed(2)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSentiment(posts) {
+  if (!posts.length) return;
+  let pos=0, neu=0, neg=0;
+  posts.forEach(p => {
+    const s = parseFloat(p.sentiment_score||p.sentiment||0);
+    if (s > 0.2) pos++; else if (s < -0.2) neg++; else neu++;
+  });
+  const total = posts.length;
+  const pPct = Math.round(pos/total*100), nPct = Math.round(neu/total*100), ngPct = Math.round(neg/total*100);
+  document.getElementById('sent-pos').textContent = pPct + '%';
+  document.getElementById('sent-neu').textContent = nPct + '%';
+  document.getElementById('sent-neg').textContent = ngPct + '%';
+  document.getElementById('sb-pos').style.width = pPct + '%';
+  document.getElementById('sb-neu').style.width = nPct + '%';
+  document.getElementById('sb-neg').style.width = ngPct + '%';
+  document.getElementById('s-neg').textContent = neg;
+}
+
+function renderTopSources(posts) {
+  const counts = {};
+  posts.forEach(p => {
+    const k = p.platform||'unknown';
+    counts[k] = (counts[k]||0) + 1;
+  });
+  document.getElementById('top-sources').innerHTML =
+    Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v]) => {
+      const c = PLATFORM_COLOR[k.toLowerCase()]||PLATFORM_COLOR.default;
+      return `<div class="flex justify-between items-center mb-1" style="font-size:11px">
+        <span class="mono" style="color:${c}">${escHtml(k)}</span>
+        <span class="badge badge-info" style="font-size:9px">${v}</span>
+      </div>`;
+    }).join('') || '<div class="empty-state">—</div>';
+}
+
+function renderTrends(posts) {
+  // Extraire les termes fréquents (exclure mots vides)
+  const STOP = new Set(['the','a','an','is','in','of','to','and','for','on','at','by','with','that',
+    'this','from','are','was','has','have','been','its','it','be','as','or','but','not','do',
+    'le','la','les','de','du','des','en','et','un','une','au','aux','sur','par','pour','avec',
+    'qui','que','se','si','ne','pas','plus','dans','ce','sa','son','ses','https','http','www']);
+  const freq = {};
+  posts.forEach(p => {
+    const txt = (p.content || p.text || '').toLowerCase();
+    txt.match(/[a-zA-ZÀ-ÿ]{4,}/g)?.forEach(w => {
+      if (!STOP.has(w) && !w.startsWith('http')) freq[w] = (freq[w]||0) + 1;
+    });
+  });
+  const top = Object.entries(freq).filter(([,c])=>c>1).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const el = document.getElementById('trends-list');
+  if (!top.length) { el.innerHTML = '<div class="empty-state">—</div>'; return; }
+  const maxC = top[0][1];
+  el.innerHTML = top.map(([term, count]) => `
+    <div style="margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:2px">
+        <span style="font-family:var(--mono);color:var(--text)">${escHtml(term)}</span>
+        <span style="color:var(--dim);font-size:9px">${count}</span>
+      </div>
+      <div style="height:3px;border-radius:2px;background:rgba(255,255,255,.06)">
+        <div style="height:3px;border-radius:2px;background:var(--accent);width:${Math.round(count/maxC*100)}%;transition:width .4s"></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderViraux(posts) {
+  // Approximation : posts avec score absolu > 0.5 comme "viraux"
+  const viraux = posts.filter(p => Math.abs(parseFloat(p.sentiment_score||0)) > 0.5);
+  document.getElementById('s-vir').textContent = viraux.length || '—';
+  // Propagations : posts avec engagement_count ou retweet_count
+  const prop = posts.filter(p => (p.engagement_count||p.retweet_count||0) > 0);
+  document.getElementById('s-prop').textContent = prop.length || '—';
+}
+
+function triggerFetch() {
+  const btn = document.querySelector('[onclick="triggerFetch()"]');
+  if (btn) { btn.textContent = '⬇ …'; btn.disabled = true; }
+  const days = document.getElementById('days-filter').value || 1;
+  fetch('/api/social/fetch-posts', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({days: parseInt(days)})
+  })
+  .then(r => r.json())
+  .then(d => {
+    if (d.success && d.job_id) {
+      pollJob(d.job_id, btn);
+    } else {
+      if (btn) { btn.textContent = '⬇ FETCH'; btn.disabled = false; }
+      setTimeout(loadPosts, 1000);
+    }
+  })
+  .catch(() => { if (btn) { btn.textContent = '⬇ FETCH'; btn.disabled = false; } });
+}
+
+function pollJob(jobId, btn) {
+  let attempts = 0;
+  const iv = setInterval(() => {
+    attempts++;
+    fetch('/api/social/collection-status/' + jobId)
+      .then(r => r.json())
+      .then(d => {
+        if (d.status === 'done' || d.status === 'error' || attempts > 30) {
+          clearInterval(iv);
+          if (btn) { btn.textContent = '⬇ FETCH'; btn.disabled = false; }
+          loadPosts();
+        }
+      }).catch(() => { clearInterval(iv); if (btn) { btn.textContent = '⬇ FETCH'; btn.disabled = false; } });
+  }, 2000);
+}
+
+loadPosts();
+setInterval(loadPosts, 120000);
+</script>
+{% endblock %}

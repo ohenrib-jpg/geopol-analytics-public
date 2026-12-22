@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+{% extends "base.html" %}
+
+{% block title %}Export Données - GEOPOL Sécurité{% endblock %}
+
+{% block extra_css %}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                <i class="fas fa-file-export text-blue-600 mr-2"></i>
+                Export des Données Sécurité & Gouvernance
+            </h1>
+            <p class="text-gray-600 mb-8">
+                Exportez les données au format JSON, Excel ou PDF pour analyse externe
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <!-- Format JSON -->
+                <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-6">
+                    <div class="text-blue-600 text-4xl mb-4">
+                        <i class="fas fa-code"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">JSON</h3>
+                    <p class="text-gray-600 mb-4">Format structuré pour intégration avec d'autres systèmes</p>
+                    <button onclick="exportJSON()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                        <i class="fas fa-download mr-2"></i>Exporter JSON
+                    </button>
+                </div>
+                
+                <!-- Format Excel -->
+                <div class="bg-green-50 border-2 border-green-200 rounded-xl p-6">
+                    <div class="text-green-600 text-4xl mb-4">
+                        <i class="fas fa-table"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Excel</h3>
+                    <p class="text-gray-600 mb-4">Tableaux analysables dans Excel, Google Sheets</p>
+                    <button onclick="exportExcel()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                        <i class="fas fa-download mr-2"></i>Exporter Excel
+                    </button>
+                </div>
+                
+                <!-- Format PDF -->
+                <div class="bg-red-50 border-2 border-red-200 rounded-xl p-6">
+                    <div class="text-red-600 text-4xl mb-4">
+                        <i class="fas fa-file-pdf"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">PDF</h3>
+                    <p class="text-gray-600 mb-4">Rapport formaté pour présentation et archivage</p>
+                    <button onclick="exportPDF()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg transition">
+                        <i class="fas fa-download mr-2"></i>Exporter PDF
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Prévisualisation des données -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Prévisualisation</h2>
+                <div class="bg-gray-900 text-gray-100 p-4 rounded-lg overflow-auto max-h-96">
+                    <pre id="dataPreview">Chargement des données...</pre>
+                </div>
+            </div>
+            
+            <!-- Options d'export -->
+            <div class="bg-gray-50 p-6 rounded-xl mb-8">
+                <h2 class="text-xl font-bold text-gray-800 mb-4">Options d'export</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2">Période</label>
+                        <select id="exportPeriod" class="w-full border rounded-lg px-3 py-2">
+                            <option value="7">7 derniers jours</option>
+                            <option value="30" selected>30 derniers jours</option>
+                            <option value="90">3 derniers mois</option>
+                            <option value="365">1 an</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Modules</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-2" checked data-module="sanctions">
+                                <span>Sanctions</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-2" checked data-module="corruption">
+                                <span>Corruption</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" class="mr-2" checked data-module="threats">
+                                <span>Menaces</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Historique des exports -->
+            <div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Historique des exports</h2>
+                <div id="exportHistory" class="space-y-2">
+                    <!-- L'historique sera chargé ici -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous">
+<script>
+// Charger les données
+        async function loadData() {
+            try {
+                const response = await fetch('/security-governance/api/complete-dashboard');
+                const data = await response.json();
+                
+                // Mettre à jour la prévisualisation
+                document.getElementById('dataPreview').textContent = 
+                    JSON.stringify(data, null, 2);
+                
+                window.exportData = data;
+                
+            } catch (error) {
+                console.error('❌ Erreur chargement données:', error);
+                document.getElementById('dataPreview').textContent = 
+                    'Erreur de chargement des données';
+            }
+        }
+        
+        // Exporter JSON
+        function exportJSON() {
+            if (!window.exportData) {
+                alert('Veuillez attendre le chargement des données');
+                return;
+            }
+            
+            const blob = new Blob([JSON.stringify(window.exportData, null, 2)], {
+                type: 'application/json'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `geopol-security-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            addToHistory('JSON', 'success');
+        }
+        
+        // Exporter Excel
+        function exportExcel() {
+            if (!window.exportData) {
+                alert('Veuillez attendre le chargement des données');
+                return;
+            }
+            
+            try {
+                // Créer un nouveau classeur
+                const wb = XLSX.utils.book_new();
+                
+                // Ajouter une feuille pour les sanctions
+                if (window.exportData.data?.sanctions?.data) {
+                    const ws = XLSX.utils.json_to_sheet(window.exportData.data.sanctions.data);
+                    XLSX.utils.book_append_sheet(wb, ws, 'Sanctions');
+                }
+                
+                // Ajouter une feuille pour la corruption
+                if (window.exportData.data?.corruption?.data) {
+                    const ws = XLSX.utils.json_to_sheet(window.exportData.data.corruption.data);
+                    XLSX.utils.book_append_sheet(wb, ws, 'Corruption');
+                }
+                
+                // Générer le fichier Excel
+                XLSX.writeFile(wb, `geopol-security-${new Date().toISOString().split('T')[0]}.xlsx`);
+                
+                addToHistory('Excel', 'success');
+            } catch (error) {
+                console.error('❌ Erreur export Excel:', error);
+                addToHistory('Excel', 'error');
+            }
+        }
+        
+        // Exporter PDF
+        function exportPDF() {
+            if (!window.exportData) {
+                alert('Veuillez attendre le chargement des données');
+                return;
+            }
+            
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                // Titre
+                doc.setFontSize(20);
+                doc.text('Rapport Sécurité & Gouvernance', 20, 20);
+                
+                // Date
+                doc.setFontSize(12);
+                doc.text(`Généré le: ${new Date().toLocaleDateString('fr-FR')}`, 20, 30);
+                
+                // Résumé
+                doc.setFontSize(16);
+                doc.text('Résumé', 20, 50);
+                
+                doc.setFontSize(12);
+                let y = 60;
+                
+                if (window.exportData.data?.sanctions) {
+                    doc.text(`• Sanctions: ${window.exportData.data.sanctions.count || 0} actives`, 20, y);
+                    y += 10;
+                }
+                
+                if (window.exportData.data?.corruption) {
+                    doc.text(`• Corruption: ${window.exportData.data.corruption.count || 0} pays évalués`, 20, y);
+                    y += 10;
+                }
+                
+                if (window.exportData.data?.threats) {
+                    doc.text(`• Menaces: ${window.exportData.data.threats.count || 0} détectées`, 20, y);
+                    y += 10;
+                }
+                
+                // Sauvegarder le PDF
+                doc.save(`geopol-security-${new Date().toISOString().split('T')[0]}.pdf`);
+                
+                addToHistory('PDF', 'success');
+            } catch (error) {
+                console.error('❌ Erreur export PDF:', error);
+                addToHistory('PDF', 'error');
+            }
+        }
+        
+        // Ajouter à l'historique
+        function addToHistory(format, status) {
+            const history = document.getElementById('exportHistory');
+            const item = document.createElement('div');
+            item.className = `flex justify-between items-center p-3 rounded-lg ${
+                status === 'success' ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
+            }`;
+            
+            item.innerHTML = `
+                <div>
+                    <span class="font-medium">Export ${format}</span>
+                    <span class="text-sm text-gray-600 ml-2">${new Date().toLocaleString('fr-FR')}</span>
+                </div>
+                <div class="flex items-center">
+                    <span class="text-sm ${status === 'success' ? 'text-green-600' : 'text-red-600'} mr-2">
+                        ${status === 'success' ? '✓ Succès' : '✗ Erreur'}
+                    </span>
+                    <span class="text-gray-400">${formatFileSize(estimateSize(format))}</span>
+                </div>
+            `;
+            
+            history.insertBefore(item, history.firstChild);
+            
+            // Limiter à 10 entrées
+            if (history.children.length > 10) {
+                history.removeChild(history.lastChild);
+            }
+        }
+        
+        // Estimer la taille du fichier
+        function estimateSize(format) {
+            if (!window.exportData) return 0;
+            
+            const dataSize = JSON.stringify(window.exportData).length;
+            
+            switch(format) {
+                case 'JSON': return dataSize;
+                case 'Excel': return Math.round(dataSize * 0.8);
+                case 'PDF': return Math.round(dataSize * 0.5);
+                default: return 0;
+            }
+        }
+        
+        // Formater la taille du fichier
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Charger les données au démarrage
+        document.addEventListener('DOMContentLoaded', loadData);
+</script>
+{% endblock %}

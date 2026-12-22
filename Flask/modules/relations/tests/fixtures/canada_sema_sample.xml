@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<data-set>
+<record>
+		<Country-Pays>Russia / Russie</Country-Pays>
+		<LastName-NomDeFamille>SUK</LastName-NomDeFamille>
+		<GivenName-Prenom>Vitaliy Aleksandrovich</GivenName-Prenom>
+		<DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>1970-03-12</DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>
+		<Schedule-Annexe>1, Part 1</Schedule-Annexe>
+		<Item-NumeroDarticle>1703</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-09-04</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Russia / Russie</Country-Pays>
+		<LastName-NomDeFamille>ORLOV</LastName-NomDeFamille>
+		<GivenName-Prenom>Artur Valeriyevich</GivenName-Prenom>
+		<DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>1989-03-15</DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>
+		<Schedule-Annexe>1, Part 1</Schedule-Annexe>
+		<Item-NumeroDarticle>1702</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-09-04</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Russia / Russie</Country-Pays>
+		<LastName-NomDeFamille>MILSKAYA</LastName-NomDeFamille>
+		<GivenName-Prenom>Elena Igorevna</GivenName-Prenom>
+		<DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>1980-12-20</DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>
+		<Schedule-Annexe>1, Part 1</Schedule-Annexe>
+		<Item-NumeroDarticle>1701</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-09-04</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Myanmar (Burma) / Myanmar (Birmanie)</Country-Pays>
+		<GivenName-Prenom>Aung Kyaw Hoe</GivenName-Prenom>
+		<Schedule-Annexe>Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>150</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2025-03-06</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Iran</Country-Pays>
+		<LastName-NomDeFamille>Ruhollah Momen</LastName-NomDeFamille>
+		<GivenName-Prenom>Nasab</GivenName-Prenom>
+		<ShipIMONumber-NumeroOMIDuNavire> · روح الله مؤمن نسب</ShipIMONumber-NumeroOMIDuNavire>
+		<DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>1981-01-21</DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>
+		<Schedule-Annexe>1, Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>120</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-09-22</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Iran</Country-Pays>
+		<LastName-NomDeFamille>Mohsen</LastName-NomDeFamille>
+		<GivenName-Prenom>Fathizadeh</GivenName-Prenom>
+		<ShipIMONumber-NumeroOMIDuNavire>رسول جلیلی</ShipIMONumber-NumeroOMIDuNavire>
+		<Schedule-Annexe>1, Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>119</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-09-22</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Iran</Country-Pays>
+		<LastName-NomDeFamille>Rasoul</LastName-NomDeFamille>
+		<GivenName-Prenom>Jalili</GivenName-Prenom>
+		<ShipIMONumber-NumeroOMIDuNavire> اسکندر مهمی</ShipIMONumber-NumeroOMIDuNavire>
+		<DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>1961-08-19</DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>
+		<Schedule-Annexe>1, Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>118</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-09-22</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Iran</Country-Pays>
+		<LastName-NomDeFamille>Shahram</LastName-NomDeFamille>
+		<GivenName-Prenom>Irani</GivenName-Prenom>
+		<DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>1967</DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>
+		<Schedule-Annexe>1, Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>115</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-08-13</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Iran</Country-Pays>
+		<LastName-NomDeFamille>Hamid</LastName-NomDeFamille>
+		<GivenName-Prenom>Hosseini</GivenName-Prenom>
+		<Schedule-Annexe>1, Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>114</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-08-13</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Hamas Terrorist Attacks / Attaques terroristes du Hamas</Country-Pays>
+		<EntityOrShip-EntiteOuNavire>Nabil Chouman &amp; Co. </EntityOrShip-EntiteOuNavire>
+		<Schedule-Annexe>Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>4</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2024-09-17</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Extremist Settler Violence / Violence extrémiste des colons</Country-Pays>
+		<EntityOrShip-EntiteOuNavire>Nachala</EntityOrShip-EntiteOuNavire>
+		<Schedule-Annexe>Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>12</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-06-04</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Extremist Settler Violence / Violence extrémiste des colons</Country-Pays>
+		<EntityOrShip-EntiteOuNavire>Libi Construction and Infrastructure LTD</EntityOrShip-EntiteOuNavire>
+		<Schedule-Annexe>Part 2</Schedule-Annexe>
+		<Item-NumeroDarticle>11</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2026-06-04</DateOfListing-DateDinscription>
+	</record>
+<record>
+		<Country-Pays>Belarus / Bélarus</Country-Pays>
+		<LastName-NomDeFamille>Yermoshina</LastName-NomDeFamille>
+		<GivenName-Prenom>Lidia Mikhailovna</GivenName-Prenom>
+		<DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>1953-01-29</DateOfBirthOrShipBuildDate-DateDeNaissanceOuDateDeConstructionDuNavire>
+		<Schedule-Annexe>1, Part 1</Schedule-Annexe>
+		<Item-NumeroDarticle>11</Item-NumeroDarticle>
+		<DateOfListing-DateDinscription>2020-09-28</DateOfListing-DateDinscription>
+	</record>
+</data-set>

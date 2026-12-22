@@ -1,0 +1,42 @@
+{# Ticker Band Component — inclure via {% include "economic/_ticker_band.html" %} #}
+<style>
+.ticker-band {
+  display:flex; gap:0; overflow-x:auto; flex-shrink:0;
+  background:rgba(0,0,0,.35); border-bottom:1px solid var(--border);
+  padding:0; scrollbar-width:none;
+}
+.ticker-band::-webkit-scrollbar { display:none; }
+.ticker-item {
+  display:flex; align-items:center; gap:6px; padding:6px 14px;
+  border-right:1px solid rgba(255,255,255,.06); white-space:nowrap;
+  font-family:var(--mono); cursor:default;
+}
+.ticker-name { font-size:9px; color:var(--dim); letter-spacing:.04em; }
+.ticker-price { font-size:11px; font-weight:600; color:var(--text); }
+.ticker-change { font-size:9px; font-weight:700; }
+.ticker-up { color:#4ade80; }
+.ticker-down { color:#f87171; }
+</style>
+<div id="ticker-band" class="ticker-band" style="display:none"></div>
+<script>
+async function initTickerBand(){
+  try{
+    const d=await fetch('/economic/api/macro/ticker-band').then(r=>r.json());
+    if(!d.success||!d.data?.length)return;
+    const band=document.getElementById('ticker-band');
+    band.style.display='flex';
+    const escH=function(s){const el=document.createElement('div');el.textContent=String(s||'');return el.innerHTML;};
+    const fmt=function(v){if(v==null)return'--';var n=parseFloat(v);if(isNaN(n))return'--';return n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});};
+    band.innerHTML=d.data.map(function(t){
+      var pct=parseFloat(t.change_pct)||0;
+      var cls=pct>=0?'ticker-up':'ticker-down';
+      var arrow=pct>=0?'\u25B2':'\u25BC';
+      return '<div class="ticker-item">'+
+        '<span class="ticker-name">'+escH(t.name)+'</span>'+
+        '<span class="ticker-price">'+fmt(t.price)+'</span>'+
+        '<span class="ticker-change '+cls+'">'+arrow+' '+(pct>=0?'+':'')+pct.toFixed(2)+'%</span>'+
+      '</div>';
+    }).join('');
+  }catch(e){/* silent */}
+}
+</script>
