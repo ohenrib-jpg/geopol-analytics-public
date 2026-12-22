@@ -248,7 +248,7 @@ Any future integration with real capital markets will be conducted in strict com
 
 **Code visible, droits réservés.** Le code est publié pour être lu et étudié ; toute réutilisation, copie, modification ou redistribution demande l'accord écrit de l'auteur. Voir [LICENSE](LICENSE). Données et composants de tiers, avec leurs licences propres, et fichiers exclus du dépôt public : [NOTICE.md](NOTICE.md).
 
-Contact : __CONTACT_EMAIL__
+Contact : Olivier Henri Bellanza / ohenri.b@gmail.com
 
 ---
 
