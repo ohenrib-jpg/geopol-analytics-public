@@ -15,9 +15,10 @@
 </p>
 
 
-> **Statut — 22 décembre 2026.** Le service en ligne *geopolanalytics.fr* a fermé. Ce dépôt en conserve le code, la
+> **Statut — 22 décembre 2026.** Le service en ligne *geopolanalytics.fr* a fermé après un an de développement solo. Ce dépôt en conserve le code, la
 > méthodologie publique et les audits de données. Il ne contient aucune donnée collectée ni aucun secret : pour le faire
 > tourner, il faut ses propres bases, clés d'API et flux. Vitrine et méthodologie : <https://ohenrib-jpg.github.io/geopol-analytics-public/>.
+Il s'agit de la version aboutie du projet GeopolAnalytics débuté en Décembre 2025. 
 >
 > **Status — 22 December 2026.** The online service has closed. This repository preserves its code, public methodology
 > and data audits, without collected data or credentials.
